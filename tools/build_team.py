@@ -36,7 +36,7 @@ if "lktExpDone(st._lkexp" not in s:
     s = one(s, VH, "const id=await addEntry(e);if(st._lkexp&&typeof lktExpDone===\"function\")lktExpDone(st._lkexp,vno,id);toast(`✓ ${vno} save · ab WhatsApp group me bhejo`);", "voucher hook")
 PH = 'const waIds=[];if(e.amount>0){const ref=db.collection("entries").doc();await ref.set(e);entries.set(ref.id,{...e,id:ref.id});waIds.push(ref.id)}'
 if "lktPayDone(d._lkpay" not in s:
-    s = one(s, PH, PH + 'if(d._lkpay&&typeof lktPayDone==="function")lktPayDone(d._lkpay,waIds[0]||"");', "saveEntry hook")
+    s = one(s, PH, PH + 'if(d._lkpay&&typeof lktPayDone==="function")lktPayDone(d._lkpay,waIds[0]||"");if(d._bankRow&&waIds[0]){const bo={at:new Date().toISOString(),line:d._bankRow.line};db.collection("entries").doc(waIds[0]).update({bankOk:bo}).catch(()=>{});entries.set(waIds[0],{...entries.get(waIds[0]),bankOk:bo})}', "saveEntry hook")
 PG = "  await pinGate();\n  const c=window.claude;"
 if "LK_SYNC)await pinGate()" not in s:
     s = one(s, PG, "  if(!LK_SYNC)await pinGate();\n  const c=window.claude;", "pinGate skip in sync mode")
