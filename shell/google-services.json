@@ -1,0 +1,20 @@
+{
+  "project_info": {
+    "project_number": "832003128246",
+    "firebase_url": "https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "sv-screens-field",
+    "storage_bucket": "sv-screens-field.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:832003128246:android:c706c7c49e6107bfc55f17",
+        "android_client_info": { "package_name": "in.svscreens.field" }
+      },
+      "oauth_client": [],
+      "api_key": [ { "current_key": "AIzaSyCjiwgGPEte2AxJSMCCk_5Jbxl4_TQSnTc" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}
