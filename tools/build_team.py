@@ -30,6 +30,7 @@ s = re.sub(r"/\* LKT-SYNC START.*?/\* LKT-SYNC END \*/\n?", "", s, flags=re.S)
 s = re.sub(r'<script id="svlock">.*?</script>\n?', "", s, flags=re.S)
 FBDB = '<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>'
 s = one(s, FBDB, FBDB + '\n<script id="svlock">' + (T / "applock.js").read_text(encoding="utf-8") + '</script>', "applock include")
+s = re.sub(r'<script id="svnotify">.*?</script>\n?', "", s, flags=re.S)
 s = one(s, BOOT, sync + "\n" + BOOT, "boot marker")
 START = "subscribeLeads();renderMain();setTimeout(bkAuto,8000);"
 if "try{lktStart()}" not in s:
@@ -59,6 +60,8 @@ if "SVLock.passed" not in s:
 NX = "function rcNextNo(){let n=rcCfg.next||1587;"
 if "LKT.qnext>n" not in s:
     s = one(s, NX, NX + "try{if(LKT.qnext>n)n=LKT.qnext}catch(_){}", "rcNextNo")
+i_b = s.rindex("</body>")
+s = s[:i_b] + '<script id="svnotify">' + (T / "notify.js").read_text(encoding="utf-8") + '</script>\n' + s[i_b:]
 LK.write_text(s, encoding="utf-8")
 
 # 2) team page

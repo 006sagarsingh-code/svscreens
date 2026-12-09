@@ -9,7 +9,10 @@
       "$uid": {
         ".read": "auth.uid == $uid",
         ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth.uid == $uid && auth.token.email != null && (!data.exists() || data.child('status').val() == 'pending') && newData.child('status').val() == 'pending')"
-      }
+      },
+      ".indexOn": [
+        "slug"
+      ]
     },
     "routes": {
       ".read": "auth != null",
@@ -149,6 +152,22 @@
             ".validate": "newData.isString() && newData.val().length < 900000"
           }
         }
+      }
+    },
+    "notif": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || (auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true))",
+        ".indexOn": [
+          "at"
+        ],
+        "$id": {
+          ".write": "auth != null && ((auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/' + auth.uid + '/status').val() == 'active') && (!data.exists() || auth.uid == $uid)"
+        }
+      }
+    },
+    "ptok": {
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid"
       }
     }
   }
