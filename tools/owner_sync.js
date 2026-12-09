@@ -262,10 +262,10 @@ function vhKey(x){return (x.g+"|"+x.t).replace(/[.#$\[\]\/]/g,"_").slice(0,140)}
 function vhSkipped(){return (settings&&settings.vhSkip)||{}}
 async function vhSkip(k,on){const S={...vhSkipped()};if(on)S[k]=today();else delete S[k];const next={...settings,vhSkip:S};await db.doc("config/settings").set(next);settings=next}
 function vhLive(){let L=[];try{L=vhIssues()}catch(e){console.warn(e)}const S=vhSkipped();return {L:L.filter(x=>!S[vhKey(x)]),sk:L.filter(x=>S[vhKey(x)])}}
-async function vhWatch(){try{if(!db||!jobsReady||!window.SVN)return;const u=firebase.auth().currentUser;if(!u||u.isAnonymous)return;const {L}=vhLive();const seen=LS.get("vhSeen",{});const now={};let sent=0;
+async function vhWatch(){try{if(!db||!jobsReady||!window.SVN)return;const u=firebase.auth().currentUser;if(!u||u.isAnonymous)return;const {L}=vhLive();let seen=LS.get("vhSeen",{});try{const sv=(await LKT.rdb.ref("lkt/config/vhSeen").get()).val();if(sv)seen={...sv,...seen}}catch(_){}const now={};let sent=0;
   for(const x of L.filter(x=>x.sev>=2).sort((a,b)=>b.sev-a.sev)){const k=vhKey(x);now[k]=seen[k]||Date.now();if(seen[k])continue;if(sent>=3)continue;sent++;
     await SVN.send(u.uid,{title:`🤖 Vihaan: ${x.t}`.slice(0,90),body:`${x.s} · tap karo → seedha wahi khulega · galti nahi to Skip`.slice(0,180),url:"lekha/#vihaan="+encodeURIComponent(k),kind:"vihaan"})}
-  LS.set("vhSeen",now)}catch(e){console.warn("vhWatch",e)}}
+  LS.set("vhSeen",now);try{await LKT.rdb.ref("lkt/config/vhSeen").set(now)}catch(_){}}catch(e){console.warn("vhWatch",e)}}
 function vhOpen(focus){const V=vhLive();let L=V.L;const sc=vhScore(L);const G=[...new Set(L.map(x=>x.g))];
   const row=(x,i)=>`<div class="vhi s${x.sev}"><span class="vhic">${x.ic}</span><span class="vht"><b>${esc(x.t)}</b><span class="sub">${esc(x.s)}</span></span><span class="row" style="gap:6px;flex-direction:column">${x.act?`<button type="button" class="btn sm" data-vha="${i}">Theek karo</button>`:""}<button type="button" class="btn sm ghost" data-vhs="${i}">Skip</button></span></div>`;
   openSheet({title:"🤖 Vihaan · business check",body:`<div class="vhscore"><div class="vhring" style="--p:${sc}"><b>${sc}</b><span>/100</span></div><div><b>${sc>=90?"Bahut badhiya — sab fit":sc>=70?"Theek hai, kuch cheezein dekh lo":"Dhyan do — galtiyan ho rahi hain"}</b><span class="sub">${L.length?`${L.filter(x=>x.sev>=3).length} zaroori · ${L.filter(x=>x.sev===2).length} dekh lo · ${L.filter(x=>x.sev<2).length} chhoti`:"Koi galti nahi mili"}</span></div></div>

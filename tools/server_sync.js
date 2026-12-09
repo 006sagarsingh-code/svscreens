@@ -1,0 +1,21 @@
+// Server sync: runs the real owner app (field app + hidden Lekha sync) in a headless browser for ~2.5 minutes,
+// so team data, Lekha → route plans, approvals and notifications keep moving even when Sagar's phone is off.
+// Signs in as the owner account with a one-time custom token made from the FIREBASE_SA secret (never stored).
+const admin=require("firebase-admin");const {chromium}=require("playwright");
+const sa=JSON.parse(process.env.FIREBASE_SA||"{}");if(!sa.private_key){console.log("FIREBASE_SA not set");process.exit(0)}
+admin.initializeApp({credential:admin.credential.cert(sa),databaseURL:"https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app"});const db=admin.database();
+const URL="https://006sagarsingh-code.github.io/svscreens/";const RUN_MS=Number(process.env.RUN_MS||150000);
+(async()=>{const owner=(await db.ref("config/app/ownerUid").get()).val();if(!owner){console.log("ownerUid missing – open the owner app once");process.exit(0)}
+  const tok=await admin.auth().createCustomToken(owner);
+  const b=await chromium.launch({executablePath:"/usr/bin/google-chrome",args:["--no-sandbox"]});const ctx=await b.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();
+  const errs=[];pg.on("pageerror",e=>errs.push(String(e).slice(0,160)));
+  await pg.goto(URL+"manifest.json");await pg.evaluate(()=>{localStorage.setItem("svs-perm-v1","1");localStorage.setItem("sv_me",JSON.stringify("Sagar"))});
+  await pg.goto(URL+"index.html",{waitUntil:"load"});await pg.waitForFunction(()=>window.firebase&&firebase.auth,null,{timeout:30000});
+  const who=await pg.evaluate(async t=>{const c=await firebase.auth().signInWithCustomToken(t);return {email:c.user.email,v:c.user.emailVerified}},tok);
+  if(!who.email){console.log("owner account has no email – stop");await b.close();process.exit(1)}
+  await pg.reload({waitUntil:"load"});await pg.waitForTimeout(RUN_MS);
+  const st=await pg.evaluate(()=>({owner:typeof isOwner!=="undefined"&&isOwner,priv:typeof PRIV_ON!=="undefined"&&PRIV_ON,lekhaFrame:!!document.getElementById("lkSync"),jobs:typeof PRIV!=="undefined"?Object.keys(PRIV.jobs||{}).length:0}));
+  const sync=(await db.ref("lkt/config/sync").get()).val();
+  await db.ref("lkt/config/serverSync").set({at:Date.now(),owner:!!st.owner,jobs:st.jobs,errs:errs.length});
+  console.log("server sync:",JSON.stringify(st),"lekha mirror at",sync&&sync.at?new Date(sync.at).toISOString():"-","page errors:",errs.length,errs.slice(0,3).join(" | "));
+  await b.close();process.exit(st.owner?0:1)})().catch(e=>{console.error(e);process.exit(1)});
