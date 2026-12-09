@@ -1675,6 +1675,27 @@ async function selfieCheckAndUpload(slug,type){const i=$("sfIn");const f=i&&i.fi
 // ================= FAKE GPS / TELEPORT DETECTION =================
 const _ownerAlerts=ownerAlerts;ownerAlerts=function(){const A=_ownerAlerts();Object.entries(FLAGS||{}).forEach(([id,f])=>{if(!/^gps-/.test(id)||!f||f.date!==TODAY)return;const E=execBy(f.slug);if(!E)return;A.unshift({c:"r",t:f.fake?`🚨 Fake GPS app detected – ${E.name}`:`🚨 Location jumped ${f.jump} km/h – ${E.name} (possible fake GPS)`,go:"map"})});return A};
 const _geoCheck=geoCheck;geoCheck=function(slug,type){if(GPS.fake&&Date.now()-GPS.fake<10*60000)return {err:"Fake GPS / mock location app detected. Uninstall it and try again."};return _geoCheck(slug,type)};
+// ================= ROBUST LOCATION PERMISSION (onboarding) =================
+async function askLocation(){
+  if(isNative()){try{const BG=Capacitor.registerPlugin("BackgroundGeolocation");return await new Promise(res=>{let id=null,done=false;const fin=r=>{if(done)return;done=true;if(id)BG.removeWatcher({id}).catch(()=>{});res(r)};
+      BG.addWatcher({requestPermissions:true,stale:true,distanceFilter:0},(loc,err)=>{if(err)return fin(err.code==="NOT_AUTHORIZED"?"denied":"off");if(loc)fin("ok")}).then(x=>{id=x;if(done)BG.removeWatcher({id}).catch(()=>{})}).catch(()=>fin("off"));
+      setTimeout(()=>fin("ok"),12000)})}catch(e){return "off"}}
+  if(!navigator.geolocation)return "off";
+  return await new Promise(res=>navigator.geolocation.getCurrentPosition(()=>res("ok"),e=>res(e.code===1?"denied":"ok"),{enableHighAccuracy:false,timeout:15000,maximumAge:600000}))}
+renderPerm=function(){const st=(k,t,s,ic)=>`<div class="pstep ${PERM[k]?"ok":""}"><i>${PERM[k]?"✓":ic}</i><div><b>${t}</b><span>${s}</span></div>${PERM[k]?"":`<button data-pm="${k}">Allow</button>`}</div>`;
+  $("view").innerHTML=shell(`<h1>Set up your phone</h1><p class="lead">Required for attendance, live tracking and job alerts.</p>
+   ${st("loc","Location – Allow all the time","Needed for attendance & live tracking","📍")}${st("noti","Notifications","New jobs and alerts","🔔")}${st("bat","Battery – Unrestricted","So tracking works with screen off","🔋")}
+   <div class="err" id="pmE"></div><div id="pmHelp"></div><button class="bigbtn" id="pmGo" ${PERM.loc?"":"disabled"}>Continue →</button>`);
+  document.querySelectorAll("[data-pm]").forEach(b=>b.onclick=async()=>{const k=b.dataset.pm;haptic();
+    if(k==="loc"){b.disabled=true;b.innerHTML='<span class="spin" style="width:14px;height:14px;border-width:2px"></span>';const r=await askLocation();
+      if(r==="ok"){PERM.loc=true;if(isNative())setTimeout(()=>{toast("Now choose 'Allow all the time'");gpsSettings()},500)}
+      else{b.disabled=false;b.textContent="Allow";$("pmE").textContent=r==="denied"?"Location permission is blocked.":"Phone location (GPS) seems off.";
+        $("pmHelp").innerHTML=`<div class="banner warn" style="text-align:left;line-height:1.5">1. Pull down the top bar → turn <b>Location</b> ON<br>2. ${isNative()?"Tap the button below → <b>Permissions → Location → Allow all the time</b>":"Tap the 🔒 lock next to the website address → <b>Location → Allow</b>, then reload"}<br>3. Come back and tap <b>Allow</b> again</div>${isNative()?`<button class="obtn ghost" id="pmSet" style="width:100%;margin:8px 0">⚙️ Open app settings</button>`:""}`;if($("pmSet"))$("pmSet").onclick=gpsSettings;return}}
+    if(k==="noti"){try{await notiInit()}catch(e){}PERM.noti=true;try{if(!isNative()&&"Notification" in window)await Notification.requestPermission()}catch(e){}}
+    if(k==="bat"){gpsSettings();PERM.bat=true}
+    renderPerm()});
+  $("pmGo").onclick=()=>{if(!PERM.loc){$("pmE").textContent="Location permission is required";return}try{localStorage.setItem(PERM_KEY,"1")}catch(e){}view="exec";TTAB="home";render();confetti()}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&view==="perm"&&!PERM.loc)askLocation().then(r=>{if(r==="ok"){PERM.loc=true;renderPerm()}})});
 
 // ---------- INIT ----------
 $("dt").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
