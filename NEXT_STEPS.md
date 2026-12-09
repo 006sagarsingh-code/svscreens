@@ -66,3 +66,10 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - Photos smaller (960 px, q 0.56).
 - tests/ = full app test suite (python3 tests/run.py). build.yml: site deploys only after all tests pass (one retry).
 - Pending (paid, tomorrow): repo private (GitHub Pro), Firebase Blaze → photos to Storage, real server-side OTP.
+
+## 10 Dec 2026 – one place for orders
+- Lekha = master for every order. Field app orders (private/jobs/lk_<id>) are a live view refreshed every 30 s + only route state (team, date, stopId, installed).
+- Field Edit / New order → opens Lekha's own order form (lekha/#job=<id>, lekha/#newjob). Material ticks → Lekha.
+- Field assign → writes dueDate, teamDate, team index, history back to the Lekha order.
+- Lekha plan (team + date) for today/tomorrow → added to that team's route automatically (no duplicate if the customer's mobile is already on that route).
+- Lekha done → field installed; Lekha cancel → field cancelled; field installed → owner "Complete" approval in Lekha.

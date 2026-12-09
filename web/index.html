@@ -1898,25 +1898,59 @@ function pubSync(){try{if(typeof ROUTES!=="object"||!window.RDB)return;const me=
   for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date<from)continue;if(!isOwner&&x.exec!==me)continue;
     for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).set(d).catch(()=>{delete PUB_LAST[s.id]})}}}catch(e){console.warn("pub",e)}}
 const PUB_ON=true;/* turns on together with the new Firebase rules */setInterval(()=>{if(PUB_ON&&typeof DATA_ON!=="undefined"&&DATA_ON)pubSync()},20000);
-/* ===== 🔗 One chain: Lekha order (approved) → field app order → schedule → installed → Lekha "Complete" approval ===== */
-let LKJ_BUSY=false,LKJ_LAST=0;
-async function lkJobsImport(){if(LKJ_BUSY||!isOwner||!PRIV_ON||!window.RDB)return;if(Date.now()-LKJ_LAST<90000)return;LKJ_BUSY=true;LKJ_LAST=Date.now();
-  try{const [js,rs,ms]=await Promise.all([RDB.ref("lk/jobs").get(),RDB.ref("lk/receipts").get(),RDB.ref("lkt/jobs").get()]);const J=js.val()||{},R=rs.val()||{},M=ms.val()||{};
-    const dec=v=>{try{return JSON.parse(v&&v.j||"null")}catch(_){return null}};const rows={};for(const k in R){const r=dec(R[k]);if(r&&r.jobId&&r.type==="order"&&!r.void)rows[r.jobId]=r}
-    const F=PRIV.jobs||{};const byLk={},byMob={};for(const id in F){const f=F[id];if(!f)continue;if(f.lkId)byLk[f.lkId]=id;else if(f.mob&&!["installed","cancelled"].includes(f.status))byMob[f.mob]=id}
-    for(const lid in J){const j=dec(J[lid]);if(!j||j.kind!=="order")continue;const fid=byLk[lid];
-      if(j.status==="cancelled"||j.status==="removed"){if(fid&&!["installed","cancelled"].includes(F[fid].status))await privUpd("jobs/"+fid,{status:"cancelled",lkNote:"Lekha me cancel"});continue}
-      if(j.status!=="open"||fid)continue;
-      const mob=String(j.phone||"").replace(/\D/g,"").slice(-10);if(mob.length<10)continue;
-      if(byMob[mob]){await privUpd("jobs/"+byMob[mob],{lkId:lid});continue}
-      const rc=rows[lid];const items=rc&&rc.rows?rc.rows.map(x=>[x.loc,`${x.w} x ${x.h} cm`,x.d,x.col,Number(x.q)>1?x.q+" PCS":""].filter(Boolean).join(" – ")).join("\n"):(j.details||j.product||"");
-      const m=(M[lid]||{})._m||{};const mats=j.materials||[];const ready=mats.length&&mats.every(x=>x.ok);
-      const o={name:String(j.customer||"").toUpperCase(),mob,addr:j.address||"",items:items.toUpperCase(),source:j.source==="Dealer"?(j.dealer||"Dealer"):"Direct",product:j.product||"Pleated Mosquito Mesh Door",
-        total:Math.round((m.val||0)/100),adv:Math.round((m.got||0)/100),orderDate:j.orderDate||TODAY,due:j.dueDate||addDays(TODAY,7),note:["LEKHA",j.ordNo?"ORDER "+j.ordNo:"",j.dealer||""].filter(Boolean).join(" · "),
-        status:"production",created:Date.now(),mat:ready?Object.fromEntries(MAT.map(([k])=>[k,true])):{},lkId:lid};
-      await privSet("jobs/lk_"+lid.replace(/[.#$\[\]\/]/g,"_"),o)}}
-  catch(e){console.warn("lk→field",e)}finally{LKJ_BUSY=false}}
-setInterval(()=>{if(!document.hidden)lkJobsImport()},30000);setTimeout(lkJobsImport,6000);
+/* ===== 🔗 ONE PLACE FOR ORDERS: Lekha is the master. Field app orders are a live view of Lekha + only the route/schedule part. =====
+   - Order details (customer, mobile, address, items, money, materials, install date, team) come from Lekha and refresh every 30 s.
+   - Edit / New order in the field app opens Lekha's own order form.
+   - Assign a team/date in the field app → written back to the Lekha order (date, team, history).
+   - Lekha's plan for today/tomorrow (team + date) goes into the team's route automatically.
+   - Lekha "done" → installed here; Lekha cancel → cancelled here. Field "installed" → owner approval in Lekha. */
+let LKJ_BUSY=false,LKJ_LAST=0,LKJ_CACHE={jobs:{},teams:[]};
+const lkDec=v=>{try{return JSON.parse(v&&v.j||"null")}catch(_){return null}};
+const lkKey=s=>String(s||"").toLowerCase().replace(/^team\s+/,"").replace(/[^a-z0-9]/g,"");
+function lkSlugOfTeam(name){const R=(CONF&&CONF.roster)||{};const k=lkKey(name);for(const sl in R){if(lkKey(R[sl].name)===k||lkKey(sl)===k)return sl}return ""}
+function lkTeamIdx(slug){const R=(CONF&&CONF.roster)||{};const nm=lkKey((R[slug]||{}).name||slug);return LKJ_CACHE.teams.findIndex(t=>lkKey(t.name)===nm||lkKey(t.name)===lkKey(slug))}
+async function lkJobWrite(lid,upd,hist){const ref=RDB.ref("lk/jobs/"+lid);const v=(await ref.get()).val();const j=lkDec(v);if(!j)return false;const n={...j,...upd};
+  if(hist)n.history=[...(j.history||[]),{at:new Date().toISOString(),by:"field-app",...hist}].slice(-40);await ref.set({j:JSON.stringify(n),m:(v&&v.m)||null,t:Date.now()});LKJ_CACHE.jobs[lid]=n;return true}
+function lkView(lid,j,rc,m){const mob=String(j.phone||"").replace(/\D/g,"").slice(-10);const mats=j.materials||[];
+  const items=rc&&rc.rows?rc.rows.map(x=>[x.loc,`${x.w} x ${x.h} cm`,x.d,x.col,Number(x.q)>1?x.q+" PCS":""].filter(Boolean).join(" – ")).join("\n"):(j.details||j.product||"");
+  const o={name:String(j.customer||"").toUpperCase(),mob,addr:j.address||"",items:String(items).toUpperCase(),source:j.source==="Dealer"?(j.dealer||"Dealer"):"Direct",product:j.product||"Pleated Mosquito Mesh Door",
+    total:Math.round(((m&&m.val)||0)/100)||Math.round(Number(j.value||0)/100)||0,adv:Math.round(((m&&m.got)||0)/100),orderDate:j.orderDate||TODAY,due:j.dueDate||"",note:["LEKHA",j.ordNo?"ORDER "+j.ordNo:"",j.dealer||"",mob.length<10?"⚠ MOBILE LEKHA ME THEEK KARO":""].filter(Boolean).join(" · "),
+    mat:mats.length&&mats.every(x=>x.ok)?Object.fromEntries(MAT.map(([k])=>[k,true])):{},lkMat:mats.map(x=>(x.ok?"✓ ":"○ ")+(x.n||"")).join("  "),lkId:lid};
+  const ll=String(j.mapLink||"").match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);if(ll)o.ll=[+ll[1],+ll[2]];if(/^https:\/\//.test(j.mapLink||""))o.link=j.mapLink;return o}
+async function lkSchedule(fid,slug,date,why){const o=PRIV.jobs[fid];if(!o)return false;
+  {const ex=((ROUTES[date+"-"+slug]||{}).stops||[]).find(x=>x&&!x.movedTo&&!x.cancelled&&o.mob&&String(x.mob||"").slice(-10)===o.mob);if(ex){await _privUpdLk("jobs/"+fid,{team:slug,date,time:ex.time||"",stopId:ex.id,status:"scheduled"});return false}}
+  const s=stopBase({name:o.name,mob:o.mob,addr:o.addr,link:o.link,ll:o.ll,date,time:o.time||"Time to be confirmed"});s.product=o.product;s.work=(o.product||"Installation")+" – installation";s.items=o.items||"";const due=Math.max(0,(o.total||0)-(o.adv||0)-(o.collected||0));if(due&&o.source==="Direct")s.collect=due;s.src="job:"+fid;if(o.note)s.note=o.note;
+  if(o.stopId&&o.team&&o.date){const r=ROUTES[o.date+"-"+o.team];if(r){await db.doc("routes/"+o.date+"-"+o.team).update({stops:(r.stops||[]).map(x=>x.id===o.stopId?Object.assign({},x,{movedTo:date,movedWhy:why}):x)})}}
+  await addStop(slug,date,s);await _privUpdLk("jobs/"+fid,{team:slug,date,time:s.time,stopId:s.id,status:"scheduled"});return true}
+async function lkSync(force){if(LKJ_BUSY||!isOwner||!PRIV_ON||!window.RDB)return;if(!force&&Date.now()-LKJ_LAST<25000)return;LKJ_BUSY=true;LKJ_LAST=Date.now();let auto=[];
+  try{const [js,rs,ms,ic]=await Promise.all([RDB.ref("lk/jobs").get(),RDB.ref("lk/receipts").get(),RDB.ref("lkt/jobs").get(),RDB.ref("lk/config/install").get()]);const J=js.val()||{},R=rs.val()||{},M=ms.val()||{};
+    LKJ_CACHE.teams=((lkDec(ic.val())||{}).teams)||[];const rows={};for(const k in R){const r=lkDec(R[k]);if(r&&r.jobId&&r.type==="order"&&!r.void)rows[r.jobId]=r}
+    const F=PRIV.jobs||{};const byLk={};for(const id in F){const f=F[id];if(f&&f.lkId)byLk[f.lkId]=id}
+    const tom=addDays(TODAY,1);
+    for(const lid in J){const j=lkDec(J[lid]);if(!j||j.kind!=="order")continue;LKJ_CACHE.jobs[lid]=j;let fid=byLk[lid];const f=fid&&F[fid];
+      if(j.status==="cancelled"||j.status==="removed"){if(f&&!["installed","cancelled"].includes(f.status))await _privUpdLk("jobs/"+fid,{status:"cancelled",lkNote:"Lekha me cancel"});continue}
+      if(j.status==="done"){if(f&&f.status!=="installed")await _privUpdLk("jobs/"+fid,{status:"installed",installedAt:f.installedAt||Date.parse((j.doneAt||TODAY)+"T18:00:00")});continue}
+      if(j.status!=="open")continue;
+      const v=lkView(lid,j,rows[lid],(M[lid]||{})._m);
+      if(!f){fid="lk_"+lid.replace(/[.#$\[\]\/]/g,"_");await privSet("jobs/"+fid,{...v,status:"production",created:Date.now()});PRIV.jobs[fid]={...v,status:"production"}}
+      else{const ch={};for(const k in v){if(JSON.stringify(f[k]??null)!==JSON.stringify(v[k]??null))ch[k]=v[k]}if(Object.keys(ch).length)await _privUpdLk("jobs/"+fid,ch)}
+      // Lekha plan → route (today / tomorrow only)
+      const d=j.teamDate&&j.teamDate>=TODAY?j.teamDate:j.dueDate;const tm=typeof j.team==="number"?LKJ_CACHE.teams[j.team]:null;const slug=tm?lkSlugOfTeam(tm.name):"";const cur=PRIV.jobs[fid]||{};
+      if(slug&&d&&d>=TODAY&&d<=tom&&!["installed","cancelled"].includes(cur.status)&&!(cur.team===slug&&cur.date===d&&cur.stopId)){try{if(await lkSchedule(fid,slug,d,"Lekha plan"))auto.push(`${v.name} → ${(CONF.roster[slug]||{}).name||slug} · ${d===TODAY?"aaj":"kal"}`)}catch(e){console.warn("lk auto",e)}}}
+    if(auto.length){toast(`🗓 ${auto.length} site Lekha plan se route me: `+auto.slice(0,3).join(", "));try{window.SVN&&SVN.send(firebase.auth().currentUser.uid,{title:`🗓 ${auto.length} site route me daal di (Lekha plan)`,body:auto.slice(0,4).join(" · "),url:"./#v=jobs",kind:"job"})}catch(_){}}
+    if(view==="jobs"&&!$("mask").classList.contains("on"))render()}
+  catch(e){console.warn("lk⇄field",e)}finally{LKJ_BUSY=false}}
+// field writes that touch an order → Lekha
+const _privUpdLk=privUpd;
+privUpd=async function(path,v){const m=String(path).match(/^jobs\/([^\/]+)(\/mat)?$/);const f=m&&PRIV.jobs&&PRIV.jobs[m[1]];
+  if(f&&f.lkId&&m[2]){toast("Material Lekha me tick hota hai · Lekha khul raha hai");setTimeout(()=>{location.href="lekha/#job="+encodeURIComponent(f.lkId)},600);return}
+  const r=await _privUpdLk(path,v);
+  if(f&&f.lkId&&!m[2]&&v&&v.status==="scheduled"&&v.team&&v.date){try{const ti=lkTeamIdx(v.team);await lkJobWrite(f.lkId,{dueDate:v.date,teamDate:v.date,...(ti>=0?{team:ti,teamAuto:false}:{})},{act:"moved",to:v.date,reason:"Field app se assign · "+((CONF.roster[v.team]||{}).name||v.team)})}catch(e){console.warn("→lekha",e)}}
+  return r};
+const _openJobLk=openJob;
+openJob=function(id){const f=id&&PRIV.jobs[id];if(!id){toast("Naya order Lekha me banta hai · wahi se yahan apne aap aayega");setTimeout(()=>{location.href="lekha/#newjob"},500);return}
+  if(f&&f.lkId){location.href="lekha/#job="+encodeURIComponent(f.lkId);return}return _openJobLk(id)};
+setInterval(()=>{if(!document.hidden)lkSync()},30000);setTimeout(()=>lkSync(true),6000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>lkSync(true),1500)});
 </script>
 </body>
 </html>
