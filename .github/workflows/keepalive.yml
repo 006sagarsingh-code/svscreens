@@ -1,0 +1,24 @@
+name: Keep signing key alive
+on:
+  schedule:
+    - cron: "17 3 */4 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Touch signing key cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: sv-screens-signing-key-v1
+      - name: Monthly heartbeat commit (keeps scheduled runs enabled)
+        run: |
+          if [ "$(date +%d)" -le 4 ]; then
+            date -u > .heartbeat
+            git config user.name "sv-screens-bot"; git config user.email "bot@svscreens.in"
+            git add .heartbeat && git commit -m "heartbeat [skip ci]" && git push || true
+          fi

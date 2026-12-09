@@ -54,6 +54,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Restore fixed signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: sv-screens-signing-key-v1
+      - name: Create signing key (first time only)
+        run: |
+          mkdir -p ~/.android
+          test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=SV Screens,O=SV Screens,C=IN"
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep SHA256 | head -1
       - name: Build APK
         run: |
           OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
