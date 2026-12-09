@@ -271,12 +271,14 @@ async function gpsStart(slug){
   if(GPS.id!=null&&GPS.slug===slug)return;await gpsStop();GPS.slug=slug;GPS.state="starting";
   if(isNative()){try{const BG=Capacitor.registerPlugin("BackgroundGeolocation");GPS.native=true;
     GPS.id=await BG.addWatcher({backgroundTitle:"SV Screens – Live tracking ON",backgroundMessage:"Your location is shared with SV Screens until you tap FINISH.",requestPermissions:true,stale:false,distanceFilter:25},
-      (loc,err)=>{if(err){GPS.state="denied";GPS.err=err.code==="NOT_AUTHORIZED"?"Location permission denied – tap to open settings":String(err.message||err);if(typeof render==="function")render();return}
-        if(loc){if(loc.simulated)GPS.fake=Date.now();gpsPush(slug,loc.latitude,loc.longitude,loc.accuracy,loc.speed)}})}catch(e){GPS.state="error";GPS.err=String(e&&e.message||e)}}
+      (loc,err)=>{if(err){GPS.state="denied";GPS.err=err.code==="NOT_AUTHORIZED"?"Location permission denied – tap to open settings":String(err.message||err);gpsFallback(slug);if(typeof render==="function")render();return}
+        if(loc){if(loc.simulated)GPS.fake=Date.now();gpsPush(slug,loc.latitude,loc.longitude,loc.accuracy,loc.speed)}})}catch(e){GPS.state="error";GPS.err=String(e&&e.message||e);gpsFallback(slug)}}
   else if(navigator.geolocation){GPS.native=false;GPS.id=navigator.geolocation.watchPosition(p=>gpsPush(slug,p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed),e=>{GPS.state="denied";GPS.err=e.message},{enableHighAccuracy:true,maximumAge:15000,timeout:60000})}
 }
 async function gpsStop(){if(GPS.id==null)return;try{if(GPS.native){const BG=Capacitor.registerPlugin("BackgroundGeolocation");await BG.removeWatcher({id:GPS.id})}else navigator.geolocation.clearWatch(GPS.id)}catch(e){}GPS.id=null;GPS.state="off"}
 function gpsSettings(){try{Capacitor.registerPlugin("BackgroundGeolocation").openSettings()}catch(e){}}
+
+function gpsFallback(slug){if(GPS.fb||!navigator.geolocation)return;GPS.fb=navigator.geolocation.watchPosition(p=>{GPS.state="on";gpsPush(slug,p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed)},()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:60000})}
 
 
 const START_REASONS=["🚦 Traffic jam / road block","🌧️ Heavy rain / waterlogging","🔧 Vehicle breakdown / puncture","🚇 Metro / bus delay","🏥 Medical / health issue","👪 Family emergency","📦 Material pickup / vendor visit (assigned)","✅ Late start approved by owner","✏️ Other (explain)"];
@@ -577,7 +579,7 @@ async function submitForm(){
     let patch;if(F.type==="start")patch={start:ev};else if(F.type==="finish")patch={finish:ev};else{const sid=st.list[F.i].id;patch={stops:{[sid]:{[F.type]:ev}}};if(F.type==="dep"&&!(st.ev[sid]&&st.ev[sid].arr))patch.stops[sid].arr={at:ev.at,auto:true,loc:ev.loc||null}}
     const snap=await ref.get();
     if(snap.exists)await ref.update(patch);else await ref.set(Object.assign({exec:F.slug,date:TODAY},patch));
-    const F_i_save=F.i;const t=F.type,sl=F.slug,sname=(F.type==="arr"||F.type==="dep")?st.list[F.i].name:"";const curS=(F.type==="arr"||F.type==="dep")?st.list[F.i]:null,nxtS=F.type==="dep"?(st.list.find((x,k)=>k!==F.i&&!(st.ev[x.id]&&st.ev[x.id].dep))||null):null;closeSheet();render();if(t==="start")gpsStart(sl);if(t==="finish")gpsStop();if(t==="dep"&&(ev.vc||ev.adv||ev.col))pushCollection(sl,ev,curS);if(PF&&curS)uploadPhotos(sl,curS.id,PF);
+    const F_i_save=F.i;const t=F.type,sl=F.slug,sname=(F.type==="arr"||F.type==="dep")?st.list[F.i].name:"";const curS=(F.type==="arr"||F.type==="dep")?st.list[F.i]:null,nxtS=F.type==="dep"?(st.list.find((x,k)=>k!==F.i&&!(st.ev[x.id]&&st.ev[x.id].dep))||null):null;closeSheet();render();if(t==="start"){if(ev.gps)RDB.ref("live/"+sl).set({lat:ev.gps[0],lng:ev.gps[1],acc:Math.round(ev.gps[2]||0),at:Date.now(),date:TODAY,src:"in"}).catch(()=>{});gpsStart(sl)}if(t==="finish"){if(ev.gps)RDB.ref("live/"+sl).set({lat:ev.gps[0],lng:ev.gps[1],acc:Math.round(ev.gps[2]||0),at:Date.now(),date:TODAY,src:"out"}).catch(()=>{});gpsStop()}if(t==="dep"&&(ev.vc||ev.adv||ev.col))pushCollection(sl,ev,curS);if(PF&&curS)uploadPhotos(sl,curS.id,PF);
     postSubmit(sl,t,ev,sname,F_i_save,curS,nxtS);
     toast(t==="start"?"🚀 Day started – all the best!":t==="arr"?"📍 Check-in saved":t==="dep"?(isInst(sl)?"✅ Job completed":"✅ Visit completed"):"🏁 Day closed – great work!");
     if(t==="finish")confetti();
@@ -873,7 +875,7 @@ function mapUpdate(){
   CFG.execs.forEach(E=>{
     const lv=LIVE[E.slug],T=tripToday(E.slug);
     todayList(E.slug).forEach(s=>{if(!s.ll)return;const ev=eventsOf(E.slug)[s.id]||{};const d=!!ev.dep;MSTOP.push(L.circleMarker(s.ll,{radius:6,color:E.color,fillColor:d?"#94a3b8":"#fff",fillOpacity:1,weight:3}).bindPopup(`<b>${esc(s.name)}</b><br>${esc(E.name)} · ${d?"✅ Done":"⏳ Pending"}<br>${esc(s.time||"")}`).addTo(MAP))});
-    if(!lv||lv.date!==TODAY){if(MK[E.slug]){MAP.removeLayer(MK[E.slug]);delete MK[E.slug]}if(T.start)rows+=`<div class="srow"><b style="color:${E.color}">${esc(E.name)}</b><span>⚠️ No GPS yet</span></div>`;return}
+    if(!lv||lv.date!==TODAY){if(MK[E.slug]){MAP.removeLayer(MK[E.slug]);delete MK[E.slug]}if(T.start)rows+=`<div class="srow"><b style="color:${E.color}">${esc(E.name)}</b><span>${isFactory(E.slug)?"🏭 In factory · IN "+fmt(toMin(T.start.at)):"⚠️ Tracking not started – ask to open the app"}</span></div>`;return}
     n++;const age=Math.round((now-lv.at)/60000),old=age>5;b.push([lv.lat,lv.lng]);
     const html=`<div class="mpin ${old?"old":""}"><b style="border-color:${E.color};color:${E.color}">${esc(E.name.replace(/^Team /,""))}${old?` · ${age}m`:""}</b><i style="background:${E.color}"></i></div>`;
     const ic=L.divIcon({className:"",html,iconSize:[110,40],iconAnchor:[55,40]});
