@@ -31,9 +31,12 @@ s = one(s, BOOT, sync + "\n" + BOOT, "boot marker")
 START = "subscribeLeads();renderMain();setTimeout(bkAuto,8000);"
 if START + "try{lktStart()}" not in s:
     s = one(s, START, START + "try{lktStart()}catch(e){console.warn('lkt',e)}", "boot subscribe line")
-HOOK = "rcRecs.set(ref.id,{...doc,id:ref.id});if(doc.type===\"quote\")visitFromQuote({...doc,id:ref.id});"
-if "lktApproved(doc,ref.id)" not in s:
-    s = one(s, HOOK, HOOK + "if(doc._qreq&&typeof lktApproved===\"function\")lktApproved(doc,ref.id);", "rcSave hook")
+VH = "const id=await addEntry(e);toast(`✓ ${vno} save · ab WhatsApp group me bhejo`);"
+if "lktExpDone(st._lkexp" not in s:
+    s = one(s, VH, "const id=await addEntry(e);if(st._lkexp&&typeof lktExpDone===\"function\")lktExpDone(st._lkexp,vno,id);toast(`✓ ${vno} save · ab WhatsApp group me bhejo`);", "voucher hook")
+NX = "function rcNextNo(){let n=rcCfg.next||1587;"
+if "LKT.qnext>n" not in s:
+    s = one(s, NX, NX + "try{if(LKT.qnext>n)n=LKT.qnext}catch(_){}", "rcNextNo")
 LK.write_text(s, encoding="utf-8")
 
 # 2) team page
@@ -70,7 +73,9 @@ body{padding-bottom:30px!important}main.wrap{max-width:640px}
 .tmcalc{margin-top:8px;font-size:13.5px;background:var(--bg);border-radius:10px;padding:8px 10px}
 .tmform input,.tmform select,.tmform textarea{font-size:16px}
 .tmsum .tmrow{padding:6px 0;border-top:1px solid var(--line)}.tmsum .tmrow:first-child{border-top:0}.tmtot b{font-size:20px}
-.sfoot{flex-wrap:wrap}.sfoot .btn{flex:1 1 40%;min-height:48px}
+.sfoot{flex-wrap:wrap}.tmok{background:var(--pos)!important;border-color:var(--pos)!important;color:#fff!important}
+.tmphoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:120px;border:2px dashed var(--line2);border-radius:14px;background:var(--bg);cursor:pointer;text-align:center;padding:8px;overflow:hidden}.tmphoto i{font-style:normal;font-size:30px}.tmphoto b{font-size:14px}.tmphoto span{font-size:12px;color:var(--muted)}.tmphoto img{width:100%;height:80px;object-fit:cover;border-radius:10px}
+.chips .chip{min-height:42px}.sfoot .btn{flex:1 1 40%;min-height:48px}
 @media (max-width:380px){.tmg3{grid-template-columns:1fr 1fr}}
 </style>
 </head>"""

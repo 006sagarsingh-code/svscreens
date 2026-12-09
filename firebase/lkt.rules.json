@@ -1,5 +1,5 @@
 {
-  "//": "Paste the \"lkt\" block inside \"rules\" in Firebase console → Realtime Database → Rules, next to the existing blocks. Read is given per child on purpose: in RTDB a parent .read can't be taken back by a child, so team members can never read each other's quotations.",
+  "//": "Add the \"lkt\" block inside \"rules\" (Firebase console → Realtime Database → Rules), next to the existing blocks. Read is given per child on purpose: in RTDB a parent .read can't be taken back by a child, so team members never see each other's quotations or kharcha.",
   "lkt": {
     ".read": "auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true",
     ".write": "auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true",
@@ -18,11 +18,32 @@
         ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && root.child('lkt/jobs/' + $job).exists()"
       }
     },
+    "qseq": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active'",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && newData.child('next').isNumber() && (!data.child('next').exists() || newData.child('next').val() > data.child('next').val()) && newData.child('floor').val() == data.child('floor').val()"
+    },
     "qreq": {
       "$uid": {
         ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid",
         "$id": {
-          ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid && (!data.exists() || data.child('status').val() != 'approved')"
+          ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid && newData.exists() && (!data.exists() || data.child('status').val() != 'approved') && newData.child('status').val() != 'approved' && (!data.exists() || newData.child('n').val() == data.child('n').val())"
+        }
+      }
+    },
+    "exp": {
+      "$uid": {
+        ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid",
+        "$id": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid && !data.exists() && newData.child('status').val() == 'pending'"
+        }
+      }
+    },
+    "expPhoto": {
+      ".read": "auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true",
+      "$id": {
+        "$k": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && !data.exists() && root.child('lkt/exp/' + auth.uid + '/' + $id).exists()",
+          ".validate": "newData.isString() && newData.val().length < 900000"
         }
       }
     }

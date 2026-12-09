@@ -24,3 +24,10 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - `firebase/lkt.rules.json` – RTDB rules block for `lkt/` (must be in the live rules).
 - Mirror refreshes only while the owner has Lekha open (every change + every 60 s).
 - Tested end-to-end in a 390×844 mobile browser with a local Firebase fake (owner mirror → installer certificate PDF → sales quotation → owner approve → sales PDF). Real-phone test with real accounts still to do.
+
+### Changed 9 Dec 2026 night (owner's new flow)
+- Sales quotation: number taken at Save from `lkt/qseq` (transaction; owner Lekha keeps `floor` = its own next number, and Lekha's `rcNextNo` also respects `lkt/qseq.next`) → PDF right away. Owner sync imports each team quotation into `lk/receipts/tq_<id>` as a normal quotation (pipeline / follow-up / exec counts).
+- "✅ Order final" (exec enters advance / cancelled cheque / install date) → owner's night list "✅ Team approvals" → Lekha's own `openConvert` → job + advance + sale. Converted receipt marks the team record `approved` automatically.
+- Visit charge on a team quotation → owner approval → `visitFromQuote`.
+- Site kharcha / purchase (`lkt/exp/{uid}/{id}`, photos `lkt/expPhoto/{id}`) from any job screen → owner approval → Lekha's own `openVoucher` prefilled (site tag, payee, category) → voucher V-xxxx; team sees the voucher number.
+- `firebase/lkt.rules.json` updated for qseq / exp / expPhoto.
