@@ -989,7 +989,7 @@ tr[data-edet] td{cursor:pointer}tr[data-edet]:hover td{background:var(--goldsoft
   const dlApi={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);
     try{if(navigator.canShare){const f=new File([b],filename,{type:b.type||"application/octet-stream"});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:filename});return}}}catch(e){if(e&&e.name==="AbortError")throw e}
     const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}};
-  const assetsApi={upload:async blob=>{const id=autoId();const url=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(blob)});if(url.length>9e6)throw new Error("File too large");await rdb.ref(ROOT+"_files/"+id).set({d:url,at:Date.now(),type:blob.type||""});return{id,url,sizeBytes:blob.size}}};
+  const assetsApi={upload:async blob=>{const id=autoId();const url=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(blob)});const parts=[];for(let i=0;i<url.length;i+=4e6)parts.push(url.slice(i,i+4e6));await rdb.ref(ROOT+"_files/"+id).set({c:parts,at:Date.now(),type:blob.type||"",n:parts.length});return{id,url:parts.length===1?url:URL.createObjectURL(blob),sizeBytes:blob.size}}};
   window.claude={use:async n=>{const u=await authReady;const ok=!!(u&&u.email&&u.email.toLowerCase()===OWNER&&u.emailVerified);if(!ok&&n!=="downloads")return null;return n==="db"?dbApi:n==="user"?userApi:n==="downloads"?dlApi:n==="assets"?assetsApi:null}};
 })();
 </script>
@@ -5986,7 +5986,7 @@ function bkRestoreSheet(o){if(!o||o.app!=="sv-lekha-jokha"||!o.data)return toast
   openSheet({title:"↺ Backup restore",body:body(),foot:`<button class="btn" type="button" id="bkGo">Restore karo</button>`,onMount(r){const sb=r.querySelector("#sbody");
     sb.addEventListener("click",e=>{const x=e.target.closest("[data-bkm]");if(x){mode=x.dataset.bkm;sb.innerHTML=body()}});
     r.querySelector("#bkGo").onclick=async()=>{if(mode==="full"&&(r.querySelector("#bkConf")||{}).value!=="RESTORE")return toast("RESTORE likho",true);const btn=r.querySelector("#bkGo");btn.disabled=true;
-      try{btn.textContent="Pehle abhi ka backup…";if(assets)await bkCloud(await bkCollect(),false);else{const D=await window.claude.use("downloads");if(D)try{const cur=await bkCollect();await D.save({filename:bkName(cur),data:bkBlob(cur)})}catch(_){}}
+      try{btn.textContent="Pehle abhi ka backup…";if(assets){try{await bkCloud(await bkCollect(),false)}catch(_){}}else{const D=await window.claude.use("downloads");if(D)try{const cur=await bkCollect();await D.save({filename:bkName(cur),data:bkBlob(cur)})}catch(_){}}
         let n=0,skip=0;const all=[];for(const [col,docs] of Object.entries(o.data)){if(col==="config"){for(const [k,v] of Object.entries(docs))all.push(["config",k,v]);continue}for(const [id,v] of Object.entries(docs))all.push([col,id,v])}
         for(const [col,id,v] of all){btn.textContent=`Restore… ${n+skip}/${all.length}`;const ref=col==="config"?db.doc("config/"+id):db.collection(col).doc(id);
           if(mode==="missing"){const sn=await ref.get();if(sn.exists){skip++;continue}}await ref.set(v);n++}
