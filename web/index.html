@@ -369,7 +369,7 @@ function renderExec(slug){notiInit();
   let h=`<div class="live anim" style="border-top:4px solid ${E.color}"><div class="who"><span>${esc(E.name.toUpperCase())} · LIVE</span><span class="exbar">${isInst(slug)?"":`<button id="qb">🧮 Quote</button>`}<button id="lo">Logout</button></span></div><div class="clk" id="clk"></div><div class="nx" id="nx"></div><div class="pill n" id="pill">–</div><div class="prog"><i id="bar"></i></div><div class="pt"><span id="pt"></span><span id="kmt"></span></div></div>`;
   if(list.length){const R=list.map(s=>(ev[s.id]||{}).dep).filter(Boolean),ord=R.filter(d=>d.outcome==="order"||d.outcome==="idone"),q=R.filter(d=>["qsend","quote"].includes(d.outcome));
     h+=`<div class="score anim"><div><b>${R.length}/${list.length}</b><span>DONE</span></div><div><b style="color:#16a34a">${ord.length}</b><span>${isInst(slug)?"COMPLETE":"ORDER"}</span></div><div><b style="color:#1d4ed8">${isInst(slug)?R.filter(d=>d.outcome==="ipend").length:q.length}</b><span>${isInst(slug)?"PENDING":"QUOTATION"}</span></div><div><b style="font-size:15px">${isInst(slug)?Math.round(st.km)+" km":rup(ord.reduce((a,d)=>a+(d.amt||0),0))}</b><span>${isInst(slug)?"TRAVEL":"BUSINESS"}</span></div></div>`}
-  if(!list.length){h+=`<div class="card empty anim">🗓️ No route assigned for today yet.<br>New visits will appear here automatically.</div>`;$("view").innerHTML=h;$("lo").onclick=logout;if($("qb"))$("qb").onclick=()=>{view="quote";render()};tick();return}
+  if(!list.length){if(T.start&&!T.finish)gpsStart(slug);h+=T.finish?`<div class="card empty anim">🎉 Attendance done for today – IN ${fmt(toMin(T.start.at))} · OUT ${fmt(toMin(T.finish.at))}</div>`:`<button class="cta anim" id="cta0" style="background:${E.color}">${T.start?"🏁 CLOSE DAY – Attendance OUT":"🚀 START DAY – Attendance IN"}</button>`;h+=`<div class="card empty anim">🗓️ No route assigned for today yet.<br>New visits will appear here automatically.</div>`;$("view").innerHTML=h;if($("cta0"))$("cta0").onclick=()=>openForm(slug,T.start?"finish":"start");$("lo").onclick=logout;if($("qb"))$("qb").onclick=()=>{view="quote";render()};tick();return}
   if(T.start&&!T.finish)gpsStart(slug);else if(T.finish)gpsStop();
   {const lv=LIVE[slug],age=lv?Math.round((Date.now()-lv.at)/60000):null,on=T.start&&!T.finish;
    const ok=on&&(GPS.state==="on"||(lv&&age<5));
@@ -417,9 +417,9 @@ function logout(){session=null;try{sessionStorage.removeItem("svs-sess")}catch(e
 function nextAction(slug,st){
   const {list,T,ev}=st;
   if(T.finish)return {label:"🎉 Day complete – great work!"};
-  if(!T.start)return {label:"🚀 START DAY (Check-in)",fn:()=>openForm(slug,"start")};
+  if(!T.start)return {label:"🚀 START DAY – Attendance IN",fn:()=>openForm(slug,"start")};
   const i=nextIdx(slug,list);
-  if(i<0)return {label:"🏁 CLOSE DAY (Check-out)",fn:()=>openForm(slug,"finish")};
+  if(i<0)return {label:"🏁 CLOSE DAY – Attendance OUT",fn:()=>openForm(slug,"finish")};
   const s=list[i],x=ev[s.id]||{};
   if(!x.arr)return {label:`📍 ARRIVED at ${s.name}`,fn:()=>openForm(slug,"arr",i)};
   const nx=i+1<list.length?list[i+1].name:"base";
@@ -433,10 +433,10 @@ function openForm(slug,type,i){
   const st=status(slug),{list,P}=st,E=execBy(slug),now=nowMin();
   F={slug,type,i,reason:"",file:null};
   let title="",hint="",late=0,maps=false,to="";
-  if(type==="start"){title="🚀 Start Day (Check-in)";late=now-P.start;maps=true;to=list[0].name;hint=`First stop: <b>${esc(to)}</b>. Tap Submit to start your day.`}
+  if(type==="start"){title="🚀 Start Day – Attendance IN";late=now-P.start;maps=!!list[0];to=list[0]?list[0].name:"";hint=list[0]?`First stop: <b>${esc(to)}</b>. Tap Submit to mark attendance and start your day.`:`Tap Submit to mark today's attendance (IN).`}
   if(type==="arr"){title=`📍 Arrived at ${list[i].name}`;late=now-P.stops[i].arr;hint=`Check-in time: <b>${fmt(now)}</b> · planned ${fmt(P.stops[i].arr)}`}
   if(type==="dep"){const evx=eventsOf(slug),nn=list.find((x,k)=>k!==i&&!(evx[x.id]&&evx[x.id].dep));to=nn?nn.name:"Factory / base";title=`✅ Complete – ${list[i].name}`;late=now-P.stops[i].dep;maps=true;hint=`Check-out time: <b>${fmt(now)}</b> · Next: <b>${esc(to)}</b>`}
-  if(type==="finish"){title="🏁 Close Day (Check-out)";maps=true;hint="Day finished – great work. Live tracking stops automatically."}
+  if(type==="finish"){title="🏁 Close Day – Attendance OUT";maps=true;hint="Day finished – great work. Live tracking stops automatically."}
   F.needReason=late>LATE&&type!=="finish";F.maps=maps&&type!=="finish";F.needShot=false;
   let h=`<h2>${esc(title)}</h2><div class="hint">${hint}</div>`;
   if(F.needReason)h+=`<div class="banner warn">⏱ You are <b>${dur(late)}</b> behind plan – select a reason (required)</div>`;
@@ -865,11 +865,21 @@ async function privUpd(p,v){await privRef(p).update(JSON.parse(JSON.stringify(v)
 let PRIV_ON=false;
 function privSubscribe(){if(PRIV_ON||!isOwner)return;PRIV_ON=true;["jobs","complaints","leads","collections","salary"].forEach(k=>privRef(k).on("value",s=>{PRIV[k]=s.val()||{};if(["owner","jobs","leads","more","coll","att"].includes(view)&&!$("mask").classList.contains("on"))render()},()=>{}))}
 function pubSubscribe(){RDB.ref("config/rates").on("value",s=>{const v=s.val();RATES=Array.isArray(v)?v:(v?Object.values(v):null)});RDB.ref("config/brand").on("value",s=>{BRAND=s.val()||{}})}
-async function ownerLogin(){
-  if(isNative()){toast("Owner login works in Chrome – open the owner link in Chrome");return}
-  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({login_hint:OWNER_EMAIL,prompt:"select_account"});
-  try{await firebase.auth().signInWithPopup(p)}catch(e){if(/popup/i.test(e&&e.code||"")){try{await firebase.auth().signInWithRedirect(p)}catch(x){toast("Login failed: "+(x.code||x.message))}}else toast("Login failed: "+(e.code||e.message));return}
-  await afterAuth();
+function ownerLogin(){
+  const nat=isNative();
+  $("sheet").innerHTML=`<div style="text-align:center"><img src="logo.png" alt="" style="width:84px;height:84px;object-fit:contain"></div><h2 style="text-align:center">👑 Owner login</h2><div class="hint" style="text-align:center">Only ${OWNER_EMAIL} can open the owner side.</div>
+  ${nat?"":`<button class="owner-login" id="olG" style="margin:0 0 12px">Continue with Google</button><div class="sub" style="text-align:center;margin-bottom:10px">— or —</div>`}
+  <div class="fld"><label>Email</label><input id="olE" value="${OWNER_EMAIL}" readonly style="background:#f5f3ee"></div>
+  <div class="fld"><label>Owner password</label><input id="olP" type="password" autocomplete="current-password" placeholder="Your owner password"></div>
+  <div class="err" id="olErr"></div><button class="sbtn" id="olGo" style="background:#0e0d0b;color:#e8cf8a">Login →</button>
+  <button class="cbtn" id="olSet">First time / forgot password? Set it by email</button><button class="cbtn" id="olC">Cancel</button>`;
+  $("mask").classList.add("on");$("olC").onclick=closeSheet;
+  if($("olG"))$("olG").onclick=async()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({login_hint:OWNER_EMAIL,prompt:"select_account"});try{await firebase.auth().signInWithPopup(p)}catch(e){if(/popup/i.test(e&&e.code||"")){try{await firebase.auth().signInWithRedirect(p);return}catch(x){}}$("olErr").textContent="Google login failed: "+(e.code||e.message);return}closeSheet();await afterAuth()};
+  $("olGo").onclick=async()=>{const pw=$("olP").value;if(pw.length<6){$("olErr").textContent="Enter your password (min 6 characters)";return}$("olGo").disabled=true;
+    try{await firebase.auth().signInWithEmailAndPassword(OWNER_EMAIL,pw);const u=firebase.auth().currentUser;if(u&&!u.emailVerified){await u.sendEmailVerification().catch(()=>{});$("olErr").textContent="Open Gmail and tap the verification link once, then login again.";await firebase.auth().signOut();await firebase.auth().signInAnonymously();$("olGo").disabled=false;return}closeSheet();await afterAuth()}
+    catch(e){$("olGo").disabled=false;const c=e&&e.code||"";$("olErr").textContent=/wrong-password|invalid-credential|invalid-login/.test(c)?"Wrong password – or tap 'First time / forgot password' below":/user-not-found/.test(c)?"No password set yet – tap 'First time / forgot password' below":/too-many/.test(c)?"Too many tries – wait a few minutes":"Login failed: "+c}};
+  $("olSet").onclick=async()=>{try{await firebase.auth().sendPasswordResetEmail(OWNER_EMAIL);$("olErr").style.color="var(--grn)";$("olErr").textContent="✅ Email sent to "+OWNER_EMAIL+". Open it, set your password, then login here."}
+    catch(e){if(/user-not-found/.test(e&&e.code||"")){const tmp=Math.random().toString(36).slice(2)+"A9!x";try{const anon=firebase.auth().currentUser;await firebase.auth().createUserWithEmailAndPassword(OWNER_EMAIL,tmp);await firebase.auth().sendPasswordResetEmail(OWNER_EMAIL);await firebase.auth().signOut();await firebase.auth().signInAnonymously();$("olErr").style.color="var(--grn)";$("olErr").textContent="✅ Email sent to "+OWNER_EMAIL+". Open it, set your password, then login here."}catch(x){$("olErr").textContent="Could not send: "+(x.code||x.message)}}else $("olErr").textContent="Could not send: "+(e.code||e.message)}};
 }
 async function afterAuth(){const u=firebase.auth().currentUser;isOwner=!!(u&&u.email&&u.email.toLowerCase()===OWNER_EMAIL);
   if(u&&!u.isAnonymous&&!isOwner){toast("This Google account is not the owner – signed out");await firebase.auth().signOut();await firebase.auth().signInAnonymously();return}
