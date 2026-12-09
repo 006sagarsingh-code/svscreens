@@ -24,15 +24,18 @@ function tmSubscribe(){let rawJ={},rawWc={};const merge=()=>{jobs.clear();for(co
   const err=e=>{TM.err=(e&&e.code)||"error";tmRender()};
   TM.rdb.ref("lkt/jobs").on("value",s=>{rawJ=s.val()||{};merge()},err);TM.rdb.ref("lkt/wc").on("value",s=>{rawWc=s.val()||{};merge()},()=>{});
   if(tmCanWc()){TM.rdb.ref("lkt/receipts").on("value",s=>{rcRecs.clear();const v=s.val()||{};for(const id in v){const r=tmDec(v[id]);if(r)rcRecs.set(id,{...r,id})}TM.ready.rc=true;if(!sheetOpen&&!TM.xEdit)tmRender()},()=>{});
+    TM.rdb.ref("lkt/config/sync").on("value",s=>{TM.sync=(s.val()||{}).at||0},()=>{});
     TM.rdb.ref("lkt/config/warranty").on("value",s=>{const w=tmDec(s.val());if(w)wcCfg={...wcCfg,...w}},()=>{})}
   const mine=(p,key,flag)=>{const ref=TM.kind==="owner"?TM.rdb.ref(p):TM.rdb.ref(p+"/"+TM.u.uid);
     ref.on("value",s=>{const v=s.val()||{};const o={};if(TM.kind==="owner"){for(const uid in v)for(const id in v[uid])o[id]={...v[uid][id],uid}}else for(const id in v)o[id]={...v[id],uid:TM.u.uid};TM[key]=o;TM.ready[flag]=true;if(!sheetOpen&&!TM.qEdit&&!TM.xEdit)tmRender()},err)};
+  if(!tmCanWc())TM.rdb.ref("lkt/config/sync").on("value",s=>{TM.sync=(s.val()||{}).at||0},()=>{});
   if(tmCanQ())mine("lkt/qreq","q","q");mine("lkt/exp","exp","x");mine("lkt/pay","pay","p");mine("lkt/csub","sub","s")}
 /* ---------- shell ---------- */
 function tmHead(){const tabs=[];if(tmCanWc())tabs.push(["wc","🛡 Warranty"]);if(tmCanQ())tabs.push(["q","🧮 Quotations"]);tabs.push(["pay","💰 Payment"]);tabs.push(["exp","₹ Kharcha"]);
   return `<div class="tmhd"><a class="tmback" href="../">‹ App</a><div><b>${esc(TM.name||"SV Screens")}</b><span>${TM.kind==="install"?"Installation team":TM.kind==="sales"?"Sales & measurement":"Owner"}</span></div></div>
   <div class="tmtabs">${tabs.map(([k,l])=>`<button type="button" data-tmtab="${k}" aria-pressed="${TM.tab===k}">${l}</button>`).join("")}</div>`}
 function tmRender(){if(!TM.u)return;if(TM.qEdit)return tmQForm();if(TM.xEdit)return tmXForm();let h=tmHead();
+  if((TM.tab==="wc"||TM.tab==="pay")&&TM.sync&&Date.now()-TM.sync>36e5*6)h+=`<div class="warnbox" style="margin-bottom:10px">Site list was last updated ${Math.round((Date.now()-TM.sync)/36e5)} h ago. If a new order is missing, ask the owner to open the app once.</div>`;
   if(TM.err&&/PERMISSION/i.test(TM.err))h+=`<div class="warnbox">Access is not switched on for your account yet. Ask the owner to approve you in the app (More → Team access).</div>`;
   h+=TM.tab==="wc"?tmWcList():TM.tab==="q"?tmQList():TM.tab==="pay"?tmPList():tmXList();main.innerHTML=h}
 /* ---------- warranty (installation team) ---------- */
@@ -147,13 +150,15 @@ function tmPayForm(jid){const j=jobs.get(jid);if(!j)return;const due=j._m&&j._m.
     ${fld("Received as",`<div class="chips">${TM_RECV.map(([v,l],i)=>`<button type="button" class="chip" data-tpm="${v}" aria-pressed="${i===0}">${l}</button>`).join("")}</div>`,"full")}
     ${fld("UPI / bank reference (optional)",`<input id="tpR" placeholder="UTR / last 4 digits">`,"full")}${fld("Note (optional)",`<input id="tpN">`,"full")}</div>
     <label class="tmphoto" style="margin-top:8px"><i>📸</i><b>Payment screenshot</b><span id="tpS">Optional</span><input type="file" accept="image/*" id="tpF" hidden></label>`,
-    foot:`<button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="tpGo">Save</button>`,
+    foot:`<button class="btn ghost" type="button" id="tpOnly">Save only</button><button class="btn" type="button" id="tpGo">Save + send receipt 💬</button>`,
     onMount(r){let mv="cash";r.querySelectorAll("[data-tpm]").forEach(b=>b.onclick=()=>{mv=b.dataset.tpm;r.querySelectorAll("[data-tpm]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
       r.querySelector("#tpF").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{shot=await tmShrink(f);r.querySelector("#tpS").textContent="✓ Added"}catch(_){toast("Could not read the photo",true)}};
-      r.querySelector("#tpGo").onclick=async e=>{const amt=Number(String(r.querySelector("#tpA").value).replace(/[^\d.]/g,""))||0;if(!(amt>0))return toast("Enter the amount",true);if(due&&amt>due*1.5)return toast("Amount is much more than the balance – check it",true);
+      const go=async(e,wa)=>{const amt=Number(String(r.querySelector("#tpA").value).replace(/[^\d.]/g,""))||0;if(!(amt>0))return toast("Enter the amount",true);if(due&&amt>due*1.5)return toast("Amount is much more than the balance – check it",true);
         e.target.disabled=true;const uid=TM.u.uid;const ref=TM.rdb.ref(`lkt/pay/${uid}`).push();
-        const rec={status:"pending",kind:"pay",jobId:j.id,bill:j.bill||"",customer:j.customer||"",amount:amt,...tmRecvOf(mv),ref:r.querySelector("#tpR").value.trim(),note:r.querySelector("#tpN").value.trim(),date:r.querySelector("#tpD").value||today(),by:TM.slug,byName:TM.name,uid,at:Date.now(),photo:shot?1:0};
-        try{await ref.set(rec);if(shot)try{await TM.rdb.ref(`lkt/payPhoto/${ref.key}/shot`).set(shot)}catch(_){toast("Saved, screenshot did not upload",true)}closeSheet();TM.tab="pay";tmRender();toast(rec.mode==="cash"?"✓ Saved · cash is in your name now":"✓ Saved · owner will check")}catch(er){e.target.disabled=false;toast("Could not save: "+(er&&er.code||er),true)}}}})}
+        let win=null;if(wa){if(tmPh(j.phone).length<10){e.target.disabled=false;return toast("Customer mobile not in the order – use Save only",true)}const bal=due?Math.max(due-amt,0):null;const msg=`Payment received ✅ ${fmt(amt*100)} for order ${j.bill||""}.${bal!=null?` Balance: ${bal?fmt(bal*100):"Nil"}.`:""} Thank you for choosing SV Screens.`;win=window.open(`https://wa.me/${waNum(j.phone)}?text=${encodeURIComponent(msg)}`,"_blank")}
+        const rec={status:"pending",kind:"pay",wa:!!wa,jobId:j.id,bill:j.bill||"",customer:j.customer||"",amount:amt,...tmRecvOf(mv),ref:r.querySelector("#tpR").value.trim(),note:r.querySelector("#tpN").value.trim(),date:r.querySelector("#tpD").value||today(),by:TM.slug,byName:TM.name,uid,at:Date.now(),photo:shot?1:0};
+        try{await ref.set(rec);if(shot)try{await TM.rdb.ref(`lkt/payPhoto/${ref.key}/shot`).set(shot)}catch(_){toast("Saved, screenshot did not upload",true)}closeSheet();TM.tab="pay";tmRender();toast(rec.mode==="cash"?"✓ Saved · cash is in your name now":"✓ Saved · owner will check")}catch(er){e.target.disabled=false;toast("Could not save: "+(er&&er.code||er),true)}};
+      r.querySelector("#tpGo").onclick=e=>go(e,true);r.querySelector("#tpOnly").onclick=e=>go(e,false)}})}
 function tmNoPay(jid){const j=jobs.get(jid);if(!j)return;const due=j._m&&j._m.due?j._m.due/100:"";
   openSheet({title:"✕ Not paid · "+esc(j.customer),body:`${fld("Why",`<div class="chips">${TM_NOPAY.map((x,i)=>`<button type="button" class="chip" data-tnr="${esc(x)}" aria-pressed="${i===0}">${esc(x)}</button>`).join("")}</div>`,"full")}
     <div class="fgrid">${fld("Promised date",`<input type="date" id="tnD" min="${today()}" value="${addDay(today(),3)}">`)}${fld("Amount pending (₹)",`<input id="tnA" inputmode="decimal" value="${esc(due)}">`)}${fld("Note",`<input id="tnN" placeholder="e.g. will pay after Diwali">`,"full")}</div>`,

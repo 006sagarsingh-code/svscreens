@@ -6560,6 +6560,7 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-pinlock]"))pinL
              lkt/pay/<uid>/<id>    payment collected on site (cash stays with the team member as a Lekha holder; bank/UPI to Sagar or Vikas)
                                     → owner approves → Lekha's own "Payment mili" (billPick) · "not paid" → Lekha follow-up (saveFu), automatic
              lkt/csub/<uid>/<id>   cash handed over to Sagar / Vikas → owner approves → Lekha's own transfer entry */
+const LK_SYNC=/[?&]sync=1/.test(location.search)&&window.top!==window&&(()=>{try{return top.location.origin===location.origin}catch(_){return false}})();
 const LKT={rdb:null,last:{},timer:null,qreq:{},exp:{},pay:{},sub:{},on:false,qnext:0};
 const LKT_DEALER=/AEROVA|NEXORA|LIVING/i;
 function lktEnc(d){return {j:JSON.stringify(d),t:Date.now()}}
@@ -6586,6 +6587,7 @@ async function lktPush(){if(!LKT.rdb||!jobsReady)return;await lktApplyWc();await
   const put=(path,obj)=>{const s=JSON.stringify(obj);if(LKT.last[path]===s)return;LKT.last[path]=s;up[path]=obj};
   const enc=o=>{const x={};for(const k in o)x[k]=lktEnc(o[k]);return x};
   put("jobs",enc(J));put("receipts",enc(R));put("config/warranty",lktEnc(wcCfg));
+  try{await LKT.rdb.ref("lkt/config/sync").set({at:Date.now(),by:LK_SYNC?"app":"lekha"})}catch(_){}
   for(const p in up){try{await LKT.rdb.ref("lkt/"+p).set(Object.keys(up[p]).length?up[p]:null)}catch(e){delete LKT.last[p];console.warn("lkt push",p,e&&e.code)}}
   /* shared quotation number line: team takes numbers from lkt/qseq, never below the owner's own next number */
   const fl=lktOwnNext();if(LKT.lastFloor!==fl){try{await LKT.rdb.ref("lkt/qseq").transaction(v=>{v=v||{};v.floor=Math.max(fl,Number(v.floor)||0);return v});LKT.lastFloor=fl}catch(e){console.warn("lkt qseq",e&&e.code)}}}
@@ -6680,7 +6682,60 @@ function vhIssues(){const td=today(),out=[];const add=(g,sev,ic,t,s,act)=>out.pu
       add("Visits",2,"🧭",`Visit hui, quotation nahi bani: ${v.customer||""}`,`${dLabel(v.date)} · ${v.exec||""} · quotation bhejo ya result likho`,{visit:v.id})}}catch(e){}
   try{const T=lktTodo();const old=[...T.ord,...T.pay,...T.sub,...T.exp].filter(x=>(x.at||0)<Date.now()-864e5);if(old.length)add("Team",2,"✅",`${old.length} team approval 1 din se pending`,"Raat ko ek baar me approve karo · cash aur hisaab tabhi milte hain",{appr:1});
     const np=T.exp.filter(x=>!x.photos&&Number(x.amount)>=500);if(np.length)add("Team",1,"🧾",`${np.length} kharcha ₹500+ bina bill photo`,np.map(x=>`${x.byName} ${fmt(toPaise(x.amount))}`).slice(0,3).join(" · "),{appr:1})}catch(e){}
+  try{    const seen=new Set();for(const uid in LKT.pay)for(const id in LKT.pay[uid]){const x=LKT.pay[uid][id];if(!x||x.kind!=="pay"||seen.has(id))continue;seen.add(id);
+      if(x.status==="approved"&&x.mode==="bank"&&x.eid){const e=entries.get(x.eid);if(e&&!e.bankOk&&(x.dAt||0)<Date.now()-3*864e5)add("Bank",2,"🏦",`${x.bmode||"UPI"} ${fmt(toPaise(x.amount))} → ${x.to}: bank statement me match nahi`,`${x.customer} · ${x.byName} · ${dLabel(x.date)} · statement upload karke milao`,{bank:1})}
+      if(x.status!=="rejected"&&!x.wa&&(x.at||0)>Date.now()-7*864e5)add("Team",1,"💬",`Customer ko payment receipt nahi gayi: ${x.customer}`,`${fmt(toPaise(x.amount))} · ${x.byName} · customer ko pata hona chahiye kitna diya`,null)}}catch(e){console.warn("vh pay",e)}
+  try{for(const r of marginRows(curMonth))if(r.net<0)add("Profit",2,"📉",`Site loss me: ${r.j.customer} (${billNo(r.j.id)})`,`Margin ${fmt(r.c.gm)} − site kharcha ${fmt(r.sx)} = ${fmt(r.net)}`,{job:r.j.id})}catch(e){}
   return out.sort((a,b)=>b.sev-a.sev)}
+/* ---- site profit ---- */
+function vhProfit(){let R=[];try{R=marginRows(curMonth)}catch(_){}const noCost=[...jobs.values()].filter(j=>j.kind==="order"&&j.status==="done"&&String(j.doneAt||"").slice(0,7)===curMonth&&!(j.lines&&j.lines.length)).length;
+  R.sort((a,b)=>b.net-a.net);const tot=R.reduce((a,r)=>a+r.net,0),sale=R.reduce((a,r)=>a+r.c.net,0);
+  const li=r=>`<div class="vhi s0"><span class="vhic">${r.net<0?"📉":"💹"}</span><span class="vht"><b>${esc(r.j.customer)} · ${fmt(r.net)}</b><span class="sub">${esc(billNo(r.j.id))} · sale ${fmt(r.c.net)} · material ${fmt(r.c.cost)} · site kharcha ${fmt(r.sx)} · ${r.c.net?pct(r.net/r.c.net*100):"–"}</span></span></div>`;
+  return `<h3 class="vhg">💹 Site profit · ${esc(curMonth)}</h3>${R.length?`<div class="vhi s0"><span class="vhic">Σ</span><span class="vht"><b>${R.length} site · net ${fmt(tot)}</b><span class="sub">Sale ${fmt(sale)} · average ${sale?pct(tot/sale*100):"–"}${noCost?` · ${noCost} order me costing nahi (order → 📊 Items aur margin)`:""}</span></span></div>${R.slice(0,3).map(li).join("")}${R.length>3?`<p class="sub" style="margin:6px 0 0">Sabse kam:</p>${R.slice(-Math.min(3,R.length-3)).map(li).join("")}`:""}`:`<p class="sub">Is mahine abhi koi installation costing ke saath nahi${noCost?` · ${noCost} order me costing bharni baaki`:""}.</p>`}`}
+/* ---- daily report ---- */
+function vhReportData(d){d=d||today();const A=active().filter(e=>e.date===d);const by={};let inn=0,kh=0;
+  for(const e of A){const r=cashIO(e);for(const k in r)if(r[k]>0&&e.type!=="transfer"){by[k]=(by[k]||0)+r[k];inn+=r[k]}if(e.type==="expense"&&!e.drawing)kh+=e.amount}
+  const ord=[...jobs.values()].filter(j=>j.kind==="order"&&String(j.orderDate||"")===d&&!["cancelled","removed"].includes(j.status));
+  const Q=[...rcRecs.values()].filter(x=>x.type==="quote"&&!x.os&&!x.voided&&x.date===d);
+  const B=balances();const team=holders().filter(h=>!VH_OWN.test(h)).map(h=>[h,B.by[h+"|Cash"]||0]).filter(x=>x[1]>0);
+  const tm=addDay(d,1);const inst=[...jobs.values()].filter(j=>j.status==="open"&&j.dueDate===tm);let fu=0;try{fu=pipeList().filter(qDue).length}catch(_){}
+  const L=vhIssues();return {d,by,inn,kh,ord,Q,team,inst,fu,L,sc:vhScore(L),T:lktTodo()}}
+function vhReportText(R){const ln=[`📊 *SV Screens · ${dLong(R.d)}*`,`💰 Aaya: ${fmt(R.inn)}${Object.keys(R.by).length?" ("+Object.entries(R.by).map(([k,v])=>k.replace("|"," ")+" "+fmt(v)).join(", ")+")":""}`,`🧾 Kharcha: ${fmt(R.kh)}`,`📦 Naye order: ${R.ord.length}${R.ord.length?" · "+fmt(R.ord.reduce((a,j)=>a+(jobMoney(j).gross||j.value||0),0)):""}`,`📝 Quotation: ${R.Q.length}${R.Q.length?" · "+fmt(R.Q.reduce((a,x)=>a+(x.totals&&x.totals.grand||0),0)):""}`];
+  if(R.team.length)ln.push(`💵 Team ke paas cash: ${R.team.map(([h,v])=>h+" "+fmt(v)).join(", ")}`);const n=lktN(R.T);if(n)ln.push(`✅ Approval baaki: ${n}`);
+  ln.push(`🗓 Kal: ${R.inst.length} installation · ${R.fu} follow-up`,`🤖 Vihaan score: ${R.sc}/100${R.L.filter(x=>x.sev>=3).length?" · zaroori: "+R.L.filter(x=>x.sev>=3).slice(0,3).map(x=>x.t).join(" | "):""}`);return ln.join("\n")}
+function vhReport(){const R=vhReportData();const txt=vhReportText(R);try{LS.set("vhRep",today())}catch(_){}
+  openSheet({title:"📊 Aaj ki report",body:`<pre class="vhrep">${esc(txt.replace(/\*/g,""))}</pre>`,foot:`<button class="btn ghost" type="button" id="vhAll">🤖 Poora Vihaan check</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">💬 WhatsApp par bhejo</a>`,onMount(r){r.querySelector("#vhAll").onclick=vhOpen}})}
+/* ---- bank statement match ---- */
+let xlsxP=null;function loadXlsx(){if(!xlsxP)xlsxP=loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js").then(()=>{if(!window.XLSX)throw new Error("xlsx");return window.XLSX}).catch(e=>{xlsxP=null;throw e});return xlsxP}
+function vhDate(v){if(v==null||v==="")return "";if(typeof v==="number"&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+  const s=String(v).trim();const M={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};let m;
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+  if(m=s.match(/^(\d{1,2})[\/\-.\s]([A-Za-z]{3})[A-Za-z]*[\/\-.\s,]*(\d{2,4})/)){const y=m[3].length===2?"20"+m[3]:m[3];return `${y}-${String(M[m[2].toLowerCase()]||1).padStart(2,"0")}-${m[1].padStart(2,"0")}`}
+  if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)){const y=m[3].length===2?"20"+m[3]:m[3];return `${y}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`}return ""}
+function vhNum(v){if(typeof v==="number")return v;const n=Number(String(v||"").replace(/[^\d.\-]/g,""));return isFinite(n)?n:0}
+function vhParseRows(rows){let hi=-1,C={};for(let i=0;i<Math.min(rows.length,40);i++){const r=rows[i].map(x=>String(x||"").toLowerCase());const d=r.findIndex(x=>/date/.test(x)&&!/value/.test(x));const cr=r.findIndex(x=>/(credit|deposit|\bcr\b|cr\.?\s*amount|money in)/.test(x));const ds=r.findIndex(x=>/(narration|description|particular|remark|details|transaction)/.test(x));
+    if(d>=0&&cr>=0){hi=i;C={d,cr,ds};break}}
+  if(hi<0)throw new Error("Statement me Date aur Credit/Deposit column nahi mila");const out=[];
+  for(let i=hi+1;i<rows.length;i++){const r=rows[i];const dt=vhDate(r[C.d]);const amt=vhNum(r[C.cr]);if(!dt||!(amt>0))continue;out.push({date:dt,amt:Math.round(amt*100),txt:C.ds>=0?String(r[C.ds]||""):"",line:i+1})}return out}
+async function vhReadFile(f){if(/\.csv$/i.test(f.name)||/text\/csv/.test(f.type)){const t=await f.text();return t.split(/\r?\n/).map(l=>{const o=[];let cur="",q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===","&&!q){o.push(cur);cur=""}else cur+=ch}o.push(cur);return o})}
+  const X=await loadXlsx();const wb=X.read(await f.arrayBuffer(),{type:"array"});const sh=wb.Sheets[wb.SheetNames[0]];return X.utils.sheet_to_json(sh,{header:1,raw:true,defval:""})}
+function vhBank(){const H=holders().filter(h=>VH_OWN.test(h)||bankList(h).length);let st={h:H[0],bank:""};
+  const body=()=>{const B=bankList(st.h);if(!st.bank||!B.includes(st.bank))st.bank=B[0]||"UPI";return `<div class="infobox" style="margin-bottom:10px">Bank app / net banking se statement <b>Excel (.xlsx / .xls) ya CSV</b> me download karo, yahan daalo. Vihaan har UPI/bank entry ko statement se milayega: jo statement me nahi, wo galat ho sakti hai; jo statement me hai par Lekha me nahi, wo chadhani baaki hai.</div>
+    ${fld("Kiska account",`<div class="chips">${H.map(h=>`<button type="button" class="chip" data-vbh="${esc(h)}" aria-pressed="${st.h===h}">${esc(h)}</button>`).join("")}</div>`,"full")}
+    ${fld("Kaunsa bank / mode",`<div class="chips">${[...new Set([...bankList(st.h),"UPI","Bank"])].map(b=>`<button type="button" class="chip" data-vbb="${esc(b)}" aria-pressed="${st.bank===b}">${esc(b)}</button>`).join("")}</div>`,"full","Lekha me jo mode is account ke liye likhte ho")}
+    <label class="btn" style="width:100%;margin-top:10px;justify-content:center">📄 Statement file chuno<input type="file" id="vbF" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label><div id="vbOut" style="margin-top:12px"></div>`};
+  openSheet({title:"🏦 Bank statement milao",body:body(),onMount(r){const sb=r.querySelector("#sbody");const wire=()=>{sb.querySelectorAll("[data-vbh]").forEach(b=>b.onclick=()=>{st.h=b.dataset.vbh;st.bank="";sb.innerHTML=body();wire()});sb.querySelectorAll("[data-vbb]").forEach(b=>b.onclick=()=>{st.bank=b.dataset.vbb;sb.innerHTML=body();wire()});
+      sb.querySelector("#vbF").onchange=async e=>{const f=e.target.files[0];if(!f)return;const out=sb.querySelector("#vbOut");out.innerHTML=`<div class="sub">Padh raha hoon…</div>`;
+        try{const S=vhParseRows(await vhReadFile(f));if(!S.length)throw new Error("Koi credit entry nahi mili");const from=S.reduce((a,x)=>x.date<a?x.date:a,S[0].date),to=S.reduce((a,x)=>x.date>a?x.date:a,S[0].date);
+          const isB=m=>m&&m!=="Cash";const E=active().filter(e=>e.type==="receipt"&&e.date>=addDay(from,-1)&&e.date<=addDay(to,1)).flatMap(e=>isSplit(e)?e.splits.filter(p=>key(p.holder||H0())===key(st.h)&&isB(p.mode)).map(p=>({e,amt:p.amount,mode:p.mode})):(key(hOf(e))===key(st.h)&&isB(e.mode)?[{e,amt:e.amount,mode:e.mode}]:[]));
+          const used=new Set(),ok=[],miss=[];for(const x of E){const i=S.findIndex((s,k)=>!used.has(k)&&s.amt===x.amt&&Math.abs(dayDiff(s.date)-dayDiff(x.e.date))<=2);if(i>=0){used.add(i);ok.push([x,S[i]])}else miss.push(x)}
+          const extra=S.filter((s,k)=>!used.has(k));
+          for(const [x,s] of ok){if(!x.e.bankOk)try{await db.collection("entries").doc(x.e.id).update({bankOk:{at:new Date().toISOString(),file:f.name.slice(0,60),line:s.line}});entries.set(x.e.id,{...entries.get(x.e.id),bankOk:{at:new Date().toISOString()}})}catch(_){}}
+          const row=(ic,t,sub)=>`<div class="vhi s0"><span class="vhic">${ic}</span><span class="vht"><b>${t}</b><span class="sub">${sub}</span></span></div>`;
+          out.innerHTML=`<div class="vhscore"><div class="vhring" style="--p:${E.length?Math.round(ok.length*100/E.length):100}"><b>${ok.length}</b><span>/${E.length}</span></div><div><b>${ok.length} entry statement se match ✓</b><span class="sub">${dLabel(from)} – ${dLabel(to)} · ${esc(st.h)} · ${S.length} credit statement me</span></div></div>
+            ${miss.length?`<h3 class="vhg">⚠ Lekha me hai, statement me nahi (${miss.length})</h3>${miss.map(x=>row("❗",`${fmt(x.amt)} · ${esc(x.e.party||x.e.site||"")}`,`${dLabel(x.e.date)} · ${esc(x.mode)} · ${esc(x.e.note||"").slice(0,80)} · galat account / galat amount / paisa aaya hi nahi?`)).join("")}`:""}
+            ${extra.length?`<h3 class="vhg">➕ Statement me hai, Lekha me nahi (${extra.length})</h3>${extra.slice(0,30).map(s=>row("➕",`${fmt(s.amt)} · ${dLabel(s.date)}`,esc(s.txt.slice(0,90))+" · kiska paisa hai? Lekha me chadhao")).join("")}`:""}`;
+          toast(`✓ ${ok.length} match · ${miss.length} Lekha-only · ${extra.length} statement-only`)}catch(er){out.innerHTML=`<div class="warnbox">${esc(er.message||er)}</div>`}}};wire()}})}
 function vhScore(L){return Math.max(0,100-L.reduce((a,x)=>a+(x.sev>=3?6:x.sev===2?3:1),0))}
 function vhSuggest(){const td=today(),m=td.slice(0,7),out=[];const S=(t,s)=>out.push({t,s});
   try{const Q=[...rcRecs.values()].filter(x=>x.type==="quote"&&!x.os&&!x.voided&&String(x.date||"").slice(0,7)===m);const cv=Q.filter(x=>x.status==="converted").length;
@@ -6699,9 +6754,12 @@ function vhOpen(){let L=[];try{L=vhIssues()}catch(e){console.warn(e)}const sc=vh
   const row=(x,i)=>`<div class="vhi s${x.sev}"><span class="vhic">${x.ic}</span><span class="vht"><b>${esc(x.t)}</b><span class="sub">${esc(x.s)}</span></span>${x.act?`<button type="button" class="btn sm" data-vha="${i}">Dekho</button>`:""}</div>`;
   openSheet({title:"🤖 Vihaan · business check",body:`<div class="vhscore"><div class="vhring" style="--p:${sc}"><b>${sc}</b><span>/100</span></div><div><b>${sc>=90?"Bahut badhiya — sab fit":sc>=70?"Theek hai, kuch cheezein dekh lo":"Dhyan do — galtiyan ho rahi hain"}</b><span class="sub">${L.length?`${L.filter(x=>x.sev>=3).length} zaroori · ${L.filter(x=>x.sev===2).length} dekh lo · ${L.filter(x=>x.sev<2).length} chhoti`:"Koi galti nahi mili"}</span></div></div>
     ${G.map(g=>`<h3 class="vhg">${esc(g)} <span class="sub">(${L.filter(x=>x.g===g).length})</span></h3>${L.map((x,i)=>x.g===g?row(x,i):"").join("")}`).join("")}
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0 0"><button type="button" class="btn sm" data-vhx="rep">📊 Aaj ki report</button><button type="button" class="btn sm ghost" data-vhx="bank">🏦 Bank statement milao</button></div>
+    ${vhProfit()}
     <h3 class="vhg">💡 Vihaan ke suggestion</h3>${vhSuggest().map(x=>`<div class="vhi s0"><span class="vhic">💡</span><span class="vht"><b>${esc(x.t)}</b><span class="sub">${esc(x.s)}</span></span></div>`).join("")}
     <p class="sub" style="margin-top:12px">Vihaan har check aapke Lekha ke data se khud karta hai (koi bahar ka AI nahi, free). Har entry aur approval ke baad score apne aap update hota hai.</p>`,
-    onMount(r){r.querySelectorAll("[data-vha]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.vha];const a=x&&x.act;if(!a)return;
+    onMount(r){r.querySelectorAll("[data-vhx]").forEach(b=>b.onclick=()=>b.dataset.vhx==="rep"?vhReport():vhBank());r.querySelectorAll("[data-vha]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.vha];const a=x&&x.act;if(!a)return;
+      if(a.bank){vhBank();return}
       if(a.hlo){closeSheet();setTimeout(()=>{const t=document.createElement("button");t.dataset.hlo=a.hlo;t.hidden=true;document.body.appendChild(t);t.click();t.remove()},50);return}
       if(a.appr){lktOpenList();return}
       if(a.pipe){closeSheet();setTimeout(()=>{try{openPipeline()}catch(_){}},50);return}
@@ -6709,7 +6767,7 @@ function vhOpen(){let L=[];try{L=vhIssues()}catch(e){console.warn(e)}const sc=vh
       if(a.job){closeSheet();try{kaamQ=String((jobs.get(a.job)||{}).customer||"");kaamTab="order";setView("kaam")}catch(_){}}})}})}
 function vhButton(){let b=document.getElementById("vhBtn");if(!b){b=document.createElement("button");b.id="vhBtn";b.type="button";b.onclick=vhOpen;b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;border:1.5px solid #c9a227;background:#0e0d0b;color:#e8cf8a;font:800 14px -apple-system,Segoe UI,sans-serif;padding:10px 14px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.3);cursor:pointer";document.body.appendChild(b)}
   let L=[];try{L=vhIssues()}catch(_){}const n=L.filter(x=>x.sev>=2).length;b.textContent=`🤖 Vihaan${n?" · "+n:" ✓"}`}
-(()=>{const st=document.createElement("style");st.textContent=".vhscore{display:flex;gap:14px;align-items:center;margin-bottom:6px}.vhscore b{display:block;font-size:16px}.vhring{flex:none;width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p)*1%),var(--line) 0);display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative}.vhring::before{content:'';position:absolute;inset:7px;border-radius:50%;background:var(--panel)}.vhring b,.vhring span{position:relative}.vhring b{font-size:26px}.vhring span{font-size:11px;color:var(--muted)}.vhg{margin:16px 0 4px;font-size:15px}.vhi{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.vhi .btn{flex:none}.vhic{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:18px}.vhi.s3 .vhic{background:color-mix(in srgb,var(--neg) 14%,var(--panel))}.vhi.s2 .vhic{background:var(--warnbg)}.vht{flex:1;min-width:0}.vht b{display:block;font-size:14px}";document.head.appendChild(st)})();
+(()=>{const st=document.createElement("style");st.textContent=".vhscore{display:flex;gap:14px;align-items:center;margin-bottom:6px}.vhscore b{display:block;font-size:16px}.vhring{flex:none;width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p)*1%),var(--line) 0);display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative}.vhring::before{content:'';position:absolute;inset:7px;border-radius:50%;background:var(--panel)}.vhring b,.vhring span{position:relative}.vhring b{font-size:26px}.vhring span{font-size:11px;color:var(--muted)}.vhg{margin:16px 0 4px;font-size:15px}.vhi{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.vhi .btn{flex:none}.vhic{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:18px}.vhi.s3 .vhic{background:color-mix(in srgb,var(--neg) 14%,var(--panel))}.vhi.s2 .vhic{background:var(--warnbg)}.vht{flex:1;min-width:0}.vht b{display:block;font-size:14px}.sfoot{flex-wrap:wrap}.sfoot>.btn{flex:1 1 40%}.vhrep{white-space:pre-wrap;font:14px/1.6 -apple-system,Segoe UI,sans-serif;background:var(--bg);border-radius:12px;padding:12px;margin:0}";document.head.appendChild(st)})();
 function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()}catch(_){return}
   LKT.rdb.ref("lkt/wc").on("value",lktApplyWc,e=>console.warn("lkt wc",e&&e.code));
   LKT.rdb.ref("lkt/qreq").on("value",s=>{LKT.qreq=s.val()||{};lktBadge();lktSchedule()},e=>console.warn("lkt qreq",e&&e.code));
@@ -6717,7 +6775,7 @@ function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()
   LKT.rdb.ref("lkt/pay").on("value",s=>{LKT.pay=s.val()||{};lktBadge();lktNotPaid()},e=>console.warn("lkt pay",e&&e.code));
   LKT.rdb.ref("lkt/csub").on("value",s=>{LKT.sub=s.val()||{};lktBadge()},e=>console.warn("lkt csub",e&&e.code));
   LKT.rdb.ref("lkt/qseq").on("value",s=>{const v=s.val()||{};LKT.qnext=Number(v.next)||0},()=>{});
-  setInterval(lktPush,60000);lktSchedule();if(/qappr/.test(location.hash))setTimeout(lktOpenList,3500);if(/vihaan/.test(location.hash))setTimeout(vhOpen,4000);setTimeout(vhButton,4000)}
+  setInterval(lktPush,60000);lktSchedule();if(/qappr/.test(location.hash))setTimeout(lktOpenList,3500);if(/vihaan/.test(location.hash))setTimeout(vhOpen,4000);if(/report/.test(location.hash))setTimeout(vhReport,4500);if(!LK_SYNC)setTimeout(vhButton,4000)}
 let vhT=null;const _lktQR=queueRender;queueRender=function(){lktSchedule();clearTimeout(vhT);vhT=setTimeout(()=>{try{vhButton()}catch(_){}},1500);return _lktQR.apply(this,arguments)};
 /* LKT-SYNC END */
 /* ================= TEAM BOOT (team.html only – built by tools/build_team.py) ================= */
@@ -6746,15 +6804,18 @@ function tmSubscribe(){let rawJ={},rawWc={};const merge=()=>{jobs.clear();for(co
   const err=e=>{TM.err=(e&&e.code)||"error";tmRender()};
   TM.rdb.ref("lkt/jobs").on("value",s=>{rawJ=s.val()||{};merge()},err);TM.rdb.ref("lkt/wc").on("value",s=>{rawWc=s.val()||{};merge()},()=>{});
   if(tmCanWc()){TM.rdb.ref("lkt/receipts").on("value",s=>{rcRecs.clear();const v=s.val()||{};for(const id in v){const r=tmDec(v[id]);if(r)rcRecs.set(id,{...r,id})}TM.ready.rc=true;if(!sheetOpen&&!TM.xEdit)tmRender()},()=>{});
+    TM.rdb.ref("lkt/config/sync").on("value",s=>{TM.sync=(s.val()||{}).at||0},()=>{});
     TM.rdb.ref("lkt/config/warranty").on("value",s=>{const w=tmDec(s.val());if(w)wcCfg={...wcCfg,...w}},()=>{})}
   const mine=(p,key,flag)=>{const ref=TM.kind==="owner"?TM.rdb.ref(p):TM.rdb.ref(p+"/"+TM.u.uid);
     ref.on("value",s=>{const v=s.val()||{};const o={};if(TM.kind==="owner"){for(const uid in v)for(const id in v[uid])o[id]={...v[uid][id],uid}}else for(const id in v)o[id]={...v[id],uid:TM.u.uid};TM[key]=o;TM.ready[flag]=true;if(!sheetOpen&&!TM.qEdit&&!TM.xEdit)tmRender()},err)};
+  if(!tmCanWc())TM.rdb.ref("lkt/config/sync").on("value",s=>{TM.sync=(s.val()||{}).at||0},()=>{});
   if(tmCanQ())mine("lkt/qreq","q","q");mine("lkt/exp","exp","x");mine("lkt/pay","pay","p");mine("lkt/csub","sub","s")}
 /* ---------- shell ---------- */
 function tmHead(){const tabs=[];if(tmCanWc())tabs.push(["wc","🛡 Warranty"]);if(tmCanQ())tabs.push(["q","🧮 Quotations"]);tabs.push(["pay","💰 Payment"]);tabs.push(["exp","₹ Kharcha"]);
   return `<div class="tmhd"><a class="tmback" href="../">‹ App</a><div><b>${esc(TM.name||"SV Screens")}</b><span>${TM.kind==="install"?"Installation team":TM.kind==="sales"?"Sales & measurement":"Owner"}</span></div></div>
   <div class="tmtabs">${tabs.map(([k,l])=>`<button type="button" data-tmtab="${k}" aria-pressed="${TM.tab===k}">${l}</button>`).join("")}</div>`}
 function tmRender(){if(!TM.u)return;if(TM.qEdit)return tmQForm();if(TM.xEdit)return tmXForm();let h=tmHead();
+  if((TM.tab==="wc"||TM.tab==="pay")&&TM.sync&&Date.now()-TM.sync>36e5*6)h+=`<div class="warnbox" style="margin-bottom:10px">Site list was last updated ${Math.round((Date.now()-TM.sync)/36e5)} h ago. If a new order is missing, ask the owner to open the app once.</div>`;
   if(TM.err&&/PERMISSION/i.test(TM.err))h+=`<div class="warnbox">Access is not switched on for your account yet. Ask the owner to approve you in the app (More → Team access).</div>`;
   h+=TM.tab==="wc"?tmWcList():TM.tab==="q"?tmQList():TM.tab==="pay"?tmPList():tmXList();main.innerHTML=h}
 /* ---------- warranty (installation team) ---------- */
@@ -6869,13 +6930,15 @@ function tmPayForm(jid){const j=jobs.get(jid);if(!j)return;const due=j._m&&j._m.
     ${fld("Received as",`<div class="chips">${TM_RECV.map(([v,l],i)=>`<button type="button" class="chip" data-tpm="${v}" aria-pressed="${i===0}">${l}</button>`).join("")}</div>`,"full")}
     ${fld("UPI / bank reference (optional)",`<input id="tpR" placeholder="UTR / last 4 digits">`,"full")}${fld("Note (optional)",`<input id="tpN">`,"full")}</div>
     <label class="tmphoto" style="margin-top:8px"><i>📸</i><b>Payment screenshot</b><span id="tpS">Optional</span><input type="file" accept="image/*" id="tpF" hidden></label>`,
-    foot:`<button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="tpGo">Save</button>`,
+    foot:`<button class="btn ghost" type="button" id="tpOnly">Save only</button><button class="btn" type="button" id="tpGo">Save + send receipt 💬</button>`,
     onMount(r){let mv="cash";r.querySelectorAll("[data-tpm]").forEach(b=>b.onclick=()=>{mv=b.dataset.tpm;r.querySelectorAll("[data-tpm]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
       r.querySelector("#tpF").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{shot=await tmShrink(f);r.querySelector("#tpS").textContent="✓ Added"}catch(_){toast("Could not read the photo",true)}};
-      r.querySelector("#tpGo").onclick=async e=>{const amt=Number(String(r.querySelector("#tpA").value).replace(/[^\d.]/g,""))||0;if(!(amt>0))return toast("Enter the amount",true);if(due&&amt>due*1.5)return toast("Amount is much more than the balance – check it",true);
+      const go=async(e,wa)=>{const amt=Number(String(r.querySelector("#tpA").value).replace(/[^\d.]/g,""))||0;if(!(amt>0))return toast("Enter the amount",true);if(due&&amt>due*1.5)return toast("Amount is much more than the balance – check it",true);
         e.target.disabled=true;const uid=TM.u.uid;const ref=TM.rdb.ref(`lkt/pay/${uid}`).push();
-        const rec={status:"pending",kind:"pay",jobId:j.id,bill:j.bill||"",customer:j.customer||"",amount:amt,...tmRecvOf(mv),ref:r.querySelector("#tpR").value.trim(),note:r.querySelector("#tpN").value.trim(),date:r.querySelector("#tpD").value||today(),by:TM.slug,byName:TM.name,uid,at:Date.now(),photo:shot?1:0};
-        try{await ref.set(rec);if(shot)try{await TM.rdb.ref(`lkt/payPhoto/${ref.key}/shot`).set(shot)}catch(_){toast("Saved, screenshot did not upload",true)}closeSheet();TM.tab="pay";tmRender();toast(rec.mode==="cash"?"✓ Saved · cash is in your name now":"✓ Saved · owner will check")}catch(er){e.target.disabled=false;toast("Could not save: "+(er&&er.code||er),true)}}}})}
+        let win=null;if(wa){if(tmPh(j.phone).length<10){e.target.disabled=false;return toast("Customer mobile not in the order – use Save only",true)}const bal=due?Math.max(due-amt,0):null;const msg=`Payment received ✅ ${fmt(amt*100)} for order ${j.bill||""}.${bal!=null?` Balance: ${bal?fmt(bal*100):"Nil"}.`:""} Thank you for choosing SV Screens.`;win=window.open(`https://wa.me/${waNum(j.phone)}?text=${encodeURIComponent(msg)}`,"_blank")}
+        const rec={status:"pending",kind:"pay",wa:!!wa,jobId:j.id,bill:j.bill||"",customer:j.customer||"",amount:amt,...tmRecvOf(mv),ref:r.querySelector("#tpR").value.trim(),note:r.querySelector("#tpN").value.trim(),date:r.querySelector("#tpD").value||today(),by:TM.slug,byName:TM.name,uid,at:Date.now(),photo:shot?1:0};
+        try{await ref.set(rec);if(shot)try{await TM.rdb.ref(`lkt/payPhoto/${ref.key}/shot`).set(shot)}catch(_){toast("Saved, screenshot did not upload",true)}closeSheet();TM.tab="pay";tmRender();toast(rec.mode==="cash"?"✓ Saved · cash is in your name now":"✓ Saved · owner will check")}catch(er){e.target.disabled=false;toast("Could not save: "+(er&&er.code||er),true)}};
+      r.querySelector("#tpGo").onclick=e=>go(e,true);r.querySelector("#tpOnly").onclick=e=>go(e,false)}})}
 function tmNoPay(jid){const j=jobs.get(jid);if(!j)return;const due=j._m&&j._m.due?j._m.due/100:"";
   openSheet({title:"✕ Not paid · "+esc(j.customer),body:`${fld("Why",`<div class="chips">${TM_NOPAY.map((x,i)=>`<button type="button" class="chip" data-tnr="${esc(x)}" aria-pressed="${i===0}">${esc(x)}</button>`).join("")}</div>`,"full")}
     <div class="fgrid">${fld("Promised date",`<input type="date" id="tnD" min="${today()}" value="${addDay(today(),3)}">`)}${fld("Amount pending (₹)",`<input id="tnA" inputmode="decimal" value="${esc(due)}">`)}${fld("Note",`<input id="tnN" placeholder="e.g. will pay after Diwali">`,"full")}</div>`,

@@ -37,6 +37,15 @@ if "lktExpDone(st._lkexp" not in s:
 PH = 'const waIds=[];if(e.amount>0){const ref=db.collection("entries").doc();await ref.set(e);entries.set(ref.id,{...e,id:ref.id});waIds.push(ref.id)}'
 if "lktPayDone(d._lkpay" not in s:
     s = one(s, PH, PH + 'if(d._lkpay&&typeof lktPayDone==="function")lktPayDone(d._lkpay,waIds[0]||"");', "saveEntry hook")
+PG = "  await pinGate();\n  const c=window.claude;"
+if "LK_SYNC)await pinGate()" not in s:
+    s = one(s, PG, "  if(!LK_SYNC)await pinGate();\n  const c=window.claude;", "pinGate skip in sync mode")
+BK = "renderMain();setTimeout(bkAuto,8000);"
+if "LK_SYNC)setTimeout(bkAuto" not in s:
+    s = one(s, BK, "renderMain();if(!LK_SYNC)setTimeout(bkAuto,8000);", "bkAuto skip in sync mode")
+AW = "if(!LS.get(\"me\",\"\")&&canWrite)setTimeout(askWho,600);"
+if "LK_SYNC&&!LS.get" not in s:
+    s = one(s, AW, "if(!LK_SYNC&&!LS.get(\"me\",\"\")&&canWrite)setTimeout(askWho,600);", "askWho skip")
 NX = "function rcNextNo(){let n=rcCfg.next||1587;"
 if "LKT.qnext>n" not in s:
     s = one(s, NX, NX + "try{if(LKT.qnext>n)n=LKT.qnext}catch(_){}", "rcNextNo")
