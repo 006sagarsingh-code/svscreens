@@ -5950,7 +5950,7 @@ function maalReport(m){const fy=fyOf(today());const O=[...jobs.values()].filter(
 
 /* ================= Backup & data safety ================= */
 const BK_COLS=["jobs","receipts","parties","trash","checks","visits","leads","dayclose","checklist"];
-const BK_CFG=["settings","rates","clients","receipts","warranty","team","security","stock","targets","adspend","backup"];
+const BK_CFG=["settings","rates","clients","receipts","warranty","team","security","stock","targets","adspend","backup","voucher","prodpin","install"];
 function monthsBetween(a,b){const out=[];let [y,mm]=a.split("-").map(Number);const [by,bm]=b.split("-").map(Number);while(y<by||(y===by&&mm<=bm)){out.push(`${y}-${String(mm).padStart(2,"0")}`);mm++;if(mm>12){mm=1;y++}if(out.length>240)break}return out}
 async function bkCollect(){const out={app:"sv-lekha-jokha",v:1,at:new Date().toISOString(),by:myId||"",data:{}};const cnt={};
   const first=[settings.startMonth||"2026-04",...[...entries.values()].map(e=>e.month).filter(Boolean)].sort()[0];
