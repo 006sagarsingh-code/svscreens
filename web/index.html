@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SV Screens – Field App</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6b5c"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--gold:#c9a227;--acc:#0b6b5c;--red:#dc2626;--redbg:#fef2f2;--amb:#b45309;--ambbg:#fffbeb;--grn:#15803d;--grnbg:#f0fdf4;--blue:#1d4ed8;--bluebg:#eff6ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:720px;margin:0 auto;padding:12px 12px 70px}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(201,162,39,.0)}50%{box-shadow:0 0 0 6px rgba(201,162,39,.35)}}
+@keyframes slide{from{transform:translateY(-120%)}to{transform:none}}
+@keyframes conf{0%{transform:translateY(-20px) rotate(0)}100%{transform:translateY(110vh) rotate(720deg)}}
+.anim{animation:up .45s cubic-bezier(.2,.8,.2,1) both}
+.brand{background:linear-gradient(135deg,#0b0b0b,#1f1f1f);color:var(--gold);border-radius:18px;padding:13px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.brand b{letter-spacing:3px;font-size:16px}.brand small{font-size:11px;color:#e8d9a8;display:block;text-align:right}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px;animation:pulse 1.8s infinite;vertical-align:middle}
+.banner{border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.banner.warn{background:var(--ambbg);color:var(--amb);border:1px solid #fde68a}
+.banner.info{background:var(--bluebg);color:var(--blue);border:1px solid #bfdbfe}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:16px}
+.login h1{font-size:22px;margin:0 0 4px}
+.people{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.person{border:2px solid var(--line);border-radius:16px;padding:16px 10px;text-align:center;background:#fff;cursor:pointer;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink);transition:transform .15s}
+.person:active{transform:scale(.97)}
+.person .av{width:52px;height:52px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:900}
+.pinrow{display:flex;gap:10px;justify-content:center;margin:16px 0}
+.pinrow input{width:54px;height:62px;text-align:center;font-size:26px;font-weight:800;border:2px solid var(--line);border-radius:14px}
+.live{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#0b0b0b,#1e293b);color:#fff;border-radius:20px;padding:14px 16px;margin-bottom:12px;box-shadow:0 10px 26px rgba(0,0,0,.22)}
+.live .who{font-size:12px;color:var(--gold);font-weight:800;letter-spacing:.6px;display:flex;justify-content:space-between;align-items:center}
+.live .who button{background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.clk{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.nx{font-size:14px;color:#e2e8f0}
+.pill{display:inline-block;margin-top:9px;padding:7px 13px;border-radius:11px;font-weight:800;font-size:14.5px;font-variant-numeric:tabular-nums;transition:background .4s}
+.pill.g{background:#16a34a}.pill.r{background:#dc2626}.pill.y{background:#d97706}.pill.n{background:#334155}
+.prog{height:7px;background:rgba(255,255,255,.16);border-radius:6px;margin-top:11px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#facc15);width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.pt{font-size:12px;margin-top:5px;color:#cbd5e1;display:flex;justify-content:space-between}
+.cta{display:block;width:100%;padding:17px;border-radius:16px;border:none;font-size:17px;font-weight:800;color:#fff;cursor:pointer;font-family:inherit;margin-bottom:12px;animation:glow 2.2s infinite;transition:transform .12s}
+.cta:active{transform:scale(.98)}.cta:disabled{opacity:.55;animation:none}
+.leg{font-size:13px;color:var(--mute);padding:7px 0 7px 22px;margin-left:22px;border-left:2px dashed #cbd5e1}
+.leg b{color:var(--ink)}
+.stop{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;transition:all .35s}
+.stop.cur{box-shadow:0 8px 22px rgba(15,23,42,.10)}
+.stop.done{background:#eef0f3;opacity:.72}
+.stop.done .nm{text-decoration:line-through;color:#475569}
+.top{display:flex;gap:12px}
+.no{flex:0 0 42px;height:42px;border-radius:50%;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
+.stop.done .no{background:#16a34a!important}
+.nm{font-size:17px;font-weight:800}
+.sub{font-size:13px;color:var(--mute)}.sub b{color:var(--ink)}
+.tag{display:inline-block;font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 8px;margin:6px 6px 0 0}
+.tag.t{background:#f1f5f9;color:var(--mute)}.tag.p{background:#fef3c7;color:#92400e}.tag.n{background:#dbeafe;color:#1e40af}.tag.c{background:var(--redbg);color:var(--red)}
+.row{display:flex;gap:8px;font-size:14px;margin-top:6px}.row .k{flex:0 0 20px}
+.mob{font-size:17px;font-weight:800}
+.note{font-size:12.5px;color:var(--red);font-weight:700;margin-top:5px}
+.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.acts{display:flex;gap:8px;margin-top:10px}.abtn{flex:1;padding:13px 8px;border-radius:13px;border:0;font-weight:800;color:#fff;font-family:inherit;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.12);transition:transform .15s}.abtn:active{transform:scale(.97)}.abtn.arr{background:linear-gradient(135deg,#0f172a,#334155)}.abtn.dep{background:linear-gradient(135deg,#16a34a,#059669)}
+.res{margin-top:10px;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px;opacity:1}.res.g{background:#dcfce7;color:#166534}.res.b{background:#dbeafe;color:#1e40af}.res.y{background:#fef3c7;color:#92400e}.res.r{background:#fee2e2;color:#991b1b}.res .sub{font-weight:600}
+.stop.done .res{filter:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{padding:13px 10px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer;text-align:left;line-height:1.25}.tile.on{border-color:#16a34a;background:#ecfdf5;box-shadow:0 0 0 3px #bbf7d0}
+.score{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.score div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 4px;text-align:center}.score b{display:block;font-size:19px}.score span{font-size:10.5px;color:var(--mute);font-weight:700}
+.btns a{display:flex;align-items:center;justify-content:center;padding:10px 4px;border-radius:11px;font-weight:700;font-size:13.5px;text-decoration:none;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.btns .call{background:var(--bluebg);color:var(--blue);border-color:#bfdbfe}
+.btns .wa{background:var(--grnbg);color:var(--grn);border-color:#bbf7d0}
+.btns .wa.off{opacity:.4;pointer-events:none}
+.btns .nav{color:#fff}
+.stamps{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.st{font-size:12px;font-weight:700;border-radius:8px;padding:4px 8px;background:#f1f5f9;color:#334155}
+.st.g{background:var(--grnbg);color:var(--grn)}.st.r{background:var(--redbg);color:var(--red)}.st.y{background:var(--ambbg);color:var(--amb)}
+.shot{display:block;margin-top:8px;border-radius:12px;max-width:100%;max-height:220px;border:1px solid var(--line);cursor:zoom-in}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:20px}.kpi span{font-size:11px;color:var(--mute)}
+.ex{border-left:6px solid var(--acc)}
+.exhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.exname{font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px}
+.stat{font-size:12.5px;font-weight:800;border-radius:999px;padding:5px 11px;white-space:nowrap}
+.stat.g{background:var(--grnbg);color:var(--grn)}.stat.r{background:var(--redbg);color:var(--red)}.stat.y{background:var(--ambbg);color:var(--amb)}.stat.n{background:#f1f5f9;color:var(--mute)}
+.now{font-size:14px;margin:7px 0 4px}
+.bar{height:8px;background:#eef0f3;border-radius:6px;overflow:hidden;margin:6px 0 10px}.bar i{display:block;height:100%;transition:width .8s}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+.d{font-weight:800}.d.g{color:var(--grn)}.d.r{color:var(--red)}
+.thumb{width:44px;height:44px;object-fit:cover;border-radius:7px;border:1px solid var(--line);cursor:zoom-in}
+.mini{padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink);margin:2px 2px 0 0}
+.mini.red{color:var(--red);border-color:#fecaca}
+.obtn{padding:10px 14px;border-radius:11px;border:none;background:#0f172a;color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit}
+.obtn.ghost{background:#fff;color:#0f172a;border:1px solid var(--line)}
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-end;justify-content:center;z-index:50;backdrop-filter:blur(2px)}
+.mask.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px 24px;max-height:92vh;overflow:auto;animation:up .3s both}
+.sheet h2{margin:0 0 4px;font-size:19px}.sheet .hint{font-size:13px;color:var(--mute);margin-bottom:12px}
+.fld{margin-bottom:12px}.fld label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
+.fld input,.fld textarea,.fld select{width:100%;padding:11px;border:1px solid var(--line);border-radius:11px;font-size:16px;font-family:inherit;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:8px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.up{border:2px dashed #cbd5e1;border-radius:14px;padding:16px;text-align:center;font-size:14px;color:var(--mute);cursor:pointer;display:block}
+.up.ok{border-color:#16a34a;color:var(--grn);background:var(--grnbg)}
+.up img{max-width:100%;max-height:180px;border-radius:8px;margin:8px auto 0;display:block}
+.err{color:var(--red);font-size:13px;font-weight:700;margin-bottom:10px;min-height:1em}
+.sbtn{width:100%;padding:15px;border:none;border-radius:13px;font-size:16px;font-weight:800;color:#fff;background:var(--acc);cursor:pointer;font-family:inherit}
+.cbtn{width:100%;padding:12px;border:none;background:none;color:var(--mute);font-weight:700;font-size:14px;margin-top:6px;cursor:pointer;font-family:inherit}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:60}
+.zoom.on{display:flex}.zoom img{max-width:96%;max-height:92%;border-radius:10px}
+.toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:70;width:min(94%,520px)}
+.toast div{background:#0f172a;color:#fff;border-radius:14px;padding:13px 15px;font-weight:700;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.3);animation:slide .4s both;margin-bottom:8px;border-left:5px solid var(--gold)}
+.conf{position:fixed;top:0;width:9px;height:14px;z-index:80;animation:conf 2.6s linear forwards;border-radius:2px}
+.small{font-size:12px;color:var(--mute);margin-top:14px}
+.empty{text-align:center;color:var(--mute);padding:26px 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><b>SV SCREENS</b><small><span class="dot"></span>LIVE FIELD APP<br><span id="dt"></span></small></div>
+  <div id="banner"></div>
+  <div id="view"><div class="empty">Loading…</div></div>
+</div>
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div class="zoom" id="zoom"><img id="zimg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>window.FB_CONFIG={"apiKey": "AIzaSyCWCWBiv4OyzHyZ9EhunA9YWq-P9GnLLYI", "authDomain": "sv-screens-field.firebaseapp.com", "databaseURL": "https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "sv-screens-field", "storageBucket": "sv-screens-field.firebasestorage.app", "messagingSenderId": "832003128246", "appId": "1:832003128246:web:b19243e424a47cf7c55f17"};</script>
+<script>
+const CFG={"factory": {"ll": [28.4942, 77.149], "q": "SV Screens Silver Oak Farms Ghitorni"}, "defaultStart": "10:00", "execs": [{"slug": "govind", "name": "Govind", "color": "#0b6b5c", "kind": "sales"}, {"slug": "pawan", "name": "Pawan Rajan", "color": "#9a3412", "kind": "sales"}, {"slug": "vikas", "name": "Vicky", "color": "#1d4ed8", "kind": "sales"}, {"slug": "kuldeep", "name": "Team Kuldeep", "color": "#b45309", "kind": "install"}, {"slug": "abhishek", "name": "Team Abhishek", "color": "#be185d", "kind": "install"}, {"slug": "bobby", "name": "Team Bobby", "color": "#4d7c0f", "kind": "install"}, {"slug": "rohit", "name": "Team Rohit", "color": "#0e7490", "kind": "install"}]};
+const FACT={ll:CFG.factory.ll,q:CFG.factory.q,name:"SV Screens Factory, Ghitorni"};
+const V=40, LATE=10;
+const APP_BASE=location.href.replace(/[#?].*$/,"").replace(/[^/]*$/,"");let LIVE={};
+// ===== Firebase adapter (replaces Claude runtime) =====
+(function(){
+  const FB=window.FB_CONFIG;firebase.initializeApp(FB);
+  const rdb=firebase.database();window.RDB=rdb;
+  const authReady=firebase.auth().signInAnonymously().catch(e=>{console.warn("auth",e)});
+  window.AUTH_READY=authReady;
+  const clean=v=>v===undefined?null:JSON.parse(JSON.stringify(v));
+  const isObj=v=>v&&typeof v==="object"&&!Array.isArray(v);
+  function flat(o,p,out){for(const k in o){const v=o[k];if(v===undefined)continue;if(isObj(v)&&Object.keys(v).length)flat(v,p+k+"/",out);else out[p+k]=clean(v)}return out}
+  const daysAgo=n=>{const d=new Date(Date.now()-n*864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+  const snapOf=(s,id)=>({exists:s.exists(),id,data:()=>s.val(),metadata:{fromCache:false}});
+  function doc(p){const ref=rdb.ref(p);return{
+    get:async()=>{await authReady;return snapOf(await ref.get(),p.split("/").pop())},
+    set:async d=>{await authReady;await ref.set(clean(d))},
+    update:async d=>{await authReady;await ref.update(flat(d,"",{}))},
+    onSnapshot:(cb,err)=>{authReady.then(()=>ref.on("value",s=>cb(snapOf(s,p.split("/").pop())),e=>err&&err(e)));return()=>ref.off()}}}
+  function collection(c){let q=rdb.ref(c);if(c==="routes"||c==="trips"||c==="msgs")q=q.orderByKey().startAt(daysAgo(75));return{
+    onSnapshot:(cb,err)=>{authReady.then(()=>q.on("value",s=>{const docs=[];s.forEach(ch=>{docs.push({id:ch.key,data:()=>ch.val()})});cb({docs,metadata:{fromCache:false}})},e=>err&&err(e)));return()=>q.off()}}}
+  const dbApi={doc,collection};
+  let uid=null;try{uid=localStorage.getItem("svs-uid");if(!uid){uid="u_"+Math.random().toString(36).slice(2,12);localStorage.setItem("svs-uid",uid)}}catch(e){uid="u_anon"}
+  const userApi={id:async()=>uid,isOwner:async()=>{try{return localStorage.getItem("svs-owner")==="1"}catch(e){return false}}};
+  const dlApi={save:async({filename,data})=>{const b=new Blob([data],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}};
+  window.claude={use:async n=>n==="db"?dbApi:n==="user"?userApi:n==="downloads"?dlApi:null};
+})();
+// ===== Live GPS =====
+const GPS={id:null,slug:null,last:0,lastLL:null,lastPath:0,native:false,state:"off",err:""};
+function isNative(){try{return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}}
+function gDist(a,b){const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function gpsPush(slug,lat,lng,acc,spd){
+  const now=Date.now(),ll=[lat,lng];const moved=GPS.lastLL?gDist(GPS.lastLL,ll):1;
+  GPS.state="on";
+  if(now-GPS.last<15000&&moved<0.1)return;GPS.last=now;GPS.lastLL=ll;
+  const v={lat,lng,acc:Math.round(acc||0),spd:spd!=null?Math.round(spd*3.6):null,at:now,date:TODAY};
+  RDB.ref("live/"+slug).set(v).catch(()=>{});
+  if(now-GPS.lastPath>60000){GPS.lastPath=now;RDB.ref("path/"+TODAY+"-"+slug).push([+lat.toFixed(5),+lng.toFixed(5),now]).catch(()=>{})}
+}
+async function gpsStart(slug){
+  if(GPS.id!=null&&GPS.slug===slug)return;await gpsStop();GPS.slug=slug;GPS.state="starting";
+  if(isNative()){try{const BG=Capacitor.registerPlugin("BackgroundGeolocation");GPS.native=true;
+    GPS.id=await BG.addWatcher({backgroundTitle:"SV Screens – Live tracking ON",backgroundMessage:"Your location is shared with SV Screens until you tap FINISH.",requestPermissions:true,stale:false,distanceFilter:25},
+      (loc,err)=>{if(err){GPS.state="denied";GPS.err=err.code==="NOT_AUTHORIZED"?"Location permission denied – tap to open settings":String(err.message||err);if(typeof render==="function")render();return}
+        if(loc)gpsPush(slug,loc.latitude,loc.longitude,loc.accuracy,loc.speed)})}catch(e){GPS.state="error";GPS.err=String(e&&e.message||e)}}
+  else if(navigator.geolocation){GPS.native=false;GPS.id=navigator.geolocation.watchPosition(p=>gpsPush(slug,p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed),e=>{GPS.state="denied";GPS.err=e.message},{enableHighAccuracy:true,maximumAge:15000,timeout:60000})}
+}
+async function gpsStop(){if(GPS.id==null)return;try{if(GPS.native){const BG=Capacitor.registerPlugin("BackgroundGeolocation");await BG.removeWatcher({id:GPS.id})}else navigator.geolocation.clearWatch(GPS.id)}catch(e){}GPS.id=null;GPS.state="off"}
+function gpsSettings(){try{Capacitor.registerPlugin("BackgroundGeolocation").openSettings()}catch(e){}}
+
+
+const REASONS=["🌧️ Rain","🚦 Heavy traffic","🍽️ Lunch break","⏳ Customer kept us waiting","🛠️ Extra work at previous site","🗺️ Address hard to find","🔧 Vehicle problem","⛽ Fuel / CNG","☎️ Customer not answering","✏️ Other"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const fmt=m=>{if(m==null||isNaN(m))return "–";m=((Math.round(m)%1440)+1440)%1440;let h=Math.floor(m/60),mi=m%60,ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+pad(mi)+" "+ap};
+const dur=m=>{m=Math.round(Math.abs(m));const h=Math.floor(m/60),mi=m%60;return (h?h+"h ":"")+(mi||!h?mi+"m":"")};
+const hms=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+pad(m):m)+":"+pad(x)};
+const toMin=ts=>{const d=new Date(ts);return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
+const nowMin=()=>toMin(Date.now());
+const hm=s=>{const [h,m]=String(s||"10:00").split(":").map(Number);return (h||0)*60+(m||0)};
+const dkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const TODAY=dkey(new Date());
+const nice=d=>{try{return new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})}catch(e){return d}};
+const safeId=s=>String(s||"").replace(/[^A-Za-z0-9_-]/g,"");
+function hv(a,b){const R=6371,r=x=>x*Math.PI/180;const dp=r(b[0]-a[0]),dl=r(b[1]-a[1]);const h=Math.sin(dp/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function leg(a,b){if(!a||!b)return {km:null,min:30,est:true};const km=Math.round(hv(a,b)*1.3*10)/10;const sp=km>=20?25:18;return {km,min:Math.max(5,Math.round(km/sp*60/5)*5)}}
+
+let db=null,assets=null,user=null,isOwner=false,myId=null;
+let ROUTES={},TRIPS={},CONF={pins:{}},MSGS={},FLAGS={};
+let session=null; // {slug}
+let view="login";
+let lastStopCount={};
+
+// ---------- data helpers ----------
+function execBy(slug){return CFG.execs.find(e=>e.slug===slug)}
+const KIND=slug=>(execBy(slug)||{}).kind||"sales";
+const isInst=slug=>KIND(slug)==="install";
+const addDays=(d,n)=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()+n);return dkey(x)};
+const TOMORROW=addDays(TODAY,1);
+const niceDay=d=>{try{const x=new Date(d+"T00:00:00");return (d===TODAY?"Today, ":d===TOMORROW?"Tomorrow, ":"")+x.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})}catch(e){return d}};
+function allStops(){const o=[];Object.values(ROUTES).forEach(r=>(r.stops||[]).forEach(s=>{if(!s.cancelled&&!s.movedTo)o.push({s,date:r.date,slug:r.exec})}));return o}
+function stopById(id){for(const r of Object.values(ROUTES))for(const s of (r.stops||[]))if(s.id===id)return {s,date:r.date,slug:r.exec};return null}
+function planDate(slug,date){const r=ROUTES[date+"-"+slug];const list=(r&&r.stops||[]).filter(s=>!s.cancelled&&!s.movedTo);const ord=list.filter(s=>s.priority).concat(list.filter(s=>!s.priority));let t=hm(r&&r.start||CFG.defaultStart);const L=legsFor(ord),m={};ord.forEach((s,i)=>{t+=L[i].min;if(s.after&&t<hm(s.after))t=hm(s.after);m[s.id]=t;t+=V});return m}
+function arrOf(slug,date,id){if(date===TODAY){const st=status(slug),i=st.list.findIndex(x=>x.id===id);if(i>=0)return st.P.stops[i].arr}return planDate(slug,date)[id]}
+const sentAt=(id,k)=>(MSGS[safeId(id)]||{})[k];
+async function markSent(id,k){const sid=safeId(id);if(!db||!sid)return;const cur=Object.assign({},MSGS[sid]||{},{[k]:Date.now()});MSGS[sid]=cur;try{await db.doc("msgs/"+sid).set(cur)}catch(e){}}
+function allRoutesOf(slug){return Object.values(ROUTES).filter(r=>r.exec===slug)}
+function eventsOf(slug){const ev={};Object.values(TRIPS).filter(t=>t.exec===slug).forEach(t=>{Object.entries(t.stops||{}).forEach(([k,v])=>{ev[k]=Object.assign({},ev[k]||{},v)})});return ev}
+function tripToday(slug){return TRIPS[TODAY+"-"+slug]||{}}
+// today's list = carried-over pending (older routes) + today's route
+function todayList(slug){
+  const ev=eventsOf(slug);const out=[];
+  allRoutesOf(slug).filter(r=>r.date<TODAY).sort((a,b)=>a.date<b.date?-1:1).forEach(r=>(r.stops||[]).forEach(s=>{
+    const x=ev[s.id]||{};if(s.cancelled||s.movedTo)return;if(x.dep&&dkey(new Date(x.dep.at))!==TODAY)return;out.push(Object.assign({},s,{carry:r.date}))}));
+  const r=ROUTES[TODAY+"-"+slug];
+  (r&&r.stops||[]).forEach(s=>{if(s.cancelled||s.movedTo)return;out.push(Object.assign({},s))});
+  const isD=s=>ev[s.id]&&ev[s.id].dep,isA=s=>ev[s.id]&&ev[s.id].arr&&!ev[s.id].dep;
+  const done=out.filter(isD).sort((a,b)=>ev[a.id].dep.at-ev[b.id].dep.at),here=out.filter(isA),todo=out.filter(s=>!isD(s)&&!isA(s));
+  const pri=todo.filter(s=>s.priority),rest=todo.filter(s=>!s.priority);const tl=pri.concat(rest);const pos=new Map(tl.map((s,i)=>[s.id,i]));tl.sort((a,b)=>(a.ord!=null?a.ord:1000+pos.get(a.id))-(b.ord!=null?b.ord:1000+pos.get(b.id)));return done.concat(here,tl);
+}
+function startPlan(slug){const r=ROUTES[TODAY+"-"+slug];return hm(r&&r.start||CFG.defaultStart)}
+function legsFor(list){const pts=[FACT.ll].concat(list.map(s=>s.ll||null));const L=[];for(let i=0;i<list.length;i++){L.push(leg(pts[i],pts[i+1]))}L.push(leg(pts[list.length]||null,FACT.ll));return L}
+function plan(slug,list){let t=startPlan(slug);const L=legsFor(list),o=[];list.forEach((s,i)=>{t+=L[i].min;if(s.after&&t<hm(s.after))t=hm(s.after);o.push({arr:t,dep:t+V});t+=V});return {stops:o,L,start:startPlan(slug),end:t+L[list.length].min}}
+function live(slug,list,P){const T=tripToday(slug),ev=eventsOf(slug),now=nowMin();let anchor=T.start?toMin(T.start.at):null;const out=[];
+  list.forEach((s,i)=>{const x=ev[s.id]||{},o={};
+    if(x.dep){o.state="done";o.arr=x.arr?toMin(x.arr.at):null;o.dep=toMin(x.dep.at);anchor=o.dep}
+    else if(x.arr){o.state="here";o.arr=toMin(x.arr.at);o.dep=Math.max(o.arr+V,now);anchor=o.dep}
+    else{o.state="todo";const leave=anchor!=null?anchor:Math.max(P.start,now);let eta=leave+(P.L[i].min);
+      if(anchor!=null&&out.every(z=>z.state!=="todo"))eta=Math.max(eta,now);
+      if(s.after&&eta<hm(s.after))eta=hm(s.after);o.arr=eta;o.dep=eta+V;anchor=o.dep}
+    out.push(o)});return out}
+function nextIdx(slug,list){const ev=eventsOf(slug);return list.findIndex(s=>!(ev[s.id]&&ev[s.id].dep))}
+function status(slug){
+  const list=todayList(slug),P=plan(slug,list),L=live(slug,list,P),T=tripToday(slug),ev=eventsOf(slug),now=nowMin(),n=list.length;
+  const done=list.filter(s=>ev[s.id]&&ev[s.id].dep).length;
+  const km=Object.values(TRIPS).filter(t=>t.exec===slug&&t.date===TODAY).reduce((a,t)=>a+(t.start&&t.start.mapsKm||0)+Object.values(t.stops||{}).reduce((b,x)=>b+(x.dep&&x.dep.mapsKm||0),0),0);
+  const base={list,P,L,T,ev,done,n,km};
+  if(!n)return Object.assign(base,{cls:"n",txt:"No sites today",now:"Route not set yet"});
+  if(T.finish)return Object.assign(base,{cls:"g",txt:"🏁 Day closed",now:`Day closed at ${fmt(toMin(T.finish.at))}`});
+  if(!T.start){const late=now-P.start;return Object.assign(base,{cls:late>LATE?"r":"n",txt:late>LATE?`⏱ Not started · ${dur(late)} late`:"Not started",now:`Planned start: ${fmt(P.start)}`})}
+  const i=nextIdx(slug,list);
+  if(i<0)return Object.assign(base,{cls:"g",txt:"🏠 Returning",now:"All sites done – heading back"});
+  const s=list[i],x=ev[s.id]||{},p=P.stops[i],o=L[i];
+  if(x.arr){const d=toMin(x.arr.at)-p.arr;return Object.assign(base,{i,cls:d>LATE?"r":"g",txt:d>LATE?`📍 On site · ${dur(d)} late`:"📍 On site · on time",now:`At ${s.name} (since ${fmt(toMin(x.arr.at))})`})}
+  const d=Math.max(o.arr,now)-p.arr;return Object.assign(base,{i,cls:d>LATE?"r":d>0?"y":"g",txt:d>0?`🚗 En route · ${dur(d)} late`:"🚗 En route · on time",now:`→ ${s.name} · ETA ${fmt(Math.max(o.arr,now))}`});
+}
+
+// ---------- PIN ----------
+async function hash(t){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return "x"+h}}
+function saveSession(){try{sessionStorage.setItem("svs-sess",JSON.stringify(session))}catch(e){}}
+function loadSession(){try{return JSON.parse(sessionStorage.getItem("svs-sess")||"null")}catch(e){return null}}
+
+// ---------- RENDER ----------
+function render(){
+  if(view==="map")return renderMap();
+  if(view!=="map")mapKill();
+  if(view==="owner")return renderOwner();
+  if(view==="updates")return renderUpdates();
+  if(view==="att")return renderAtt();
+  if(view==="exec"&&session)return renderExec(session.slug);
+  renderLogin();
+}
+function renderLogin(sel){
+  let h=`<div class="card login anim"><h1>👋 Welcome</h1><div class="sub">Select your name and enter your PIN</div><div class="sub" style="margin:12px 0 6px;font-weight:800">📏 Sales & Measurement</div><div class="people">`;
+  const pb=e=>`<button class="person" data-s="${e.slug}"><div class="av" style="background:${e.color}">${esc(e.name.replace(/^Team /,"")[0])}</div>${esc(e.name)}</button>`;
+  h+=CFG.execs.filter(e=>(e.kind||"sales")==="sales").map(pb).join("")+`</div><div class="sub" style="margin:14px 0 6px;font-weight:800">🔧 Installation Team</div><div class="people">`+CFG.execs.filter(e=>e.kind==="install").map(pb).join("");
+  h+=`</div>`;
+  h+=isOwner?`<button class="obtn" style="width:100%;margin-top:14px;padding:14px" id="goOwner">📊 Open Owner Dashboard</button>`:`<button class="obtn ghost" style="width:100%;margin-top:14px" id="ownLog">🔑 Owner login</button>`;
+  h+=`</div>`;
+  $("view").innerHTML=h;
+  document.querySelectorAll(".person").forEach(b=>b.onclick=()=>askPin(b.dataset.s));
+  const go=$("goOwner");if(go)go.onclick=()=>{view="owner";render()};const ol=$("ownLog");if(ol)ol.onclick=askOwnerPin;
+}
+function askPin(slug){
+  const E=execBy(slug);
+  $("sheet").innerHTML=`<h2>🔐 ${esc(E.name)} – Enter PIN</h2><div class="hint">4-digit PIN given by the owner</div><div class="pinrow">${[0,1,2,3].map(i=>`<input inputmode="numeric" maxlength="1" class="pd" data-i="${i}">`).join("")}</div><div class="err" id="perr"></div><button class="sbtn" id="pok" style="background:${E.color}">Open →</button><button class="cbtn" id="pcan">Cancel</button>`;
+  $("mask").classList.add("on");
+  const ins=[...document.querySelectorAll(".pd")];ins[0].focus();
+  ins.forEach((inp,i)=>{inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,"").slice(0,1);if(inp.value&&ins[i+1])ins[i+1].focus();if(ins.every(x=>x.value))$("pok").click()};inp.onkeydown=e=>{if(e.key==="Backspace"&&!inp.value&&ins[i-1])ins[i-1].focus()}});
+  $("pcan").onclick=closeSheet;
+  let busy=false;$("pok").onclick=async()=>{if(busy)return;busy=true;setTimeout(()=>busy=false,800);const pin=ins.map(x=>x.value).join("");if(pin.length<4){$("perr").textContent="Enter all 4 digits";return}
+    const want=(CONF.pins||{})[slug];
+    if(!want){$("perr").textContent="PIN not set for this user – contact the owner";return}
+    let lk={};try{lk=JSON.parse(localStorage.getItem("svs-lock")||"{}")}catch(e){}
+    if(lk[slug]&&lk[slug].until>Date.now()){$("perr").textContent=`🔒 Too many wrong attempts – try again in ${Math.ceil((lk[slug].until-Date.now())/60000)} min`;return}
+    if(await hash(slug+":"+pin)!==want){lk[slug]=lk[slug]||{n:0};lk[slug].n++;if(lk[slug].n>=5){lk[slug]={n:0,until:Date.now()+5*60000}}try{localStorage.setItem("svs-lock",JSON.stringify(lk))}catch(e){}$("perr").textContent="❌ Wrong PIN";ins.forEach(x=>x.value="");ins[0].focus();return}
+    session={slug};saveSession();closeSheet();view="exec";render();toast(`Welcome ${E.name}! 🚀`)};
+}
+function closeSheet(){$("mask").classList.remove("on")}
+
+function renderExec(slug){
+  const E=execBy(slug),st=status(slug),{list,P,ev,T}=st;
+  let h=`<div class="live anim" style="border-top:4px solid ${E.color}"><div class="who"><span>${esc(E.name.toUpperCase())} · LIVE</span><button id="lo">Logout</button></div><div class="clk" id="clk"></div><div class="nx" id="nx"></div><div class="pill n" id="pill">–</div><div class="prog"><i id="bar"></i></div><div class="pt"><span id="pt"></span><span id="kmt"></span></div></div>`;
+  if(list.length){const R=list.map(s=>(ev[s.id]||{}).dep).filter(Boolean),ord=R.filter(d=>d.outcome==="order"||d.outcome==="idone"),q=R.filter(d=>["qsend","quote"].includes(d.outcome));
+    h+=`<div class="score anim"><div><b>${R.length}/${list.length}</b><span>DONE</span></div><div><b style="color:#16a34a">${ord.length}</b><span>${isInst(slug)?"COMPLETE":"ORDER"}</span></div><div><b style="color:#1d4ed8">${isInst(slug)?R.filter(d=>d.outcome==="ipend").length:q.length}</b><span>${isInst(slug)?"BAAKI":"QUOTATION"}</span></div><div><b style="font-size:15px">${isInst(slug)?Math.round(st.km)+" km":rup(ord.reduce((a,d)=>a+(d.amt||0),0))}</b><span>${isInst(slug)?"TRAVEL":"BUSINESS"}</span></div></div>`}
+  if(!list.length){h+=`<div class="card empty anim">🗓️ No route assigned for today yet.<br>New visits will appear here automatically.</div>`;$("view").innerHTML=h;$("lo").onclick=logout;tick();return}
+  if(T.start&&!T.finish)gpsStart(slug);else if(T.finish)gpsStop();
+  {const lv=LIVE[slug],age=lv?Math.round((Date.now()-lv.at)/60000):null,on=T.start&&!T.finish;
+   const ok=on&&(GPS.state==="on"||(lv&&age<5));
+   h+=on?(GPS.state==="denied"?`<div class="card anim" style="border:2px solid #fecaca;background:#fef2f2"><b>⚠️ Live location is OFF</b><div class="sub" style="color:#991b1b">${esc(GPS.err||"Permission needed")}</div><div class="sub">Allow location <b>"All the time"</b> for SV Screens, and set Battery to <b>Unrestricted</b>.</div><button class="obtn" id="gpsFix" style="width:100%;margin-top:8px;background:#dc2626">Open settings</button></div>`
+     :`<div class="card anim" style="padding:12px;border:2px solid ${ok?"#a7f3d0":"#fde68a"};background:${ok?"#ecfdf5":"#fffbeb"}"><b>${ok?"📡 Live tracking ON ✓":"📡 Starting live tracking…"}</b><div class="sub">${ok?"Owner and customers can see your live location. Keep the app installed – it works even with the screen off.":isNative()?"Allow location when asked.":"Open the installed SV Screens app for background tracking."}${lv?` · Last update ${age<1?"just now":age+" min ago"}`:""}</div><button class="obtn" id="mornX" style="width:100%;margin-top:8px;background:#16a34a">🌅 Morning messages to customers</button></div>`)
+     :`<div class="card anim" style="padding:12px"><b>📡 Live tracking</b><div class="sub">Starts automatically when you tap START and stops at FINISH.</div><button class="obtn ghost" id="mornX" style="width:100%;margin-top:8px">🌅 Morning messages to customers</button></div>`;}
+  h+=`<button class="cta anim" id="cta" style="background:${E.color}"></button>`;
+  h+=`<div class="card anim"><div class="sub">🏭 <b>${FACT.name}</b> · ${T.start?`Start: <b>${fmt(toMin(T.start.at))}</b>`:`Planned start: <b>${fmt(P.start)}</b>`}</div>${T.start&&T.start.shot?`<img class="shot" data-z="1" src="/_blob/${safeId(T.start.shot)}" alt="Maps">`:""}</div>`;
+  list.forEach((s,i)=>{const x=ev[s.id]||{},p=P.stops[i],Lg=P.L[i],isDone=!!x.dep,isCur=i===st.i;
+    let stamps="";
+    if(x.arr){const d=toMin(x.arr.at)-p.arr;stamps+=`<span class="st ${d>LATE?"r":"g"}">📍 In ${fmt(toMin(x.arr.at))}${d>LATE?" · +"+dur(d):""}</span>`;if(x.arr.reason)stamps+=`<span class="st y">${esc(x.arr.reason)}</span>`}
+    if(x.dep){stamps+=`<span class="st g">🚪 Out ${fmt(toMin(x.dep.at))}</span>`;if(x.dep.mapsKm!=null)stamps+=`<span class="st">🗺️ ${esc(x.dep.mapsKm)} km · ${esc(x.dep.mapsMin)} min</span>`;if(x.dep.reason)stamps+=`<span class="st y">${esc(x.dep.reason)}</span>`;if(x.dep.note)stamps+=`<span class="st">📝 ${esc(x.dep.note)}</span>`}
+    const w=Math.floor(p.arr/15)*15;
+    const greet=/^(Naam nahi|COMPLAINT)/.test(s.name)?"":s.name+" ";
+    const msg=s.wa!==false&&s.tel?wa(s.tel,morningMsg(slug,s,p.arr)):"#";
+    const nav=s.link&&/^https:\/\//.test(s.link)?s.link:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.ll?s.ll.join(","):(s.addr||""));
+    h+=`<div class="leg">🚗 ${Lg.km!=null?`<b>${Lg.km.toFixed(1)} km</b> · ~${dur(Lg.min)}`:`<b>Distance Maps pe dekho</b>`}</div>
+    <div class="stop anim ${isDone?"done":""} ${isCur?"cur":""}" style="${isCur?`border-color:${E.color}`:""};animation-delay:${Math.min(i,8)*50}ms">
+      <div class="top"><div class="no" style="background:${E.color}">${isDone?"✓":i+1}</div><div style="flex:1">
+        <div class="nm">${esc(s.name)}</div>
+        <div class="sub">Plan: In <b>${fmt(p.arr)}</b> · Out <b>${fmt(p.dep)}</b></div><div class="sub" id="eta-${safeId(s.id)}"></div>
+        ${s.carry?`<span class="tag p">⏪ Pending since ${esc(nice(s.carry))}</span>`:""}${s.added?`<span class="tag n">🆕 Added today</span>`:""}${s.priority?`<span class="tag c">⭐ Priority</span>`:""}
+      </div></div>
+      <div class="tag t">⏰ ${esc(s.time||"Time to be confirmed")}</div>
+      <div class="row"><span class="k">📞</span><span class="mob">${esc(s.mob||"")}</span></div>
+      ${s.note?`<div class="note">${esc(s.note)}</div>`:""}
+      <div class="row"><span class="k">📍</span><span>${esc(s.addr||"")}</span></div>
+      <div class="row"><span class="k">🛠️</span><span>${esc(s.work||"")}${isComp(s)?"":` · <b>Visit charge ${rup(chargeOf(s))}</b>`}</span></div>
+      <div class="btns"><a class="call" href="tel:${esc(s.tel||"")}">📞 Call</a><a class="wa ${msg==="#"?"off":""}" href="${msg}" target="_blank" rel="noopener">💬 WhatsApp</a><a class="nav" style="background:${E.color};border-color:${E.color}" href="${esc(nav)}" target="_blank" rel="noopener">🧭 Navigate</a></div>
+      ${x.dep?resLine(x):`<div class="acts">${!x.arr?`<button class="abtn arr" data-a="arr" data-i="${i}">📍 Arrived</button>`:""}<button class="abtn dep" data-a="dep" data-i="${i}">✅ Complete visit</button></div><div class="acts" style="margin-top:6px"><button class="abtn" data-cx="${esc(s.id)}" style="background:#fff;color:#dc2626;border:2px solid #fecaca;box-shadow:none;padding:9px">❌ Cancelled</button><button class="abtn" data-pp="${esc(s.id)}" style="background:#fff;color:#b45309;border:2px solid #fde68a;box-shadow:none;padding:9px">📅 Postpone</button></div>`}
+      ${stamps?`<div class="stamps">${stamps}</div>`:""}
+      ${x.dep&&x.dep.shot?`<img class="shot" data-z="1" src="/_blob/${safeId(x.dep.shot)}" alt="Maps">`:""}
+    </div>`});
+  const Ll=P.L[list.length];
+  h+=`<div class="leg">🚗 ${Ll.km!=null?`<b>${Ll.km.toFixed(1)} km</b> · ~${dur(Ll.min)}`:""} return</div><div class="card"><div class="sub">🏁 <b>Return to base</b> · Plan ${fmt(P.end)}${T.finish?` · Day close: <b>${fmt(toMin(T.finish.at))}</b>`:""}</div></div>`;
+  $("view").innerHTML=h;bindZoom();
+  document.querySelectorAll("[data-cx]").forEach(b=>b.onclick=()=>openCancel(b.dataset.cx));document.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>openResch(b.dataset.pp));
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(!tripToday(slug).start){toast("🚀 Tap START first");return}if(tripToday(slug).finish){toast("Day already closed");return}openForm(slug,b.dataset.a,+b.dataset.i)});
+  if($("trkS"))$("trkS").onclick=async()=>{if(await saveTrack(slug,$("trkIn").value))render()};if($("trkX"))$("trkX").onclick=async()=>{await saveTrack(slug,"");render()};if($("mornX"))$("mornX").onclick=()=>openMorning(slug);if($("gpsFix"))$("gpsFix").onclick=gpsSettings;
+  $("lo").onclick=logout;const gd=$("glsDone");if(gd)gd.onclick=async()=>{try{await db.doc("flags/"+slug).set(Object.assign({},FLAGS[slug]||{},{gls:Date.now()}));FLAGS[slug]=Object.assign({},FLAGS[slug]||{},{gls:Date.now()});toast("📡 Live location sharing ON ✓")}catch(e){toast("Could not save")}render()};const pb=$("trkP");if(pb)pb.onclick=async()=>{try{const t=await navigator.clipboard.readText();$("trkIn").value=t;if(t)$("trkS").click()}catch(e){toast("Long-press the box → Paste");$("trkIn").focus()}};
+  const act=nextAction(slug,st),cta=$("cta");cta.textContent=act.label;cta.disabled=!act.fn||!db;if(!db)cta.textContent="🔒 Sign in to Claude to use the app";cta.onclick=()=>act.fn&&act.fn();
+  tick();
+}
+function logout(){session=null;try{sessionStorage.removeItem("svs-sess")}catch(e){}view="login";render()}
+function nextAction(slug,st){
+  const {list,T,ev}=st;
+  if(T.finish)return {label:"🎉 Day complete – great work!"};
+  if(!T.start)return {label:"🚀 START DAY (Check-in)",fn:()=>openForm(slug,"start")};
+  const i=nextIdx(slug,list);
+  if(i<0)return {label:"🏁 CLOSE DAY (Check-out)",fn:()=>openForm(slug,"finish")};
+  const s=list[i],x=ev[s.id]||{};
+  if(!x.arr)return {label:`📍 ARRIVED at ${s.name}`,fn:()=>openForm(slug,"arr",i)};
+  const nx=i+1<list.length?list[i+1].name:"base";
+  return {label:`✅ Done – leave for ${nx}`,fn:()=>openForm(slug,"dep",i)};
+}
+function bindZoom(){document.querySelectorAll("[data-z]").forEach(i=>{i.onerror=()=>{i.style.display="none"};i.onclick=()=>{$("zimg").src=i.src;$("zoom").classList.add("on")}})}
+
+// ---------- EXEC FORM ----------
+let F=null;
+function openForm(slug,type,i){
+  const st=status(slug),{list,P}=st,E=execBy(slug),now=nowMin();
+  F={slug,type,i,reason:"",file:null};
+  let title="",hint="",late=0,maps=false,to="";
+  if(type==="start"){title="🚀 Start Day (Check-in)";late=now-P.start;maps=true;to=list[0].name;hint=`First stop: <b>${esc(to)}</b>. Tap Submit to start your day.`}
+  if(type==="arr"){title=`📍 Arrived at ${list[i].name}`;late=now-P.stops[i].arr;hint=`Check-in time: <b>${fmt(now)}</b> · planned ${fmt(P.stops[i].arr)}`}
+  if(type==="dep"){const evx=eventsOf(slug),nn=list.find((x,k)=>k!==i&&!(evx[x.id]&&evx[x.id].dep));to=nn?nn.name:"Factory / base";title=`✅ Complete – ${list[i].name}`;late=now-P.stops[i].dep;maps=true;hint=`Check-out time: <b>${fmt(now)}</b> · Next: <b>${esc(to)}</b>`}
+  if(type==="finish"){title="🏁 Close Day (Check-out)";maps=true;hint="Day finished – great work.<br><b>Stop the customer link sharing in Google Maps</b> (Location sharing → link share → Stop)."}
+  F.needReason=late>LATE&&type!=="finish";F.maps=maps&&type!=="finish";F.needShot=false;
+  let h=`<h2>${esc(title)}</h2><div class="hint">${hint}</div>`;
+  if(F.needReason)h+=`<div class="banner warn">⏱ You are <b>${dur(late)}</b> behind plan – select a reason (required)</div>`;
+  h+=`<div class="fld"><label>${F.needReason?"Reason for delay *":"Any reason / update? (optional)"}</label><div class="chips">${REASONS.map(r=>`<button class="chip" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div></div><div class="fld" id="ob" style="display:none"><input id="other" placeholder="Type the reason..."></div>`;
+  if(type==="arr"||type==="dep"||type==="start"){h+=`<div class="fld"><label>📍 Your current location ${type==="arr"?"*":"(optional)"}</label><div id="gpsBox" class="sub" style="margin-bottom:6px">📡 Getting phone location…</div><input id="loc" placeholder="Paste Google Maps link (maps.app.goo.gl/…)"><div class="sub" style="margin-top:5px">Google Maps → tap the blue dot → <b>Share</b> → <b>Copy link</b> → paste here</div></div>`}
+  if(F.maps){const ev0=eventsOf(slug);let a=FACT.ll,b=null;if(type==="start"){const f=list.find(x=>!(ev0[x.id]&&ev0[x.id].dep));b=f&&f.ll}else{a=list[i].ll;const nn2=list.find((x,k)=>k!==i&&!(ev0[x.id]&&ev0[x.id].dep));b=nn2?nn2.ll:FACT.ll}F.est=(a&&b)?leg(a,b):null;if(F.est)h+=`<div class="banner info">🚗 Next leg (auto): <b>${F.est.km} km · ~${dur(F.est.min)}</b> – calculated automatically, nothing to fill.</div>`}
+
+
+  if(type==="dep")h+=`<div class="fld"><label>${isInst(slug)?"Installation result *":"Visit result *"}</label><div class="tiles">${OUTC[KIND(slug)].map(([c,l])=>`<button class="tile oc" data-o="${c}">${l}</button>`).join("")}</div></div><div class="fld two" id="ordBox" style="display:none"><div id="amtW"><label id="amtL">Amount ₹</label><input id="oamt" inputmode="numeric" placeholder="25000"></div><div id="idW"><label>Installation date (approx)</label><input id="oid" type="date" value="${addDays(TODAY,7)}"></div><div id="fdW"><label>Follow-up date</label><input id="ofd" type="date" value="${addDays(TODAY,3)}"></div></div>${isInst(slug)?"":`<div class="fld two" id="payBox" style="display:none"><div id="advW"><label>Advance received ₹</label><input id="oadv" inputmode="numeric" placeholder="0"></div><div id="vcW"><label>Visit charge collected ₹</label><input id="ovc" inputmode="numeric" placeholder="0"></div></div>`}`;
+  h+=`<div class="fld"><label>Note (optional)</label><textarea id="note" rows="2" placeholder="Customer feedback, requirement, next step..."></textarea></div><div class="err" id="ferr"></div><button class="sbtn" id="fsub" style="background:${E.color}">Submit ✓</button><button class="cbtn" id="fcan">Cancel</button>`;
+  $("sheet").innerHTML=h;$("mask").classList.add("on");
+  document.querySelectorAll(".oc").forEach(c=>c.onclick=()=>{document.querySelectorAll(".oc").forEach(x=>x.classList.remove("on"));c.classList.add("on");F.outcome=c.dataset.o;const o=F.outcome,ob=$("ordBox");if(ob){const am=["order","qsend","quote"].includes(o);ob.style.display=(am||o==="later")?"grid":"none";$("amtW").style.display=am?"block":"none";$("amtL").textContent=o==="order"?"Order amount ₹":"Quotation amount ₹ (approx)";$("idW").style.display=o==="order"?"block":"none";$("fdW").style.display=o==="later"?"block":"none"}const pb=$("payBox");if(pb){pb.style.display=["order","qsend","quote","later","no"].includes(o)?"grid":"none";$("advW").style.display=o==="order"?"block":"none";$("vcW").style.display=o==="order"?"none":"block"}});
+  document.querySelectorAll(".chip:not(.oc)").forEach(c=>c.onclick=()=>{document.querySelectorAll(".chip:not(.oc)").forEach(x=>x.classList.remove("on"));c.classList.add("on");F.reason=c.dataset.r;$("ob").style.display=F.reason.includes("Other")?"block":"none"});
+  const fi=$("file");if(fi)fi.onchange=()=>{const f=fi.files[0];if(!f)return;F.file=f;const u=$("up");u.classList.add("ok");u.textContent="✅ Screenshot ready (tap to change)";const im=document.createElement("img");im.src=URL.createObjectURL(f);u.appendChild(im);u.appendChild(fi)};
+  $("fcan").onclick=closeSheet;$("fsub").onclick=submitForm;
+  F.gps=null;if($("gpsBox"))getGPS().then(g=>{const b=$("gpsBox");if(!b)return;if(g){F.gps=g;const s=type==="arr"?list[i]:null;let t=`✅ Phone GPS found (±${Math.round(g[2])} m)`;if(s&&s.ll){const m=Math.round(hv([g[0],g[1]],s.ll)*1000);t+=m<400?` · ${m} m from site ✓`:` · ⚠️ ${m>=1000?(m/1000).toFixed(1)+" km":m+" m"} away from site`}b.textContent=t;b.style.color="var(--grn)";b.style.fontWeight="700"}else{b.textContent="Phone GPS not available here – paste a Maps link below";}});
+}
+function noEmo(s){return String(s).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}\u{FE0F}\u{200D}\u{20E3}]/gu,"").replace(/[ \t]{2,}/g," ").replace(/ +\n/g,"\n").replace(/\n +/g,"\n")}
+function wa(num,txt){txt=noEmo(txt);const n=String(num||"").replace(/\D/g,"");if(!n)return null;return "https://wa.me/"+(n.length===10?"91"+n:n)+"?text="+encodeURIComponent(txt)}
+function isComp(s){return /^COMPLAINT/i.test(s.name||"")||/complaint|repair|service visit/i.test(s.work||"")}
+function prodOf(s){const w=(s.product||"")+" "+(s.work||"");if(/honeycomb/i.test(w))return "Honeycomb Partition Door";if(/duet/i.test(w))return "Duet System";if(/grill/i.test(w))return "Invisible Grill";if(/crystal|acrylic/i.test(w))return "Crystal Folding Door";if(/security/i.test(w))return "Security Mesh Door";if(/frosted/i.test(w))return "Frosted Panel Door";if(/blind|curtain/i.test(w))return "Blinds & Curtains";return "Pleated Mosquito Mesh Door"}
+function chargeOf(s){if(s.charge!=null&&s.charge!=="")return +s.charge;if(!s.ll)return 249;const km=hv(FACT.ll,s.ll)*1.3;return km<=50?249:km<=70?499:1000}
+function rup(n){return "₹"+Number(n).toLocaleString("en-IN")}
+function routeDateOf(slug,id){for(const k in ROUTES){const r=ROUTES[k];if(r.exec===slug&&(r.stops||[]).some(x=>x.id===id&&!x.movedTo))return r.date}return TODAY}
+function trackOf(slug,s){if(!s||!s.id)return APP_BASE+"t.html";return APP_BASE+"t.html?e="+slug+"&s="+encodeURIComponent(s.id)+"&d="+routeDateOf(slug,s.id)}
+function greetOf(s){return /^(Naam nahi|Name not)/i.test(s.name||"")?"Sir/Ma'am":String(s.name).replace(/^COMPLAINT\s*[–-]\s*/i,"")+" ji"}
+function chargeLines(s){if(isComp(s))return "";const c=chargeOf(s);return `\n*Visit Charge: ${rup(c)}*\nYe site pe hi dena hota hai, online kuch nahi. Order site pe final hone par visit charge nahi lagta.\n`}
+const OUTC={sales:[["order","✅ Order Confirmed"],["qsend","📝 Quotation to send"],["quote","📄 Quotation shared"],["later","⏳ Will decide later"],["notmet","🚪 Customer not available"],["no","❌ Not interested"],["svc","🛠️ Complaint / Service done"]],install:[["idone","✅ Installation Complete"],["ipend","🔧 Work pending – revisit"]]};
+const OCLS=k=>({order:"g",idone:"g",svc:"g",qsend:"b",quote:"b",later:"y",ipend:"y",notmet:"r",no:"r"})[k]||"b";
+function resLine(x){if(!x||!x.dep)return "";const d=x.dep;return `<div class="res ${OCLS(d.outcome)}">${esc(OLBL(d.outcome)||"✅ Done")}${d.amt?" · "+rup(d.amt):""}${d.idate?` <span class="sub">· Install ~${esc(nice(d.idate))}</span>`:""}${d.fdate?` <span class="sub">· Follow-up ${esc(nice(d.fdate))}</span>`:""}${d.adv?` <span class="sub">· Advance ${rup(d.adv)}</span>`:""}${d.vc?` <span class="sub">· Visit charge ${rup(d.vc)} ✓</span>`:""}</div>`}
+const OLBL=k=>{for(const a of Object.values(OUTC))for(const [c,l] of a)if(c===k)return l;return k||""};
+const RESCH=["Production mein final quality check chal raha hai","Material ki delivery mein der hui hai","Mausam / baarish ki wajah se","Pichhli site ka kaam lamba chal gaya","Team member ki tabiyat theek nahi hai","Gaadi mein technical problem aa gayi","Aapki request ke hisaab se"];
+const winOf=(slug,arr)=>{const w=Math.floor(arr/15)*15;return [w,w+(isInst(slug)?60:30)]};
+const exLine=slug=>{const E=execBy(slug),xp=((CONF.phones||{})[slug]||"").replace(/\D/g,"");return `*${isInst(slug)?"Installation Team":"Executive"}:* ${E.name}${xp?" – "+xp:""}`};
+function msgBooked(slug,s,date,arr){const g=greetOf(s),[a,b]=winOf(slug,arr);
+  if(isInst(slug))return `Namaste ${g}\nAapke *${prodOf(s)}* ki *Installation schedule ho gayi hai.*\n\n*Date:* ${niceDay(date).replace(/^(Today|Tomorrow), /,"")}\n*Time:* ${fmt(a)} – ${fmt(b)} ke beech (approx)\n${exLine(slug)}\n\nInstallation se ek din pehle hum confirm karenge, aur team ke nikalte hi *live tracking link* bhejenge.\nUs din site pe kisi ka hona zaroori hai.\n\nTeam SV Screens`;
+  return `Namaste ${g}\nSV Screens ke saath aapki *Home Visit book ho gayi hai.*\n\n*Kaam:* ${isComp(s)?"Complaint / Service visit":prodOf(s)+" – Site Inspection & Measurement"}\n*Date:* ${niceDay(date).replace(/^(Today|Tomorrow), /,"")}\n*Time:* ${fmt(a)} – ${fmt(b)} ke beech\n${exLine(slug)}\n\nVisit wale din executive ke nikalte hi aapko *live tracking link* mil jayega.\n${chargeLines(s)}\nKoi change ho toh isi number pe bata dein.\n\nTeam SV Screens`}
+function msgDayBefore(slug,s,date,arr){const g=greetOf(s),[a,b]=winOf(slug,arr);
+  if(isInst(slug))return `Namaste ${g}\n*Reminder:* Kal aapke *${prodOf(s)}* ki *Installation* hai.\n\n*Date:* ${niceDay(date).replace(/^(Today|Tomorrow), /,"")}\n*Time:* ${fmt(a)} – ${fmt(b)} ke beech (approx)\n${exLine(slug)}\n\nPlease *YES* reply karke confirm kar dein.\n- Site pe kisi ka hona zaroori hai\n- Jahan kaam hona hai wo jagah khaali rakhein\n- Drill machine ke liye bijli ka point chahiye\n\nTeam SV Screens`;
+  return `Namaste ${g}\n*Reminder:* Kal aapki SV Screens *Home Visit* hai.\n\n*Kaam:* ${isComp(s)?"Complaint / Service visit":prodOf(s)+" – Site Inspection & Measurement"}\n*Date:* ${niceDay(date).replace(/^(Today|Tomorrow), /,"")}\n*Time:* ${fmt(a)} – ${fmt(b)} ke beech\n${exLine(slug)}\n${chargeLines(s)}\nPlease *YES* reply karke confirm kar dein. Time badalna ho toh abhi bata dein.\n\nTeam SV Screens`}
+function msgOutcome(slug,s,ev){const g=greetOf(s),E=execBy(slug),xp=((CONF.phones||{})[slug]||"").replace(/\D/g,""),o=ev.outcome;
+  if(o==="order")return `Thank you ${g}!\nAapka *SV Screens order confirm* ho gaya hai.\n\n*Product:* ${prodOf(s)}${ev.amt?`\n*Order amount:* ${rup(ev.amt)}`:""}\n*Installation:* ${ev.idate?niceDay(ev.idate).replace(/^(Today|Tomorrow), /,""):"approx 7–8 din mein"}\n\nAb production shuru ho raha hai. Installation se ek din pehle hum time confirm karenge, aur har step ka update isi number pe milta rahega.\n\nTeam SV Screens`;
+  if(o==="quote")return `Namaste ${g}\nAaj visit ka time dene ke liye thank you.\nAapki *quotation*${ev.amt?` (${rup(ev.amt)})`:""} share kar di gayi hai (30 din valid).\n\nKoi sawaal ya change ho toh ${E.name} ko direct call kar sakte hain${xp?": "+xp:""}.\nOrder confirm hote hi production shuru ho jata hai.\n\nTeam SV Screens`;
+  if(o==="later")return `Namaste ${g}\nAaj time dene ke liye thank you.\nAapki measurement hamare paas saved hai.${ev.fdate?` Hum *${nice(ev.fdate)}* ko aapse baat karenge.`:""} Jab bhi aap ready hon, isi number pe message kar dein – hum turant aage badha denge.\n\nTeam SV Screens`;
+  if(o==="qsend")return `Namaste ${g}\nAaj visit ka time dene ke liye thank you.\nAapki *quotation* thodi der mein isi number pe share kar rahe hain.\n\nKoi sawaal ho toh ${E.name} ko direct call kar sakte hain${xp?": "+xp:""}.\n\nTeam SV Screens`;
+  if(o==="notmet")return `Namaste ${g}\nAaj hamare executive *${E.name}* aapke address pe aaye the, lekin aapse milna nahi ho paya.\n\nAapke hisaab se naya din aur time bata dijiye – visit turant fix kar denge.\n\nTeam SV Screens`;
+  if(o==="no")return `Namaste ${g}\nAaj time dene ke liye dhanyavaad.\nAage kabhi bhi zaroorat ho toh SV Screens ko zaroor yaad kijiye.\n\nTeam SV Screens`;
+  if(o==="svc")return `Namaste ${g}\nAapki complaint / service ka kaam aaj complete ho gaya hai.\nAage koi bhi problem ho toh isi number pe bata dein.\n\nTeam SV Screens`;
+  if(o==="idone")return `Namaste ${g}\nAapke *${prodOf(s)}* ki *installation complete* ho gayi hai. SV Screens chunne ke liye thank you!\n\n- Warranty card aapko share kiya jayega\n- Track saaf rakhein; har 15–24 mahine mein ek service zaroori hai (chargeable)\n\nHamara kaam pasand aaya ho toh Google pe ek review zaroor dein – hamare liye bahut keemti hai.\n\nTeam SV Screens`;
+  if(o==="ipend")return `Namaste ${g}\nAaj installation ka zyada-tar kaam ho gaya hai. Kuch kaam baaki hai – hamari team call karke agli visit ka time fix karegi.\nPareshani ke liye maafi chahte hain.\n\nTeam SV Screens`;
+  return ""}
+function msgFollow(slug,s,ev,date){return `Namaste ${greetOf(s)}\nSV Screens se. ${nice(date)} ko aapke *${prodOf(s)}* ke liye visit hui thi.\n\nKya aap order final karna chahenge? Aapki measurement hamare paas saved hai – confirm karte hi production shuru ho jata hai aur 7–8 din mein installation.\n\nKoi sawaal ho toh bata dijiye.\nTeam SV Screens`}
+function msgResch(slug,s,date,arr,reason){const g=greetOf(s),[a,b]=winOf(slug,arr),w=isInst(slug)?"installation":"visit";if(/request/i.test(reason))return `Namaste ${g}\nAapki request ke hisaab se aapki ${w} *${niceDay(date).replace(/^(Today|Tomorrow), /,"")}, ${fmt(a)} – ${fmt(b)}* pe shift kar di gayi hai.\n\nKoi aur change ho toh isi number pe bata dein.\n\nTeam SV Screens`;
+  return `Namaste ${g}\nMaafi chahte hain – aapki ${w} hame *${niceDay(date).replace(/^(Today|Tomorrow), /,"")}, ${fmt(a)} – ${fmt(b)}* pe shift karni pad rahi hai.\n\n*Wajah:* ${reason}\n\nAapka time hamare liye keemti hai. Naya time theek na ho toh isi number pe bata dein, hum aapke hisaab se set kar denge.\n\nTeam SV Screens`}
+function morningMsg(slug,s,arr){if(isInst(slug)){const [a,b]=winOf(slug,arr),tl=trackOf(slug,s);return `Good Morning ${greetOf(s)}\nAaj aapke *${prodOf(s)}* ki *Installation* hai.\n\n*Time:* ${fmt(a)} – ${fmt(b)} ke beech (approx)\n${exLine(slug)}\n\n${tl?`*Live Tracking:* ${tl}\nIs link pe team ki live location dikhegi. Koi app ya login nahi chahiye.\n`:"Team ke nikalte waqt live tracking link bhej denge.\n"}\nSite pe kisi ka hona zaroori hai. Koi update ho toh team ko direct call kar dein.\n\nTeam SV Screens`}const E=execBy(slug),xp=((CONF.phones||{})[slug]||"").replace(/\D/g,""),tl=trackOf(slug,s),w=Math.floor(arr/15)*15,comp=isComp(s);
+  return `Good Morning ${greetOf(s)}\nSV Screens se aapki aaj ki visit confirm hai.\n\n*Kaam:* ${comp?"Complaint / Service visit":prodOf(s)+" – Site Inspection & Measurement"}\n*Time:* ${fmt(w)} – ${fmt(w+30)} ke beech\n*Executive:* ${E.name}${xp?" – "+xp:""}\n\n${tl?`*Live Tracking:* ${tl}\nIs link se aap executive ki live location dekh sakte hain. Koi app ya login nahi chahiye.\n`:"Executive nikalte waqt live tracking link bhej denge.\n"}${chargeLines(s)}\nTraffic ki wajah se thoda aage-peeche ho sakta hai. Koi update ho toh executive ko direct call kar dein.\n\nTeam SV Screens`}
+function leaveMsg(slug,s,km,w1,w2){if(isInst(slug)){const tl=trackOf(slug,s);return `Namaste ${greetOf(s)}
+SV Screens se update: hamari *installation team (${execBy(slug).name})* aapke *${prodOf(s)}* ki installation ke liye nikal chuki hai.\n\n*Pahunchne ka time:* ${fmt(w1)} – ${fmt(w2)}\n*Distance:* approx ${km||"–"} km\n${exLine(slug)}\n${tl?`\n*Live Tracking:* ${tl}\nIs link pe team ki live location dikhegi.\n`:""}\nKoi update ho toh team ko direct call kar dein.\n\nTeam SV Screens`}const E=execBy(slug),xp=((CONF.phones||{})[slug]||"").replace(/\D/g,""),tl=trackOf(slug,s),comp=isComp(s);
+  return `Namaste ${greetOf(s)}\nSV Screens se update: ${comp?"aapki *complaint / service*":`aapke *${prodOf(s)}* ki *Site Inspection & Measurement*`} ke liye hamare executive *${E.name}* nikal chuke hain.\n\n*Pahunchne ka time:* ${fmt(w1)} – ${fmt(w2)}\n*Distance:* approx ${km||"–"} km\n*Executive:* ${E.name}${xp?" – "+xp:""}\n${tl?`\n*Live Tracking:* ${tl}\nIs link pe executive ki live location dikhegi.\n`:""}${chargeLines(s)}\nKoi update ho toh executive ko direct call kar dein.\n\nTeam SV Screens`}
+async function saveTrack(slug,v){v=String(v||"").trim();const mU=v.match(/https:\/\/[^\s"'<>]+/);if(mU)v=mU[0].replace(/[.,)]+$/,"");if(v&&!/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(v)){toast("⚠️ Paste a Google Maps location-sharing link");return false}
+  const ref=db.doc("trips/"+TODAY+"-"+slug);try{const sn=await ref.get();if(sn.exists)await ref.update({track:v});else await ref.set({exec:slug,date:TODAY,track:v});toast(v?"🔗 Tracking link saved":"Link removed");return true}catch(e){toast(e&&e.code==="permission_denied"||/permission/i.test(String(e&&e.message))?"Could not save – tap Save again":"Could not save – check internet and retry");return false}}
+function trackSteps(){return `<ol style="margin:6px 0 0 18px;padding:0;font-size:13.5px;line-height:1.7"><li><b>Google Maps</b> → <b>profile photo</b> (top right) → <b>Location sharing</b> → <b>New share</b></li><li>Duration: <b>"Until you turn this off"</b> (a link share lasts 24 hours)</li><li>Swipe the app row <b>left</b> → <b>Copy to clipboard</b> (iPhone: More options → Copy)</li><li>Tap <b>📋 Paste</b> here</li></ol><div class="sub" style="margin-top:4px">A link works for 24 hours only – <b>add a fresh link every morning before 9 AM</b>.</div>`}
+function openMorning(slug){
+  const E=execBy(slug),st=status(slug),{list,P}=st,tl=trackOf(slug);
+  const sent={};list.forEach(s=>{if(sentAt(s.id,"morn"))sent[s.id]=1});
+  let h=`<h2>🌅 Morning messages – ${esc(E.name)}</h2><div class="hint">Each customer gets the time window, executive number, tracking link and visit charge. Tap a button → WhatsApp opens → tap <b>Send</b>.</div>`;
+  h+=tl?`<div class="banner" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46">🔗 Tracking link active ✓</div>`:`<div class="card" style="padding:12px;border:2px solid #fde68a;background:#fffbeb"><b>⚠️ ${esc(E.name)} has not added today's tracking link yet</b>${trackSteps()}<div class="fld" style="margin:8px 0 0"><input id="mtl" placeholder="https://maps.app.goo.gl/…"></div><button class="obtn" id="mtls" style="width:100%;margin-top:6px">Save link</button></div>`;
+  list.forEach((s,i)=>{if(!s.tel||s.wa===false)return;const k=s.id,on=sent[k];
+    h+=`<div class="card" style="padding:12px;margin:8px 0;${on?"opacity:.55":""}"><b>${i+1}. ${esc(s.name)}</b> <span class="sub">· ${fmt(Math.floor(P.stops[i].arr/15)*15)} · ${isComp(s)?"Complaint":esc(prodOf(s))+" · "+rup(chargeOf(s))}</span><a class="sbtn" data-ms="${esc(k)}" style="display:block;text-align:center;text-decoration:none;background:${on?"#64748b":"#16a34a"};margin-top:8px;padding:10px" href="${wa(s.tel,morningMsg(slug,s,P.stops[i].arr))}" target="_blank" rel="noopener">${on?"✓ Sent – send again":"💬 Send on WhatsApp"}</a></div>`});
+  h+=`<button class="cbtn" id="mdone">Close</button>`;
+  $("sheet").innerHTML=h;$("mask").classList.add("on");$("mdone").onclick=closeSheet;
+  if($("mtls"))$("mtls").onclick=async()=>{if(await saveTrack(slug,$("mtl").value))setTimeout(()=>openMorning(slug),600)};
+  document.querySelectorAll("[data-ms]").forEach(a=>a.addEventListener("click",()=>{markSent(a.dataset.ms,"morn");setTimeout(()=>openMorning(slug),500)}));
+}
+function postSubmit(sl,t,ev,sname,idx,curS,nxtS){
+  const E=execBy(sl),ph=CONF.phones||{},list=todayList(sl);let h="",any=false;
+  // customer live ETA block: after START (-> first stop) or OUT (-> next stop)
+  let nxt=null;if(t==="start")nxt=list[0];if(t==="dep")nxt=nxtS||null;
+  if(t==="dep"&&curS&&curS.tel&&ev.outcome){const om=msgOutcome(sl,curS,ev);if(om){any=true;h+=`<h2>📨 Update for ${esc(curS.name)}</h2><div class="hint">Result: <b>${esc(OLBL(ev.outcome))}</b></div><a class="sbtn" data-sent="${esc(curS.id)}|out" style="display:block;text-align:center;text-decoration:none;background:#7c3aed;margin-bottom:14px" href="${wa(curS.tel,om)}" target="_blank" rel="noopener">💬 Send "${esc(OLBL(ev.outcome).replace(/^\S+ /,""))}" message</a>`}}
+  if(nxt&&nxt.tel){any=true;
+    const eta=nowMin()+(ev.mapsMin||30),w1=Math.floor(eta/5)*5,w2=w1+30;
+    const greet=/^(Naam nahi|COMPLAINT)/.test(nxt.name)?"":nxt.name.replace(/^COMPLAINT – /,"")+" ";
+    const exPh=(ph[sl]||"").replace(/\D/g,"");
+    const msg=leaveMsg(sl,nxt,ev.mapsKm,w1,w2);
+    const dest=nxt.ll?nxt.ll.join(","):(nxt.addr||"");
+    const nav="https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination="+encodeURIComponent(dest);
+    h+=`<h2>📲 "On the way" message</h2><div class="hint"><b>${esc(nxt.name)}</b> will know your arrival time and can track you live – no app or login needed.</div>
+    <a class="sbtn" data-sent="${esc(nxt.id)}|go" style="display:block;text-align:center;text-decoration:none;background:#16a34a;margin-bottom:8px" href="${wa(nxt.tel,msg)}" target="_blank" rel="noopener">① 💬 Send ETA message</a>
+    <a class="sbtn" style="display:block;text-align:center;text-decoration:none;background:#1d4ed8;margin-bottom:6px" href="${nav}" target="_blank" rel="noopener">② 🧭 Start navigation</a>
+    ${trackOf(sl)?`<div class="sub" style="margin:0 0 12px">🔗 Your live tracking link is included in the message.</div>`:`<div class="card" style="padding:12px;background:#eff6ff;border-color:#bfdbfe;font-size:13.5px;margin-bottom:12px"><b>③ Tracking (no link set today):</b><br>After starting navigation, swipe the bottom bar <b>up</b> → <b>"Share trip progress"</b> → <b>WhatsApp</b> → choose the customer.</div>`}`}
+  const op=(ph.owner||"").replace(/\D/g,"");
+  if(op){any=true;const lbl={start:"DAY STARTED (CHECK-IN)",arr:"ARRIVED AT SITE",dep:"VISIT COMPLETED",finish:"DAY CLOSED (CHECK-OUT)"}[t];
+    const lines=[`*${lbl}* – ${E.name}`,sname?`Site: ${sname}`:"",`Time: ${fmt(nowMin())}`,ev.reason?`Reason: ${ev.reason}`:"",ev.outcome?`Result: ${OLBL(ev.outcome).replace(/^\S+ /,"")}${ev.amt?" – "+rup(ev.amt):""}${ev.idate?" – Installation ~"+niceDay(ev.idate):""}${ev.adv?" – Advance "+rup(ev.adv):""}${ev.vc?" – Visit charge "+rup(ev.vc)+" collected":""}`:"",ev.mapsKm!=null?`Next leg (approx): ${ev.mapsKm} km · ${ev.mapsMin} min`:"",ev.loc?`Location: ${ev.loc}`:"",ev.gps?`GPS: https://maps.google.com/?q=${ev.gps[0]},${ev.gps[1]}`:"",ev.note?`Note: ${ev.note}`:""].filter(Boolean).join("\n");
+    h+=`<a class="sbtn" style="display:block;text-align:center;text-decoration:none;background:#0f172a" href="${wa(op,lines)}" target="_blank" rel="noopener">📤 Send report to owner</a>`}
+  if(!any)return;
+  h+=`<button class="cbtn" id="psDone">Done ✓</button>`;
+  $("sheet").innerHTML=h;$("mask").classList.add("on");$("psDone").onclick=closeSheet;bindSent();
+}
+function bindSent(){document.querySelectorAll("[data-sent]").forEach(a=>a.addEventListener("click",()=>{const [id,k]=a.dataset.sent.split("|");markSent(id,k);a.style.background="#64748b";a.textContent="✓ Bhej diya";}))}
+function getGPS(){return new Promise(res=>{try{if(!navigator.geolocation)return res(null);const tm=setTimeout(()=>res(null),6000);navigator.geolocation.getCurrentPosition(p=>{clearTimeout(tm);res([+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6),p.coords.accuracy||0])},()=>{clearTimeout(tm);res(null)},{enableHighAccuracy:true,timeout:5500,maximumAge:60000})}catch(e){res(null)}})}
+async function submitForm(){
+  const err=$("ferr"),btn=$("fsub");err.textContent="";
+  let reason=F.reason;if(reason.includes("Other"))reason="✏️ "+(($("other")||{}).value||"").trim();
+  if(F.needReason&&(!F.reason||(F.reason.includes("Other")&&reason.length<4))){err.textContent="⚠️ Select a reason for the delay";return}
+  let km=null,mn=null;if(F.maps&&F.est){km=F.est.km;mn=F.est.min}
+  const loc=(($("loc")||{}).value||"").trim();
+  if(loc&&!/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(loc)&&!/^-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+$/.test(loc)){err.textContent="⚠️ Paste a Google Maps link in Location";return}
+  if(F.type==="arr"&&!loc&&!F.gps){err.textContent="⚠️ Arrival proof required: paste your Google Maps location link";return}
+  if(F.type==="dep"&&!F.outcome){err.textContent="⚠️ Select the visit result";return}
+  if(F.needShot&&F.type!=="finish"&&!F.file){err.textContent="⚠️ Google Maps screenshot is required";return}
+  btn.disabled=true;btn.textContent="Saving…";
+  try{
+    const ev={at:Date.now()};if(reason)ev.reason=reason;const note=$("note").value.trim();if(note)ev.note=note;if(km!=null){ev.mapsKm=Math.round(km*10)/10;ev.mapsMin=mn}if(myId)ev.by=myId;if(loc)ev.loc=loc;if(F.gps)ev.gps=F.gps;if(F.type==="dep"){ev.outcome=F.outcome;const o=F.outcome;if(["order","qsend","quote"].includes(o)){const a=(($("oamt")||{}).value||"").replace(/\D/g,"");if(a)ev.amt=+a}if(o==="order"){const d=(($("oid")||{}).value||"");if(d)ev.idate=d}if(o==="later"){const d=(($("ofd")||{}).value||"");if(d)ev.fdate=d}const av=(($("oadv")||{}).value||"").replace(/\D/g,"");if(av&&o==="order")ev.adv=+av;const vc=(($("ovc")||{}).value||"").replace(/\D/g,"");if(vc&&o!=="order")ev.vc=+vc}
+    if(F.file){btn.textContent="Uploading screenshot…";const r=await assets.upload(F.file,F.file.type?undefined:{type:"image/jpeg"});ev.shot=r.id}
+    const st=status(F.slug),ref=db.doc("trips/"+TODAY+"-"+F.slug);
+    let patch;if(F.type==="start")patch={start:ev};else if(F.type==="finish")patch={finish:ev};else{const sid=st.list[F.i].id;patch={stops:{[sid]:{[F.type]:ev}}};if(F.type==="dep"&&!(st.ev[sid]&&st.ev[sid].arr))patch.stops[sid].arr={at:ev.at,auto:true,loc:ev.loc||null}}
+    const snap=await ref.get();
+    if(snap.exists)await ref.update(patch);else await ref.set(Object.assign({exec:F.slug,date:TODAY},patch));
+    const F_i_save=F.i;const t=F.type,sl=F.slug,sname=(F.type==="arr"||F.type==="dep")?st.list[F.i].name:"";const curS=(F.type==="arr"||F.type==="dep")?st.list[F.i]:null,nxtS=F.type==="dep"?(st.list.find((x,k)=>k!==F.i&&!(st.ev[x.id]&&st.ev[x.id].dep))||null):null;closeSheet();render();if(t==="start")gpsStart(sl);if(t==="finish")gpsStop();
+    postSubmit(sl,t,ev,sname,F_i_save,curS,nxtS);
+    toast(t==="start"?"🚀 Day started – all the best!":t==="arr"?"📍 Check-in saved":t==="dep"?"✅ Visit completed":"🏁 Day closed – great work!");
+    if(t==="finish")confetti();
+  }catch(e){btn.disabled=false;btn.textContent="Submit ✓";const c=e&&e.code;err.textContent=c==="too_large"?"Screenshot is larger than 20 MB":c==="unsupported_type"?"Only PNG/JPG images":"Could not save"+(c?" ("+c+")":"")+" – tap Submit again"}
+}
+
+// ---------- OWNER ----------
+function renderOwner(){
+  if(!isOwner){view="login";return render()}
+  const sts=CFG.execs.map(E=>({E,st:status(E.slug)}));
+  const tot=sts.reduce((a,x)=>a+x.st.n,0),dn=sts.reduce((a,x)=>a+x.st.done,0),km=sts.reduce((a,x)=>a+x.st.km,0),lateN=sts.filter(x=>x.st.cls==="r").length;
+  let h=`<div class="live anim"><div class="who"><span>OWNER · LIVE DASHBOARD</span><button id="back">← Back</button></div><div class="clk" id="clk"></div><div class="nx">Live – updates the moment your team taps a button</div></div>
+  <div class="kpis anim"><div class="kpi"><b>${dn}/${tot}</b><span>Sites done</span></div><div class="kpi"><b>${Math.round(km)}</b><span>KM (Maps)</span></div><div class="kpi"><b>${sts.filter(x=>x.st.T.start&&!x.st.T.finish).length}</b><span>In field</span></div><div class="kpi"><b style="color:${lateN?"var(--red)":"var(--grn)"}">${lateN}</b><span>Late</span></div></div>
+  <div style="display:flex;gap:8px;margin-bottom:8px"><button class="obtn" id="addV" style="flex:1">➕ Add Visit / Installation</button><button class="obtn ghost" id="pins">⚙️ Settings</button></div>
+  <div style="display:flex;gap:8px;margin-bottom:12px"><button class="obtn" id="goUpd" style="flex:1;background:${pendCount()?"#dc2626":"#16a34a"}">📬 Customer Updates${pendCount()?` <span style="background:#fff;color:#dc2626;border-radius:99px;padding:1px 8px;margin-left:4px">${pendCount()} pending</span>`:" ✓"}</button><button class="obtn" id="goAtt" style="flex:1;background:#7c3aed">📅 Attendance & Report</button></div>
+  <button class="obtn" id="goMap" style="display:block;width:100%;text-align:center;background:#1d4ed8;margin-bottom:12px">🗺️ Team LIVE Map</button>`;
+  let lastKind="";
+  sts.forEach(({E,st})=>{
+    const kd=E.kind||"sales";if(kd!==lastKind){lastKind=kd;h+=`<div class="sub" style="margin:14px 0 6px;font-weight:800;font-size:14px">${kd==="install"?"🔧 Installation Teams":"📏 Sales & Measurement"}</div>`}
+    const {list,P,L,T,ev}=st;const pct=st.n?Math.round(st.done/st.n*100):0;
+    let rows=`<tr><td><b>🏭 Start</b></td><td>${fmt(P.start)}</td><td>${T.start?fmt(toMin(T.start.at)):"–"}</td><td>–</td><td>${T.start?dcell(toMin(T.start.at)-P.start):"–"}</td><td>${esc(T.start&&T.start.reason||"")}</td><td>${mcell(T.start)}</td><td>${scell(T.start)}</td><td></td></tr>`;
+    list.forEach((s,i)=>{const x=ev[s.id]||{},p=P.stops[i],a=x.arr?toMin(x.arr.at):null,d=x.dep?toMin(x.dep.at):null;
+      const rs=[x.dep&&x.dep.outcome&&OLBL(x.dep.outcome)+(x.dep.amt?" "+rup(x.dep.amt):"")+(x.dep.adv?" · adv "+rup(x.dep.adv):"")+(x.dep.vc?" · VC "+rup(x.dep.vc):""),x.arr&&x.arr.reason,x.dep&&x.dep.reason,x.dep&&x.dep.note&&"📝 "+x.dep.note].filter(Boolean).map(esc).join("<br>");
+      rows+=`<tr><td><b>${i+1}. ${esc(s.name)}</b><div class="sub">${esc(s.mob||"")}</div>${s.carry?`<br><span class="tag p">⏪ ${esc(nice(s.carry))}</span>`:""}${s.added?`<br><span class="tag n">🆕</span>`:""}</td><td>${fmt(p.arr)}</td><td>${a!=null?fmt(a)+acell(x.arr,s):(i===st.i&&!x.arr?`<span style="color:var(--mute)">ETA ${fmt(Math.max(L[i].arr,nowMin()))}</span>`:"–")}</td><td>${d!=null?fmt(d):"–"}</td><td>${a!=null?dcell(a-p.arr):"–"}</td><td>${rs}</td><td>${mcell(x.dep)}</td><td>${scell(x.dep)}</td><td>${!x.dep?`<button class="mini" data-act="pri" data-s="${E.slug}" data-id="${esc(s.id)}">⭐</button><button class="mini" data-up="${E.slug}|${esc(s.id)}" title="Move up">⬆️</button><button class="mini" data-rs="${esc(s.id)}" title="Postpone">📅</button><button class="mini red" data-act="cancel" data-s="${E.slug}" data-id="${esc(s.id)}">✕</button>`:""}<button class="mini" data-ed="${esc(s.id)}" title="Edit">✏️</button></td></tr>`});
+    h+=`<div class="card ex anim" style="border-left-color:${E.color}"><div class="exhead"><div><div class="exname"><span class="dot" style="background:${st.T.start&&!st.T.finish?"#22c55e":"#94a3b8"};animation:${st.T.start&&!st.T.finish?"pulse 1.8s infinite":"none"}"></span>${esc(E.name)}</div><div class="sub">${st.n} sites · planned return ${fmt(P.end)} · ${Math.round(st.km)} km (Maps)</div></div><span class="stat ${st.cls}">${esc(st.txt)}</span></div>
+      <div class="now">${esc(st.now)}</div>${(()=>{const R=list.map(s=>(ev[s.id]||{}).dep).filter(Boolean);if(!R.length)return "";const c={};R.forEach(d=>{c[d.outcome]=(c[d.outcome]||0)+1});const amt=R.filter(d=>d.outcome==="order").reduce((a,d)=>a+(d.amt||0),0);return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">${Object.entries(c).map(([k,n])=>`<span class="res ${OCLS(k)}" style="margin:0;padding:4px 9px;font-size:12px">${esc(OLBL(k))} × ${n}</span>`).join("")}${amt?`<span class="res g" style="margin:0;padding:4px 9px;font-size:12px">💰 ${rup(amt)}</span>`:""}</div>`})()}${st.n?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="mini" data-morn="${E.slug}" style="background:#16a34a;color:#fff;border-color:#16a34a;padding:6px 10px">🌅 Morning messages</button><span class="sub">${liveTag(E.slug)}</span></div>`:""}<div class="bar"><i style="width:${pct}%;background:${E.color}"></i></div>
+      ${(()=>{const r=ROUTES[TODAY+"-"+E.slug];const xs=(r&&r.stops||[]).filter(x=>x.cancelled||x.movedTo);if(!xs.length)return "";return `<div style="margin:8px 0;padding:8px 10px;background:#f8fafc;border-radius:10px;font-size:12.5px">${xs.map(x=>x.cancelled?`<div>❌ <b>${esc(x.name)}</b> · ${esc(x.mob||"")} – ${esc(x.cancel&&x.cancel.reason||"Cancelled")}${x.cancel&&x.cancel.by?` <span class="sub">(${esc(x.cancel.by)})</span>`:""}</div>`:`<div>📅 <b>${esc(x.name)}</b> · ${esc(x.mob||"")} – postponed to ${esc(nice(x.movedTo))}${x.movedWhy?` – ${esc(x.movedWhy)}`:""}</div>`).join("")}</div>`})()}${st.n?`<div style="overflow-x:auto"><table><thead><tr><th>Site</th><th>Plan</th><th>In</th><th>Out</th><th>Delay</th><th>Reason / Note</th><th>Maps</th><th>📷</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="sub">No sites assigned today</div>`}</div>`});
+  $("view").innerHTML=h;bindZoom();
+  $("back").onclick=()=>{view="login";render()};$("addV").onclick=()=>openAdd();$("pins").onclick=openPins;$("goUpd").onclick=()=>{view="updates";render()};$("goMap").onclick=()=>{view="map";render()};$("goAtt").onclick=()=>{view="att";render()};
+  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>b.dataset.act==="cancel"?openCancel(b.dataset.id):stopAction(b.dataset.s,b.dataset.id,b.dataset.act));
+  document.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>openResch(b.dataset.rs));document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>openEdit(b.dataset.ed));document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const [sl,id]=b.dataset.up.split("|");moveUp(sl,id)});
+  document.querySelectorAll("[data-morn]").forEach(b=>b.onclick=()=>openMorning(b.dataset.morn));
+  tick();
+}
+const dcell=d=>{d=Math.round(d);return d>LATE?`<span class="d r">+${dur(d)}</span>`:`<span class="d g">${d>0?"+"+dur(d):"On time"}</span>`};
+const mcell=x=>{if(!x)return "–";let o=x.mapsKm!=null?`${esc(x.mapsKm)} km<br>${esc(x.mapsMin)} min`:"";if(x.gps)o+=`${o?"<br>":""}<a href="https://maps.google.com/?q=${+x.gps[0]},${+x.gps[1]}" target="_blank" rel="noopener">📡 GPS</a>`;if(x.loc&&/^https:\/\//.test(x.loc))o+=`${o?"<br>":""}<a href="${esc(x.loc)}" target="_blank" rel="noopener">📍 Loc</a>`;return o||"–"};
+const llOf=u=>{const m=String(u||"").match(/(-?\d{1,2}\.\d{3,})(?:,|%2C)\s*(-?\d{1,3}\.\d{3,})/);return m?[+m[1],+m[2]]:null};
+const acell=(x,s)=>{if(!x)return "";let o="";const pl=!x.gps&&llOf(x.loc);if(pl&&s&&s.ll){const m=Math.round(hv(pl,s.ll)*1000);o=m<400?`<br><span class="d g">✓ ${m}m</span>`:`<br><span class="d r">⚠️ ${m>=1000?(m/1000).toFixed(1)+"km":m+"m"} away</span>`}if(x.gps&&s&&s.ll){const m=Math.round(hv([x.gps[0],x.gps[1]],s.ll)*1000);o=m<400?`<br><span class="d g">✓ ${m}m</span>`:`<br><span class="d r">⚠️ ${m>=1000?(m/1000).toFixed(1)+"km":m+"m"} away</span>`}if(x.loc&&/^https:\/\//.test(x.loc))o+=`<br><a href="${esc(x.loc)}" target="_blank" rel="noopener">📍</a>`;else if(x.gps)o+=`<br><a href="https://maps.google.com/?q=${+x.gps[0]},${+x.gps[1]}" target="_blank" rel="noopener">📡</a>`;return o};
+const scell=x=>x&&x.shot?`<img class="thumb" data-z="1" src="/_blob/${safeId(x.shot)}" alt="">`:"–";
+async function stopAction(slug,id,act){
+  const r=Object.values(ROUTES).find(r=>r.exec===slug&&(r.stops||[]).some(s=>s.id===id));if(!r)return;
+    const stops=(r.stops||[]).map(s=>s.id!==id?s:Object.assign({},s,act==="cancel"?{cancelled:true}:{priority:!s.priority}));
+  try{await db.doc("routes/"+r.date+"-"+slug).update({stops});toast(act==="cancel"?"Site removed":"⭐ Priority updated")}catch(e){toast("Could not save")}
+}
+function openAdd(pre){pre=pre||{};
+  const og=k=>CFG.execs.filter(e=>(e.kind||"sales")===k).map(e=>`<option value="${e.slug}" ${pre.slug===e.slug?"selected":""}>${esc(e.name)}</option>`).join("");
+  const PR=["Pleated Mosquito Mesh Door","Honeycomb Partition Door","Duet System","Invisible Grill","Crystal Folding Door","Security Mesh Door","Frosted Panel Door","Blinds & Curtains","COMPLAINT / Service"];
+  $("sheet").innerHTML=`<h2>➕ ${pre.inst?"Schedule Installation":"Add Visit / Installation"}</h2><div class="hint">Today's jobs appear on the team's phone instantly; future jobs show up on that day.</div>
+  <div class="fld two"><div><label>Assign to *</label><select id="ae"><optgroup label="Sales & Measurement">${og("sales")}</optgroup><optgroup label="Installation Team">${og("install")}</optgroup></select></div><div><label>Date *</label><input id="ad" type="date" value="${pre.date||TODAY}"></div></div>
+  <div style="display:flex;gap:6px;margin:-4px 0 10px"><button class="mini" id="dT">Today</button><button class="mini" id="dK">Tomorrow</button><button class="mini" id="dP">+2 days</button></div>
+  <div class="fld two"><div><label>Customer name</label><input id="an" placeholder="Name" value="${esc(pre.name||"")}"></div><div><label>Mobile *</label><input id="am" inputmode="tel" placeholder="98xxxxxxxx" value="${esc(pre.mob||"")}"></div></div>
+  <div class="fld"><label>Address *</label><textarea id="aa" rows="2">${esc(pre.addr||"")}</textarea></div>
+  <div class="fld"><label>Google Maps link / location (lat,long)</label><input id="al" placeholder="https://maps.app.goo.gl/… ya 28.61,77.21" value="${esc(pre.link||(pre.ll?pre.ll.join(","):""))}"></div>
+  <div class="fld two"><div><label>Time</label><input id="at" placeholder="e.g. after 4 PM" value="${esc(pre.time||"")}"></div><div><label>Product</label><select id="apr">${PR.map(x=>`<option ${pre.product===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+  <div class="fld two"><div><label>Work</label><input id="aw" value="${esc(pre.work||"")}" placeholder="auto"></div><div><label>Visit charge ₹ (blank = auto)</label><input id="ac" inputmode="numeric" placeholder="249 / 499 / 1000"></div></div>
+  <div class="fld"><label><input type="checkbox" id="ap" style="width:auto"> ⭐ Priority (first)</label></div>
+  <div class="err" id="aerr"></div><button class="sbtn" id="asub" style="background:#0f172a">Add ✓</button><button class="cbtn" id="acan">Cancel</button>`;
+  $("mask").classList.add("on");$("acan").onclick=closeSheet;
+  if(pre.inst){const f=CFG.execs.find(e=>e.kind==="install");if(f&&!pre.slug)$("ae").value=f.slug}
+  $("dT").onclick=()=>$("ad").value=TODAY;$("dK").onclick=()=>$("ad").value=TOMORROW;$("dP").onclick=()=>$("ad").value=addDays(TODAY,2);
+  $("asub").onclick=async()=>{const slug=$("ae").value,date=$("ad").value||TODAY,mob=$("am").value.trim(),addr=$("aa").value.trim();if(!mob||!addr){$("aerr").textContent="Mobile and address are required";return}
+    if(date<TODAY){$("aerr").textContent="Date cannot be in the past";return}
+    const lk=$("al").value.trim();const m=lk.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);const inst=isInst(slug),prod=$("apr").value;
+    const s={id:date+"_"+Date.now().toString(36),name:$("an").value.trim()||landName(addr),mob,tel:"+91"+mob.replace(/\D/g,"").slice(-10),addr,work:$("aw").value.trim()||(inst?prod+" – installation":"Site inspection + measurement + samples"),product:prod,time:$("at").value.trim()||"Time to be confirmed",added:date===TODAY,priority:$("ap").checked};
+    if(m)s.ll=[parseFloat(m[1]),parseFloat(m[2])];if(/^https:\/\//.test(lk))s.link=lk;const cv=$("ac").value.replace(/\D/g,"");if(cv)s.charge=+cv;if(/COMPLAINT/.test(prod)){s.work="COMPLAINT / Service – "+s.work;delete s.product}if(pre.src)s.src=pre.src;const af=afterOf(s.time);if(af)s.after=af;
+    const ref=db.doc("routes/"+date+"-"+slug);$("asub").disabled=true;
+    try{const sn=await ref.get();if(sn.exists){const cur=sn.data().stops||[];await ref.update({stops:cur.concat([s])})}else await ref.set({exec:slug,date,start:CFG.defaultStart,stops:[s]});
+      ROUTES[date+"-"+slug]=ROUTES[date+"-"+slug]||{exec:slug,date,start:CFG.defaultStart,stops:[]};if(!ROUTES[date+"-"+slug].stops.some(x=>x.id===s.id))ROUTES[date+"-"+slug].stops=ROUTES[date+"-"+slug].stops.concat([s]);
+      toast(`✅ Added for ${execBy(slug).name} – ${niceDay(date)}`);
+      const xp=((CONF.phones||{})[slug]||"").replace(/\D/g,"");const arr=arrOf(slug,date,s.id)||hm(CFG.defaultStart)+30;
+      let h=`<h2>📤 Send confirmations</h2><div class="hint">Confirm instantly so the customer is always informed.</div><a class="sbtn" data-sent="${esc(s.id)}|book" style="display:block;text-align:center;text-decoration:none;background:#16a34a;margin-bottom:8px" href="${wa(s.tel,msgBooked(slug,s,date,arr))}" target="_blank" rel="noopener">💬 "${inst?"Installation":"Visit"} booked" message to customer</a>`;
+      if(xp)h+=`<a class="sbtn" style="display:block;text-align:center;text-decoration:none;background:#0f172a;margin-bottom:8px" href="${wa(xp,`*NEW ${inst?"INSTALLATION":"VISIT"} ASSIGNED* – ${execBy(slug).name}\nDate: ${niceDay(date)}\nCustomer: ${s.name} – ${s.mob}\nAddress: ${s.addr}\nTime: ${s.time}\nWork: ${s.work}${s.link?"\nLocation: "+s.link:s.ll?"\nLocation: https://maps.google.com/?q="+s.ll.join(","):""}${s.priority?"\nPRIORITY – visit first":""}\n\nIt has been added to your route in the app.`)}" target="_blank" rel="noopener">📲 Notify ${esc(execBy(slug).name)}</a>`;
+      h+=`<button class="cbtn" id="waSk2">Done ✓</button>`;$("sheet").innerHTML=h;$("mask").classList.add("on");$("waSk2").onclick=()=>{closeSheet();render()};bindSent();
+    }catch(e){$("asub").disabled=false;$("aerr").textContent="Could not save"}};
+}
+function afterOf(tm){tm=String(tm||"");const m=tm.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);if(!/baad|after/i.test(tm)||!m)return null;const h=(+m[1]%12)+(/pm/i.test(m[3])?12:0);return String(h).padStart(2,"0")+":"+(m[2]||"00")}
+function landName(a){const seg=String(a||"").split(/[,\n]/).map(x=>x.trim()).find(x=>x&&!/\d/.test(x)&&x.length>2);return seg?seg.split(/\s+/).slice(0,2).join(" "):"Customer"}
+async function moveUp(slug,id){const ev=eventsOf(slug),list=todayList(slug),todo=list.filter(s=>!(ev[s.id]&&(ev[s.id].dep||ev[s.id].arr)));const k=todo.findIndex(s=>s.id===id);if(k<=0){toast("Already next");return}
+  const ids=todo.map(s=>s.id);[ids[k-1],ids[k]]=[ids[k],ids[k-1]];const ref=db.doc("routes/"+TODAY+"-"+slug);
+  try{const sn=await ref.get();if(!sn.exists){toast("Only today's sites can be reordered");return}await ref.update({stops:(sn.data().stops||[]).map(x=>ids.includes(x.id)?Object.assign({},x,{ord:ids.indexOf(x.id)}):x)});toast("⬆️ Order updated")}catch(e){toast("Could not save")}}
+function openEdit(id){const o=stopById(id);if(!o)return;const {s,date,slug}=o;
+  const f=(k,l,v,ph)=>`<div class="fld"><label>${l}</label><input id="ed-${k}" value="${esc(v||"")}" placeholder="${ph||""}"></div>`;
+  $("sheet").innerHTML=`<h2>✏️ Edit visit</h2><div class="hint">${esc(execBy(slug).name)} · ${niceDay(date)}</div>${f("name","Customer name",/^(Naam nahi|Name not)/i.test(s.name)?"":s.name,"Name (or landmark)")}${f("mob","Mobile",s.mob)}${f("addr","Address",s.addr)}${f("link","Google Maps link / lat,long",s.link||(s.ll?s.ll.join(","):""))}${f("time","Time",s.time)}${f("work","Work",s.work)}${f("note","Note",s.note)}<div class="err" id="eerr"></div><button class="sbtn" id="esub" style="background:#0f172a">Save ✓</button><button class="cbtn" id="ecan">Cancel</button>`;
+  $("mask").classList.add("on");$("ecan").onclick=closeSheet;
+  $("esub").onclick=async()=>{const g=k=>$("ed-"+k).value.trim();const mob=g("mob");if(!mob||!g("addr")){$("eerr").textContent="Mobile and address are required";return}
+    const lk=g("link"),m=lk.match(/(-?\d{1,2}\.\d{3,})(?:,|%2C)\s*(-?\d{1,3}\.\d{3,})/);
+    const pt={name:g("name")||(/^(Naam nahi|Name not)/i.test(s.name)?landName(g("addr")):s.name),mob,tel:"+91"+mob.replace(/\D/g,"").slice(-10),addr:g("addr"),time:g("time"),work:g("work"),note:g("note")};if(m)pt.ll=[+m[1],+m[2]];if(/^https:\/\//.test(lk))pt.link=lk;pt.after=afterOf(pt.time);
+    $("esub").disabled=true;try{const ref=db.doc("routes/"+date+"-"+slug),sn=await ref.get();await ref.update({stops:(sn.data().stops||[]).map(x=>x.id===s.id?Object.assign({},x,pt):x)});closeSheet();toast("✏️ Saved");render()}catch(e){$("esub").disabled=false;$("eerr").textContent="Could not save"}};
+}
+const CANCELR=["Customer cancelled","Customer not reachable on call","Customer will call later","Requirement changed / not needed","Bought from someone else","Out of service area","Duplicate / wrong lead"];
+function openCancel(id){const o=stopById(id);if(!o)return;const {s,date,slug}=o;
+  $("sheet").innerHTML=`<h2>❌ Cancel visit – ${esc(s.name)}</h2><div class="hint">${esc(s.mob||"")} · ${esc(s.addr||"")}<br>It will be removed from the route and saved in the report with the reason.</div>
+  <div class="fld"><label>Reason *</label><div class="chips">${CANCELR.map(r=>`<button class="chip cr" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div><input id="cro" placeholder="Or type a reason…" style="margin-top:8px"></div>
+  <div class="err" id="cerr"></div><button class="sbtn" id="csub" style="background:#dc2626">Cancel visit ✓</button><button class="cbtn" id="ccan">Back</button>
+  <div class="sub" style="text-align:center;margin-top:4px">Customer wants another day? Use <b>📅 Postpone</b> instead.</div>`;
+  $("mask").classList.add("on");$("ccan").onclick=closeSheet;let R="";
+  document.querySelectorAll(".cr").forEach(c=>c.onclick=()=>{document.querySelectorAll(".cr").forEach(x=>x.classList.remove("on"));c.classList.add("on");R=c.dataset.r});
+  $("csub").onclick=async()=>{const reason=$("cro").value.trim()||R;if(!reason){$("cerr").textContent="Select a reason";return}$("csub").disabled=true;
+    try{const ref=db.doc("routes/"+date+"-"+slug),sn=await ref.get();await ref.update({stops:(sn.data().stops||[]).map(x=>x.id===s.id?Object.assign({},x,{cancelled:true,cancel:{reason,at:Date.now(),by:view==="exec"&&session?execBy(session.slug).name:"Owner"}}):x)});
+      closeSheet();toast("❌ Visit cancelled – removed from route");render()}catch(e){$("csub").disabled=false;$("cerr").textContent="Could not save"}};
+}
+function openResch(id){const o=stopById(id);if(!o)return;const {s,date,slug}=o,kd=KIND(slug);
+  $("sheet").innerHTML=`<h2>📅 Postpone – ${esc(s.name)}</h2><div class="hint">Current: ${esc(execBy(slug).name)} · ${niceDay(date)}. The customer gets an apology with the reason.</div>
+  <div class="fld"><label>Reason (shown to customer) *</label><div class="chips">${RESCH.map(r=>`<button class="chip rr" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div><input id="rro" placeholder="Or type your own reason…" style="margin-top:8px"></div>
+  <div class="fld two"><div><label>New date *</label><input id="rd" type="date" value="${addDays(date>TODAY?date:TODAY,1)}"></div><div><label>Assign to</label><select id="re">${CFG.execs.filter(e=>(e.kind||"sales")===kd).map(e=>`<option value="${e.slug}" ${e.slug===slug?"selected":""}>${esc(e.name)}</option>`).join("")}</select></div></div>
+  <div class="fld"><label>Time (optional)</label><input id="rt" value="${esc(s.time||"")}"></div>
+  <div class="err" id="rerr"></div><button class="sbtn" id="rsub" style="background:#dc2626">Postpone ✓</button><button class="cbtn" id="rcan">Cancel</button>`;
+  $("mask").classList.add("on");$("rcan").onclick=closeSheet;let R="";
+  document.querySelectorAll(".rr").forEach(c=>c.onclick=()=>{document.querySelectorAll(".rr").forEach(x=>x.classList.remove("on"));c.classList.add("on");R=c.dataset.r});
+  $("rsub").onclick=async()=>{const reason=$("rro").value.trim()||R,nd=$("rd").value,ns=$("re").value;if(!reason){$("rerr").textContent="Select a reason";return}if(!nd||nd<TODAY){$("rerr").textContent="Select a valid date";return}
+    $("rsub").disabled=true;const ns2=Object.assign({},s,{id:nd+"_"+Date.now().toString(36),time:$("rt").value.trim()||s.time,added:nd===TODAY,resch:{from:date,reason}});delete ns2.carry;delete ns2.movedTo;
+    try{const oref=db.doc("routes/"+date+"-"+slug),os=await oref.get();await oref.update({stops:(os.data().stops||[]).map(x=>x.id===s.id?Object.assign({},x,{movedTo:nd,movedWhy:reason}):x)});
+      const nref=db.doc("routes/"+nd+"-"+ns),nsn=await nref.get();if(nsn.exists)await nref.update({stops:(nsn.data().stops||[]).concat([ns2])});else await nref.set({exec:ns,date:nd,start:CFG.defaultStart,stops:[ns2]});
+      ROUTES[nd+"-"+ns]=ROUTES[nd+"-"+ns]||{exec:ns,date:nd,start:CFG.defaultStart,stops:[]};ROUTES[nd+"-"+ns].stops=(ROUTES[nd+"-"+ns].stops||[]).concat([ns2]);
+      const arr=arrOf(ns,nd,ns2.id)||hm(CFG.defaultStart)+30;
+      $("sheet").innerHTML=`<h2>✅ Moved to ${niceDay(nd)}</h2><div class="hint">Now send the customer the apology message.</div><a class="sbtn" data-sent="${esc(ns2.id)}|resch" style="display:block;text-align:center;text-decoration:none;background:#dc2626" href="${wa(s.tel,msgResch(ns,ns2,nd,arr,reason))}" target="_blank" rel="noopener">💬 Send message to customer</a><button class="cbtn" id="rdn">Done ✓</button>`;$("rdn").onclick=()=>{closeSheet();render()};bindSent();
+    }catch(e){$("rsub").disabled=false;$("rerr").textContent="Could not save"}};
+}
+function openPins(){
+  const ph=CONF.phones||{};
+  $("sheet").innerHTML=`<h2>⚙️ Settings</h2><div class="hint">PINs and WhatsApp numbers. Leave a PIN blank to keep the current one.</div><div class="fld"><label>📱 Owner WhatsApp number – team reports come here</label><input inputmode="tel" id="ph-owner" value="${esc(ph.owner||"")}" placeholder="98xxxxxxxx"></div><div class="fld"><label>📧 Owner Gmail – the team shares Google Maps live location with this</label><input id="ph-mail" value="${esc(ph.ownerEmail||"")}" placeholder="you@gmail.com"></div>${CFG.execs.map(e=>`<div class="card" style="padding:12px;margin-bottom:8px"><b>${esc(e.name)}</b> <span class="sub">${(CONF.pins||{})[e.slug]?"✅ PIN set":"⚠️ No PIN"}</span><div class="two" style="margin-top:8px"><div class="fld" style="margin:0"><label>New PIN</label><input inputmode="numeric" maxlength="4" id="pin-${e.slug}" placeholder="4 digit"></div><div class="fld" style="margin:0"><label>WhatsApp no.</label><input inputmode="tel" id="ph-${e.slug}" value="${esc(ph[e.slug]||"")}" placeholder="98xxxxxxxx"></div></div></div>`).join("")}<div class="err" id="pnerr"></div><button class="sbtn" id="psub" style="background:#0f172a">Save ✓</button><button class="cbtn" id="pcan2">Cancel</button>`;
+  $("mask").classList.add("on");$("pcan2").onclick=closeSheet;
+  $("psub").onclick=async()=>{const pins=Object.assign({},CONF.pins||{});for(const e of CFG.execs){const v=$("pin-"+e.slug).value.trim();if(!v)continue;if(!/^\d{4}$/.test(v)){$("pnerr").textContent=e.name+": PIN must be 4 digits";return}pins[e.slug]=await hash(e.slug+":"+v)}
+    const phones={owner:$("ph-owner").value.replace(/\D/g,""),ownerEmail:$("ph-mail").value.trim().slice(0,80)};CFG.execs.forEach(e=>{phones[e.slug]=$("ph-"+e.slug).value.replace(/\D/g,"")});
+    try{await db.doc("config/app").set({pins,phones,fails:CONF.fails||{}});closeSheet();render();toast("🔐 Settings saved")}catch(e){$("pnerr").textContent="Could not save"}};
+}
+
+// ---------- CUSTOMER UPDATES ----------
+let UPD_DATE=null;
+function outcomesPending(){const o=[];Object.values(TRIPS).forEach(t=>Object.entries(t.stops||{}).forEach(([id,x])=>{if(x.dep&&x.dep.outcome&&!sentAt(id,"out")){const st=stopById(id);if(st&&st.s.tel)o.push(Object.assign({ev:x.dep},st))}}));return o.sort((a,b)=>b.ev.at-a.ev.at)}
+function ordersToSchedule(){const linked=new Set(allStops().map(x=>x.s.src).filter(Boolean));const o=[];Object.values(TRIPS).forEach(t=>Object.entries(t.stops||{}).forEach(([id,x])=>{if(x.dep&&x.dep.outcome==="order"&&!linked.has(id)&&!sentAt(id,"noinst")){const st=stopById(id);if(st)o.push(Object.assign({ev:x.dep},st))}}));return o}
+function dueFor(date){return allStops().filter(x=>x.date===date&&x.s.tel&&x.s.wa!==false)}
+function pendCount(){let qf=0;Object.values(TRIPS).forEach(t=>Object.entries(t.stops||{}).forEach(([id,x])=>{if(!x.dep)return;if(x.dep.outcome==="qsend"&&!sentAt(id,"qdone"))qf++;if(x.dep.outcome==="later"&&(x.dep.fdate||"")<=TODAY&&!sentAt(id,"fu"))qf++}));return qf+dueFor(TOMORROW).filter(x=>!sentAt(x.s.id,"dayb")).length+dueFor(TODAY).filter(x=>!sentAt(x.s.id,"morn")&&!(eventsOf(x.slug)[x.s.id]||{}).dep).length+outcomesPending().length+ordersToSchedule().length}
+function renderUpdates(){
+  if(!isOwner){view="login";return render()}
+  const D=UPD_DATE||TOMORROW;
+  const btn=(id,k,txt,href,col)=>{const on=sentAt(id,k);return `<a class="mini" data-sent="${esc(id)}|${k}" href="${href}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;${on?"background:#e2e8f0;color:#475569":`background:${col};color:#fff;border-color:${col}`}">${on?"✓ ":""}${txt}</a>`};
+  let h=`<div class="live anim"><div class="who"><span>📬 CUSTOMER UPDATES</span><button id="back">← Dashboard</button></div><div class="nx" style="margin-top:6px">Every customer, every step, a day in advance. Red = pending.</div></div>`;
+  const oc=outcomesPending(),os=ordersToSchedule();
+  if(os.length){h+=`<div class="card anim" style="border:2px solid #c4b5fd"><h3>🧾 Orders confirmed – installation to schedule (${os.length})</h3>${os.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.s.name)}</b> <span class="sub">· ${esc(prodOf(x.s))}${x.ev.amt?" · "+rup(x.ev.amt):""}${x.ev.idate?" · approx "+esc(niceDay(x.ev.idate)):""}</span><div style="margin-top:4px"><button class="mini" data-inst="${esc(x.s.id)}" style="background:#7c3aed;color:#fff;border-color:#7c3aed">🔧 Schedule installation</button><button class="mini" data-noinst="${esc(x.s.id)}">Material only / not needed</button></div></div>`).join("")}</div>`}
+  const qp=[],fu=[];Object.values(TRIPS).forEach(t=>Object.entries(t.stops||{}).forEach(([id,x])=>{if(!x.dep)return;const st=stopById(id);if(!st)return;if(x.dep.outcome==="qsend"&&!sentAt(id,"qdone"))qp.push(Object.assign({ev:x.dep},st));if(x.dep.outcome==="later"&&(x.dep.fdate||"")<=TODAY&&!sentAt(id,"fu"))fu.push(Object.assign({ev:x.dep},st))}));
+  if(qp.length){h+=`<div class="card anim" style="border:2px solid #bfdbfe"><h3>📝 Quotations to send (${qp.length})</h3><div class="sub">Prepare and send the quotation, then tap "Sent ✓"</div>${qp.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.s.name)}</b> <span class="sub">· ${esc(x.s.mob||"")} · ${esc(execBy(x.slug).name)} · ${esc(nice(x.date))}${x.ev.amt?" · approx "+rup(x.ev.amt):""}</span>${x.ev.note?`<div class="sub">📝 ${esc(x.ev.note)}</div>`:""}<div style="margin-top:4px">${btn(x.s.id,"qdone","📄 Quotation sent ✓ (customer msg)",wa(x.s.tel,msgOutcome(x.slug,x.s,Object.assign({},x.ev,{outcome:"quote"}))),"#2563eb")}</div></div>`).join("")}</div>`}
+  if(fu.length){h+=`<div class="card anim" style="border:2px solid #fde68a"><h3>📞 Follow-ups due (${fu.length})</h3><div class="sub">"Will decide later" customers due for a follow-up</div>${fu.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.s.name)}</b> <span class="sub">· ${esc(x.s.mob||"")} · visit ${esc(nice(x.date))}</span><div style="margin-top:4px"><a class="mini" href="tel:${esc(x.s.tel)}" style="text-decoration:none">📞 Call</a>${btn(x.s.id,"fu","💬 Follow-up msg",wa(x.s.tel,msgFollow(x.slug,x.s,x.ev,x.date)),"#d97706")}</div></div>`).join("")}</div>`}
+  if(oc.length){h+=`<div class="card anim" style="border:2px solid #fecaca"><h3>📨 Post-visit updates pending (${oc.length})</h3>${oc.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.s.name)}</b> <span class="sub">· ${esc(execBy(x.slug).name)} · ${esc(OLBL(x.ev.outcome))}</span><div style="margin-top:4px">${btn(x.s.id,"out","💬 Send update",wa(x.s.tel,msgOutcome(x.slug,x.s,x.ev)),"#dc2626")}</div></div>`).join("")}</div>`}
+  h+=`<div class="card anim"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="mini" data-d="${TODAY}" ${D===TODAY?'style="background:#0f172a;color:#fff"':""}>Today</button><button class="mini" data-d="${TOMORROW}" ${D===TOMORROW?'style="background:#0f172a;color:#fff"':""}>Tomorrow</button><button class="mini" data-d="${addDays(TODAY,2)}" ${D===addDays(TODAY,2)?'style="background:#0f172a;color:#fff"':""}>+2 days</button><input type="date" id="udt" value="${D}" style="width:auto;padding:5px 8px"></div><div class="sub" style="margin-top:8px"><b>${esc(niceDay(D))}</b> – all visits & installations</div></div>`;
+  let any=false;
+  CFG.execs.forEach(E=>{const items=dueFor(D).filter(x=>x.slug===E.slug);if(!items.length)return;any=true;const pm=D===TODAY?null:planDate(E.slug,D);
+    h+=`<div class="card ex anim" style="border-left-color:${E.color}"><div class="exname">${isInst(E.slug)?"🔧":"📏"} ${esc(E.name)} <span class="sub">· ${items.length}</span></div>${D===TODAY?`<div class="sub">${trackOf(E.slug)?"🔗 Tracking link ✓":"⚠️ No tracking link today yet"}</div>`:""}`;
+    items.forEach(x=>{const s=x.s,arr=arrOf(E.slug,D,s.id)||hm(CFG.defaultStart)+30,[a,b]=winOf(E.slug,arr),done=(eventsOf(E.slug)[s.id]||{}).dep;
+      let bs="";
+      if(!sentAt(s.id,"book")&&D>TODAY)bs+=btn(s.id,"book","Booking msg",wa(s.tel,msgBooked(E.slug,s,D,arr)),"#2563eb");
+      if(D===TOMORROW)bs+=btn(s.id,"dayb","Day-before reminder",wa(s.tel,msgDayBefore(E.slug,s,D,arr)),"#dc2626");
+      if(D===TODAY&&!done)bs+=btn(s.id,"morn","Morning msg",wa(s.tel,morningMsg(E.slug,s,arr)),"#dc2626");
+      if(!done)bs+=`<button class="mini" data-resch="${esc(s.id)}">🔁 Reschedule</button>`;
+      const st=[sentAt(s.id,"book")&&"Booking ✓",sentAt(s.id,"dayb")&&"Reminder ✓",sentAt(s.id,"morn")&&"Morning ✓",sentAt(s.id,"go")&&"On the way ✓",sentAt(s.id,"resch")&&"Reschedule msg ✓",done&&"Done ✓"].filter(Boolean).join(" · ");
+      h+=`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${esc(s.name)}</b> <span class="sub">· ${fmt(a)}–${fmt(b)} · ${esc(s.mob||"")}${s.resch?" · 🔁 rescheduled":""}</span><div class="sub">${esc(isInst(E.slug)?prodOf(s)+" installation":isComp(s)?"Complaint":prodOf(s)+" · "+rup(chargeOf(s)))}${st?` · <span style="color:var(--grn);font-weight:700">${st}</span>`:""}</div><div style="margin-top:4px">${bs}</div></div>`});
+    h+=`</div>`});
+  if(!any)h+=`<div class="card empty anim">No visits or installations for ${esc(niceDay(D))}.<br><button class="obtn" id="addU" style="margin-top:10px">➕ Add</button></div>`;
+  $("view").innerHTML=h;
+  $("back").onclick=()=>{view="owner";render()};
+  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{UPD_DATE=b.dataset.d;render()});
+  $("udt").onchange=e=>{UPD_DATE=e.target.value||TOMORROW;render()};
+  document.querySelectorAll("[data-sent]").forEach(a=>a.addEventListener("click",()=>{const [id,k]=a.dataset.sent.split("|");markSent(id,k);setTimeout(render,400)}));
+  document.querySelectorAll("[data-resch]").forEach(b=>b.onclick=()=>openResch(b.dataset.resch));
+  document.querySelectorAll("[data-inst]").forEach(b=>b.onclick=()=>{const o=stopById(b.dataset.inst);if(!o)return;const ev=eventsOf(o.slug)[o.s.id]||{};const d=ev.dep&&ev.dep.idate||addDays(TODAY,7);openAdd({inst:true,src:o.s.id,name:o.s.name,mob:o.s.mob,addr:o.s.addr,ll:o.s.ll,link:o.s.link,product:prodOf(o.s),date:d<TODAY?TODAY:d,work:prodOf(o.s)+" – installation"})});
+  document.querySelectorAll("[data-noinst]").forEach(b=>b.onclick=()=>{markSent(b.dataset.noinst,"noinst");setTimeout(render,300)});
+  const au=$("addU");if(au)au.onclick=()=>openAdd({date:D});
+}
+
+// ---------- ATTENDANCE ----------
+let ATT_MONTH=TODAY.slice(0,7),ATT_WHO=null;
+function attRows(slug,month){return Object.values(TRIPS).filter(t=>t.exec===slug&&t.date&&t.date.slice(0,7)===month&&t.start).sort((a,b)=>a.date<b.date?-1:1).map(t=>{const r=ROUTES[t.date+"-"+slug];const ps=hm(r&&r.start||CFG.defaultStart);const inM=toMin(t.start.at),outM=t.finish?toMin(t.finish.at):null;const stops=Object.values(t.stops||{});
+  const km=(t.start.mapsKm||0)+stops.reduce((a,x)=>a+(x.dep&&x.dep.mapsKm||0),0);const sites=stops.filter(x=>x.dep).length;const ord=stops.filter(x=>x.dep&&(x.dep.outcome==="order")).length;
+  const loc=t.start.loc||(t.start.gps?`https://maps.google.com/?q=${t.start.gps[0]},${t.start.gps[1]}`:"");
+  return {date:t.date,inM,outM,hrs:outM!=null?(outM-inM)/60:null,late:inM-ps>LATE?Math.round(inM-ps):0,reason:t.start.reason||"",km,sites,ord,loc}})}
+function renderAtt(){
+  if(!isOwner){view="login";return render()}
+  let h=`<div class="live anim"><div class="who"><span>📅 ATTENDANCE & REPORT</span><button id="back">← Dashboard</button></div><div style="margin-top:8px"><input type="month" id="am2" value="${ATT_MONTH}" style="width:auto;padding:6px 10px"></div><div class="nx" style="margin-top:6px">IN = Start Day · OUT = Close Day · all data saved in the cloud</div></div>`;
+  h+=`<div class="card anim"><div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Present</th><th>Late</th><th>Avg IN</th><th>Total hrs</th><th>KM</th><th>Sites</th><th>Orders</th><th>Conv.</th></tr></thead><tbody>`;
+  CFG.execs.forEach(E=>{const R=attRows(E.slug,ATT_MONTH);const avg=R.length?R.reduce((a,x)=>a+x.inM,0)/R.length:null;const hrs=R.reduce((a,x)=>a+(x.hrs||0),0);
+    h+=`<tr style="cursor:pointer" data-who="${E.slug}"><td><b style="color:${E.color}">${esc(E.name)}</b></td><td>${R.length}</td><td>${R.filter(x=>x.late).length?`<span class="d r">${R.filter(x=>x.late).length}</span>`:"0"}</td><td>${avg!=null?fmt(avg):"–"}</td><td>${hrs?hrs.toFixed(1):"–"}</td><td>${Math.round(R.reduce((a,x)=>a+x.km,0))}</td><td>${R.reduce((a,x)=>a+x.sites,0)}</td><td>${isInst(E.slug)?"–":R.reduce((a,x)=>a+x.ord,0)}</td><td>${(()=>{const si=R.reduce((a,x)=>a+x.sites,0),o=R.reduce((a,x)=>a+x.ord,0);return isInst(E.slug)||!si?"–":Math.round(o/si*100)+"%"})()}</td></tr>`});
+  h+=`</tbody></table></div><div class="sub" style="margin-top:6px">Tap a name for daily details</div><button class="obtn" id="csv" style="width:100%;margin-top:10px">⬇️ Download month (CSV / Excel)</button></div>`;
+  const W=ATT_WHO&&execBy(ATT_WHO);
+  if(W){const R=attRows(W.slug,ATT_MONTH);h+=`<div class="card anim" style="border-left:4px solid ${W.color}"><h3>${esc(W.name)} – daily details</h3>${R.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>IN</th><th>OUT</th><th>Hours</th><th>Late</th><th>KM</th><th>Sites</th><th>📍</th></tr></thead><tbody>${R.map(x=>`<tr><td>${esc(nice(x.date))}</td><td>${fmt(x.inM)}</td><td>${x.outM!=null?fmt(x.outM):`<span class="d r">Not closed</span>`}</td><td>${x.hrs!=null?x.hrs.toFixed(1):"–"}</td><td>${x.late?`<span class="d r">+${dur(x.late)}</span>${x.reason?"<br>"+esc(x.reason):""}`:`<span class="d g">On time</span>`}</td><td>${Math.round(x.km)}</td><td>${x.sites}</td><td>${x.loc?`<a href="${esc(x.loc)}" target="_blank" rel="noopener">📍</a>`:"–"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="sub">No entries this month</div>`}</div>`}
+  $("view").innerHTML=h;
+  $("back").onclick=()=>{view="owner";render()};$("am2").onchange=e=>{ATT_MONTH=e.target.value||TODAY.slice(0,7);render()};
+  document.querySelectorAll("[data-who]").forEach(r=>r.onclick=()=>{ATT_WHO=r.dataset.who;render()});
+  $("csv").onclick=()=>{const L=[["Name","Date","IN","OUT","Hours","Late (min)","Late reason","KM","Sites","Orders","IN location"]];CFG.execs.forEach(E=>attRows(E.slug,ATT_MONTH).forEach(x=>L.push([E.name,x.date,fmt(x.inM),x.outM!=null?fmt(x.outM):"",x.hrs!=null?x.hrs.toFixed(2):"",x.late,noEmo(x.reason),Math.round(x.km),x.sites,x.ord,x.loc])));
+    const csv="﻿"+L.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");(async()=>{try{const dl=await claude.use("downloads");if(!dl){toast("Download not available here");return}await dl.save({filename:`SV-Screens-Attendance-${ATT_MONTH}.csv`,data:csv})}catch(e){toast("Download cancelled")}})()};
+}
+
+// ---------- LIVE BITS ----------
+function tick(){
+  const d=new Date(),c=$("clk");if(c)c.textContent=pad(d.getHours()%12||12)+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())+(d.getHours()>=12?" PM":" AM");
+  if(view!=="exec"||!session)return;
+  const slug=session.slug,st=status(slug),{list,P,L,T,ev}=st,now=nowMin();
+  if($("bar"))$("bar").style.width=(st.n?st.done/st.n*100:0)+"%";
+  if($("pt"))$("pt").textContent=`${st.done}/${st.n} sites done`;if($("kmt"))$("kmt").textContent=`${Math.round(st.km)} km (Maps)`;
+  const pill=$("pill"),nx=$("nx");if(!pill)return;
+  if(!list.length){nx.textContent="No route assigned yet";pill.className="pill n";pill.textContent="Waiting";return}
+  if(T.finish){nx.textContent="Day complete 🎉";pill.className="pill g";pill.textContent="Day closed ✓";return}
+  if(!T.start){const s=(P.start-now)*60;nx.textContent=`Start from factory ${fmt(P.start)} · First stop: ${list[0].name}`;pill.className="pill "+(s<-LATE*60?"r":"n");pill.textContent=s>=0?`Start in ${hms(s)}`:`⏱ ${hms(-s)} late – tap START`;}
+  else{const i=nextIdx(slug,list);
+    if(i<0){nx.textContent="All sites done – head back";pill.className="pill g";pill.textContent="All done ✓"}
+    else{const s=list[i],x=ev[s.id]||{},p=P.stops[i],o=L[i];
+      if(x.arr){const pl=(p.dep-now)*60;nx.textContent=`On site: ${s.name}`;pill.className="pill "+(pl<0?"r":"g");pill.textContent=pl>=0?`Planned departure in ${hms(pl)}`:`⏱ ${hms(-pl)} over plan – wrap up`}
+      else{const df=(Math.max(o.arr,now)-p.arr)*60;nx.textContent=`Next: ${s.name} · Plan ${fmt(p.arr)} · ETA ${fmt(Math.max(o.arr,now))}`;pill.className="pill "+(df>300?"r":df>0?"y":"g");pill.textContent=df>0?`⏱ Running ${hms(df)} late`:`✓ ${hms(-df)} ahead of plan`}}}
+  list.forEach((s,i)=>{const el=$("eta-"+safeId(s.id));if(!el)return;const o=L[i],p=P.stops[i];if(o.state==="todo"&&T.start){const dd=o.arr-p.arr;el.innerHTML=`Live ETA: <b>${fmt(o.arr)}</b>${dd>LATE?` <span style="color:var(--red);font-weight:800">(+${dur(dd)})</span>`:""}`}else el.textContent=""});
+}
+function toast(t){const d=document.createElement("div");d.textContent=t;$("toast").appendChild(d);setTimeout(()=>{d.style.transition="opacity .4s";d.style.opacity="0";setTimeout(()=>d.remove(),400)},3800)}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();setTimeout(()=>{o.frequency.value=1320},150);setTimeout(()=>{o.stop();a.close()},320)}catch(e){}try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}
+function confetti(){const cs=["#c9a227","#16a34a","#1d4ed8","#dc2626","#f59e0b"];for(let i=0;i<60;i++){const c=document.createElement("div");c.className="conf";c.style.left=Math.random()*100+"vw";c.style.background=cs[i%5];c.style.animationDelay=Math.random()*.6+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),3400)}}
+function checkNew(){if(view!=="exec"||!session)return;const slug=session.slug,n=todayList(slug);const prev=lastStopCount[slug];if(prev!=null&&n.length>prev){const added=n.filter(s=>s.added).slice(-1)[0];toast(`🆕 New visit added: ${added?added.name:"route updated"}`);beep()}lastStopCount[slug]=n.length}
+
+setInterval(tick,1000);
+setInterval(()=>{if((view==="owner"||view==="updates")&&!$("mask").classList.contains("on"))render()},15000);
+$("zoom").onclick=()=>$("zoom").classList.remove("on");
+$("mask").onclick=e=>{if(e.target===$("mask"))closeSheet()};
+
+// ---------- MAP / OWNER EXTRA ----------
+function liveTag(slug){const T=tripToday(slug),lv=LIVE[slug];if(!T.start)return `📡 Tracking starts at START`;if(T.finish)return `🏁 Day closed`;if(!lv||lv.date!==TODAY)return `⚠️ No live GPS yet`;const a=Math.round((Date.now()-lv.at)/60000);return a<=5?`📡 Live GPS ✓ (${a<1?"now":a+"m"})`:`⚠️ GPS last seen ${a} min ago`}
+function askOwnerPin(){
+  const has=!!CONF.ownerPin;
+  $("sheet").innerHTML=`<h2>🔑 Owner ${has?"login":"– set your PIN"}</h2><div class="hint">${has?"Enter your 6-digit owner PIN":"First time: choose a 6-digit owner PIN (only you should know it)"}</div><div class="fld"><input id="opin" inputmode="numeric" maxlength="6" type="password" placeholder="6 digits" style="font-size:22px;letter-spacing:6px;text-align:center"></div>${has?"":`<div class="fld"><input id="opin2" inputmode="numeric" maxlength="6" type="password" placeholder="Repeat PIN" style="font-size:22px;letter-spacing:6px;text-align:center"></div>`}<div class="err" id="operr"></div><button class="sbtn" id="ook">${has?"Open dashboard →":"Save PIN →"}</button><button class="cbtn" id="ocan">Cancel</button>`;
+  $("mask").classList.add("on");$("opin").focus();$("ocan").onclick=closeSheet;
+  $("ook").onclick=async()=>{const p=$("opin").value.trim();if(!/^\d{6}$/.test(p)){$("operr").textContent="PIN must be 6 digits";return}
+    const h=await hash("owner:"+p);
+    if(!has){if($("opin2").value.trim()!==p){$("operr").textContent="PINs do not match";return}try{await db.doc("config/app").update({ownerPin:h})}catch(e){$("operr").textContent="Could not save";return}}
+    else if(h!==CONF.ownerPin){$("operr").textContent="❌ Wrong PIN";$("opin").value="";return}
+    try{localStorage.setItem("svs-owner","1")}catch(e){}isOwner=true;closeSheet();view="owner";render();toast("Welcome Sagar 👋")};
+}
+let MAP=null,MK={},MPATH={},MSTOP=[],MFIT=false;
+function mapKill(){if(MAP){try{MAP.remove()}catch(e){}MAP=null;MK={};MPATH={};MSTOP=[];MFIT=false}}
+function renderMap(){
+  if(!isOwner){view="login";return render()}
+  if(MAP&&$("lmap")){mapUpdate();return}
+  mapKill();
+  const leg=CFG.execs.map(E=>`<span class="mchip" data-m="${E.slug}" style="border-color:${E.color}"><i style="background:${E.color}"></i>${esc(E.name.replace(/^Team /,""))}</span>`).join("");
+  $("view").innerHTML=`<div class="live anim"><div class="who"><span>TEAM LIVE MAP</span><button id="back">← Back</button></div><div class="nx" id="mapSum">Loading live locations…</div></div>
+  <div id="lmap" style="height:62vh;border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-bottom:10px"></div>
+  <div class="mlegend">${leg}</div><div id="mlist"></div>
+  <style>.mchip{display:inline-flex;align-items:center;gap:6px;border:2px solid;border-radius:99px;padding:4px 10px;margin:0 6px 6px 0;font-size:13px;font-weight:700;background:#fff;cursor:pointer}.mchip i{width:10px;height:10px;border-radius:50%}.mpin{display:flex;flex-direction:column;align-items:center}.mpin b{background:#fff;border:2px solid;border-radius:8px;padding:1px 6px;font:700 11px system-ui;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2)}.mpin i{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.25);margin-top:2px}.mpin.old i{opacity:.45}.srow{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;font-size:14px}</style>`;
+  $("back").onclick=()=>{view="owner";render()};
+  if(!window.L){$("mapSum").textContent="Map could not load – check internet";return}
+  MAP=L.map("lmap",{zoomControl:true}).setView(FACT.ll,11);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(MAP);
+  L.marker(FACT.ll,{icon:L.divIcon({className:"",html:`<div class="mpin"><b style="border-color:#111">🏭 Factory</b></div>`,iconSize:[80,24],iconAnchor:[40,24]})}).addTo(MAP);
+  document.querySelectorAll("[data-m]").forEach(c=>c.onclick=()=>{const lv=LIVE[c.dataset.m];if(lv)MAP.setView([lv.lat,lv.lng],15);else toast("No live location for today")});
+  CFG.execs.forEach(E=>{RDB.ref("path/"+TODAY+"-"+E.slug).once("value").then(s=>{const pts=[];s.forEach(c=>{const v=c.val();if(v)pts.push([v[0],v[1]])});if(pts.length>1&&MAP){MPATH[E.slug]=L.polyline(pts,{color:E.color,weight:4,opacity:.6}).addTo(MAP)}})});
+  mapUpdate();
+}
+function mapUpdate(){
+  if(!MAP)return;const now=Date.now();let n=0,rows="";const b=[];
+  MSTOP.forEach(m=>MAP.removeLayer(m));MSTOP=[];
+  CFG.execs.forEach(E=>{
+    const lv=LIVE[E.slug],T=tripToday(E.slug);
+    todayList(E.slug).forEach(s=>{if(!s.ll)return;const ev=eventsOf(E.slug)[s.id]||{};const d=!!ev.dep;MSTOP.push(L.circleMarker(s.ll,{radius:6,color:E.color,fillColor:d?"#94a3b8":"#fff",fillOpacity:1,weight:3}).bindPopup(`<b>${esc(s.name)}</b><br>${esc(E.name)} · ${d?"✅ Done":"⏳ Pending"}<br>${esc(s.time||"")}`).addTo(MAP))});
+    if(!lv||lv.date!==TODAY){if(MK[E.slug]){MAP.removeLayer(MK[E.slug]);delete MK[E.slug]}if(T.start)rows+=`<div class="srow"><b style="color:${E.color}">${esc(E.name)}</b><span>⚠️ No GPS yet</span></div>`;return}
+    n++;const age=Math.round((now-lv.at)/60000),old=age>5;b.push([lv.lat,lv.lng]);
+    const html=`<div class="mpin ${old?"old":""}"><b style="border-color:${E.color};color:${E.color}">${esc(E.name.replace(/^Team /,""))}${old?` · ${age}m`:""}</b><i style="background:${E.color}"></i></div>`;
+    const ic=L.divIcon({className:"",html,iconSize:[110,40],iconAnchor:[55,40]});
+    if(MK[E.slug]){MK[E.slug].setLatLng([lv.lat,lv.lng]).setIcon(ic)}else MK[E.slug]=L.marker([lv.lat,lv.lng],{icon:ic,zIndexOffset:1000}).addTo(MAP);
+    MK[E.slug].bindPopup(`<b>${esc(E.name)}</b><br>Updated ${age<1?"just now":age+" min ago"}${lv.spd!=null?` · ${lv.spd} km/h`:""}<br>±${lv.acc} m<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lv.lat},${lv.lng}" target="_blank">Open in Google Maps</a>`);
+    if(MPATH[E.slug]){MPATH[E.slug].addLatLng([lv.lat,lv.lng])}
+    const st=status(E.slug);rows+=`<div class="srow"><b style="color:${E.color}">${esc(E.name)}</b><span>${T.finish?"🏁 Closed":old?`⚠️ ${age} min ago`:"🟢 Live"} · ${st.done}/${st.n} sites</span></div>`;
+  });
+  const sm=$("mapSum");if(sm)sm.textContent=`${n} of ${CFG.execs.length} live now · updates automatically`;
+  const ml=$("mlist");if(ml)ml.innerHTML=rows||`<div class="empty">Nobody has started yet today.</div>`;
+  if(!MFIT&&b.length){MFIT=true;if(b.length===1)MAP.setView(b[0],14);else MAP.fitBounds(b,{padding:[40,40]})}
+}
+
+// ---------- INIT ----------
+$("dt").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+render();
+(async()=>{
+  try{user=await claude.use("user")}catch(e){}
+  try{if(user){isOwner=await user.isOwner();myId=await user.id()}}catch(e){}
+  try{db=await claude.use("db")}catch(e){}
+  try{assets=await claude.use("assets")}catch(e){}
+  if(!db){$("banner").innerHTML=`<div class="banner warn">Could not connect – check internet.</div>`;render();return}
+  RDB.ref("live").on("value",s=>{LIVE=s.val()||{};if(view==="map")mapUpdate();else if(view==="owner"&&!$("mask").classList.contains("on"))render()});
+  if("serviceWorker" in navigator&&!isNative())navigator.serviceWorker.register("sw.js").catch(()=>{});
+  const s=loadSession();if(s&&execBy(s.slug)){session=s;view="exec"}else if(isOwner)view="owner";
+  let got=0;const timer=setTimeout(()=>{if(got<3)$("banner").innerHTML=`<div class="banner warn">⏳ Live data not loaded yet – check your internet; it will update automatically.</div>`},10000);
+  const done=()=>{if(++got>=3){clearTimeout(timer);$("banner").innerHTML=""}};
+  const re=()=>{if($("mask").classList.contains("on"))return;render()};
+  const onErr=()=>{$("banner").innerHTML=`<div class="banner warn">Live connection lost – please reopen the page.</div>`};
+  db.doc("config/app").onSnapshot(sn=>{CONF=sn.exists?sn.data():{pins:{}};if(!sn.metadata.fromCache)done()},onErr);
+  db.collection("routes").onSnapshot(sn=>{const r={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date)r[x.date+"-"+x.exec]=x});ROUTES=r;if(!sn.metadata.fromCache)done();checkNew();re()},onErr);
+  db.collection("flags").onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{m[d.id]=d.data()});FLAGS=m;re()},()=>{});
+  db.collection("msgs").onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{m[d.id]=d.data()});MSGS=m;re()},()=>{});
+  db.collection("trips").onSnapshot(sn=>{const t={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date)t[x.date+"-"+x.exec]=x});TRIPS=t;if(!sn.metadata.fromCache)done();re()},onErr);
+  render();
+})();
+</script>
+</body>
+</html>
