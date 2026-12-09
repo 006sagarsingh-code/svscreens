@@ -1711,6 +1711,29 @@ renderPerm=function(){const st=(k,t,s,ic)=>`<div class="pstep ${PERM[k]?"ok":""}
   $("pmGo").onclick=()=>{if(!PERM.loc){$("pmE").textContent="Location permission is required";return}try{localStorage.setItem(PERM_KEY,"1")}catch(e){}view="exec";TTAB="home";render();confetti()}};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&view==="perm"&&!PERM.loc)askLocation().then(r=>{if(r==="ok"){PERM.loc=true;renderPerm()}})});
 
+// ================= PRECISE GPS (fresh, best-of-window) =================
+getGPS=function(){return new Promise(res=>{if(!navigator.geolocation)return res(null);let best=null,done=false,wid=null;
+  const fin=()=>{if(done)return;done=true;try{navigator.geolocation.clearWatch(wid)}catch(e){}res(best?[+best.latitude.toFixed(6),+best.longitude.toFixed(6),best.accuracy||0]:null)};
+  try{wid=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(!best||c.accuracy<best.accuracy)best=c;if(c.accuracy<=20)fin()},()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:12000})}catch(e){}
+  setTimeout(()=>{if(best&&best.accuracy<=60)fin()},5000);setTimeout(fin,12000)})};
+// drop weak fixes when a good one is recent (prevents map jumping to tower location)
+const _gpsPush=gpsPush;gpsPush=function(slug,lat,lng,acc,spd){const now=Date.now();if(acc&&acc>100&&GPS.goodAt&&now-GPS.goodAt<180000)return;if(acc&&acc<=50)GPS.goodAt=now;return _gpsPush(slug,lat,lng,acc,spd)};
+// live map: accuracy ring + age
+const MACC={};const _mapUpdate=mapUpdate;mapUpdate=function(){_mapUpdate();if(!MAP)return;CFG.execs.forEach(E=>{const lv=LIVE[E.slug];if(!lv||lv.date!==TODAY){if(MACC[E.slug]){MAP.removeLayer(MACC[E.slug]);delete MACC[E.slug]}return}
+  const r=Math.max(8,Math.min(lv.acc||0,500));if(MACC[E.slug])MACC[E.slug].setLatLng([lv.lat,lv.lng]).setRadius(r);else MACC[E.slug]=L.circle([lv.lat,lv.lng],{radius:r,color:E.color,weight:1,fillOpacity:.12}).addTo(MAP)})};
+// ================= ANDROID BACK BUTTON: navigate inside the app, never exit by accident =================
+let NAV_ARMED=false;
+function navArm(){if(NAV_ARMED)return;NAV_ARMED=true;try{history.replaceState({sv:"root"},"");history.pushState({sv:"in"},"")}catch(e){}}
+window.addEventListener("popstate",()=>{const reArm=()=>{try{history.pushState({sv:"in"},"")}catch(e){}};
+  if($("camOv")){$("camOv").querySelector("#camX").click();return reArm()}
+  if($("mask")&&$("mask").classList.contains("on")){closeSheet();return reArm()}
+  if(typeof JOPEN!=="undefined"&&JOPEN){JOPEN=null;render();return reArm()}
+  if(view==="exec"&&typeof TTAB!=="undefined"&&TTAB!=="home"){TTAB="home";render();return reArm()}
+  if(isOwner&&view!=="owner"&&!["auth","splash","verify","profile","pending","perm"].includes(view)){view=["updates","att","coll","quote","perf","access"].includes(view)?"more":"owner";render();return reArm()}
+  toast("Press back again to exit");NAV_ARMED=false});
+document.addEventListener("click",navArm,{capture:true});document.addEventListener("touchstart",navArm,{capture:true,passive:true});
+try{if(isNative()&&window.Capacitor&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable("App")){const APP=Capacitor.registerPlugin("App");APP.addListener("backButton",e=>{if(e&&e.canGoBack)history.back();else APP.exitApp()})}}catch(e){}
+
 // ---------- INIT ----------
 $("dt").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
 view="splash";render();
