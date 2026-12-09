@@ -20,6 +20,8 @@
 .steps{display:flex;gap:4px;margin:12px 0 2px}.steps i{flex:1;height:5px;border-radius:9px;background:#e2e8f0}.steps i.on{background:#0b6b5c}
 .pulse{width:12px;height:12px;border-radius:50%;background:#16a34a;display:inline-block;margin-right:6px;box-shadow:0 0 0 0 #16a34a88;animation:p 1.6s infinite}@keyframes p{70%{box-shadow:0 0 0 12px #16a34a00}100%{box-shadow:0 0 0 0 #16a34a00}}
 .bike{font-size:30px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}.home{font-size:30px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.otp{margin:12px 0;border:2px dashed #c9a24a;border-radius:16px;padding:10px;text-align:center;background:#fffbef}.otp span{display:block;font-size:12px;color:#7a5f1f;font-weight:700}.otp b{font-size:30px;letter-spacing:8px;color:#121212}.otp em{display:block;font-style:normal;font-size:11.5px;color:#64748b}
+.rate{margin:12px 0;border:1px solid #e2e8f0;border-radius:16px;padding:12px;text-align:center}.stars{display:flex;justify-content:center;gap:6px;margin:8px 0}.stars button{font-size:34px;background:none;border:0;color:#d6d3cb;cursor:pointer}.stars button.on{color:#f5b301}.rate textarea{width:100%;border:1px solid #e2e8f0;border-radius:10px;padding:8px;font-family:inherit;font-size:14px;margin-bottom:8px}.gbtn2{display:block;width:100%;padding:12px;border:0;border-radius:12px;background:linear-gradient(180deg,#f0d78f,#c9a24a);color:#1a1405;font-weight:800;font-size:15px;text-decoration:none;font-family:inherit;cursor:pointer}
 .ft{text-align:center;font-size:11px;color:#94a3b8;margin-top:12px}
 </style></head><body>
 <div id="map"></div>
@@ -31,11 +33,12 @@ const Q=new URLSearchParams(location.search),E=Q.get("e"),S=Q.get("s"),D=Q.get("
 const NAMES={"govind": "Govind", "pawan": "Pawan Rajan", "vikas": "Vicky", "kuldeep": "Team Kuldeep", "abhishek": "Team Abhishek", "bobby": "Team Bobby", "rohit": "Team Rohit"};
 firebase.initializeApp(window.FB_CONFIG);const rdb=firebase.database();
 const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let R=null,T=null,LV=null,PH=null,map=null,mb=null,mh=null,line=null,fitted=false;
+let R=null,T=null,LV=null,PH=null,BR={},RATED=null,map=null,mb=null,mh=null,line=null,fitted=false;
 function dist(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 2*6371*Math.asin(Math.sqrt(x))}
 const f2=n=>String(n).padStart(2,"0"),tm=d=>{const h=d.getHours();return (h%12||12)+":"+f2(d.getMinutes())+(h<12?" AM":" PM")};
 setInterval(()=>{$("clk").textContent=tm(new Date())},1000);
 function initMap(){if(map||!window.L)return;map=L.map("map",{zoomControl:false,attributionControl:false}).setView([28.6,77.2],11);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(map)}
+function otpOf(id){let h=7;for(const c of "svs#"+String(id))h=(h*131+c.charCodeAt(0))%1000003;return String(1000+h%9000)}
 function draw(){
   initMap();if(!E||!S){$("box").innerHTML=`<div class="st">Tracking link not valid</div><div class="sub">Please use the link shared by SV Screens on WhatsApp.</div>`;return}
   if(!R)return;const stops=(R.stops||[]).filter(Boolean),s=stops.find(x=>x.id===S);
@@ -59,13 +62,15 @@ function draw(){
   $("box").innerHTML=`<div class="st">${st}</div><div class="sub">${sub}</div>
    <div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=stepN?"on":""}"></i>`).join("")}</div><div class="sub" style="display:flex;justify-content:space-between;font-size:11px"><span>Confirmed</span><span>On the way</span><span>Arrived</span><span>Done</span></div>
    ${showLive&&eta?`<div class="eta"><div><b>${eta}</b><span>ETA</span></div><div><b>${km}</b><span>Distance</span></div></div>`:""}
+   ${!ev.dep&&!s.cancelled&&!s.movedTo&&today?`<div class="otp"><span>Your happy code</span><b>${otpOf(S)}</b><em>Share it only after the work is complete</em></div>`:""}${ev.dep&&!s.cancelled?rateHTML():""}
    <div class="ex"><div class="av" style="background:#0b6b5c">${esc(name.replace(/^Team /,"")[0])}</div><div><b>${esc(name)}</b><div class="sub">${inst?"SV Screens Installation Team":"SV Screens Field Executive"}</div></div>${ph?`<a class="call" href="tel:+91${ph}">📞 Call</a>`:""}</div>`;
+  bindRate(name);
   if(!map)return;
   if(s.ll){if(!mh)mh=L.marker(s.ll,{icon:L.divIcon({className:"",html:'<div class="home">🏠</div>',iconSize:[34,34],iconAnchor:[17,30]})}).addTo(map)}
   if(showLive&&fresh){const p=[LV.lat,LV.lng];const ic=L.divIcon({className:"",html:'<div class="bike">🛵</div>',iconSize:[36,36],iconAnchor:[18,24]});
     if(mb)mb.setLatLng(p);else mb=L.marker(p,{icon:ic,zIndexOffset:999}).addTo(map);
     if(s.ll){if(line)line.setLatLngs([p,s.ll]);else line=L.polyline([p,s.ll],{color:"#0b6b5c",weight:4,dashArray:"8 8",opacity:.8}).addTo(map)}
-    if(!fitted&&s.ll){fitted=true;map.fitBounds([p,s.ll],{paddingTopLeft:[50,80],paddingBottomRight:[50,330],maxZoom:16})}}
+    if(!fitted&&s.ll){fitted=true;map.fitBounds([p,s.ll],{paddingTopLeft:[50,80],paddingBottomRight:[50,430],maxZoom:16})}}
   else{if(mb){map.removeLayer(mb);mb=null}if(line){map.removeLayer(line);line=null}if(s.ll&&!fitted){fitted=true;map.setView(s.ll,15);map.panBy([0,140])}}
 }
 firebase.auth().signInAnonymously().then(()=>{
@@ -74,6 +79,13 @@ firebase.auth().signInAnonymously().then(()=>{
   rdb.ref("trips/"+D+"-"+E).on("value",x=>{T=x.val();draw()});
   rdb.ref("live/"+E).on("value",x=>{LV=x.val();draw()});
   rdb.ref("config/app/phones").once("value",x=>{PH=x.val();draw()});
+  rdb.ref("config/brand").once("value",x=>{BR=x.val()||{};draw()});
+  rdb.ref("ratings/"+S).once("value").then(x=>{RATED=x.val();draw()}).catch(()=>{});
 }).catch(()=>{$("box").innerHTML=`<div class="st">Could not connect</div><div class="sub">Check your internet and refresh.</div>`});
+let STAR=0;
+function rateHTML(){if(RATED||RATED===0){const g=(RATED.stars||0)>=4&&BR.review;return `<div class="rate"><b>Thank you for your feedback 🙏</b>${g?`<div class="sub" style="margin:6px 0 10px">Loved our work? A Google review helps us a lot.</div><a class="gbtn2" href="${BR.review}" target="_blank" rel="noopener">⭐ Review us on Google</a>`:""}</div>`}
+  return `<div class="rate"><b>How was your experience?</b><div class="stars">${[1,2,3,4,5].map(n=>`<button data-st="${n}" class="${n<=STAR?"on":""}">★</button>`).join("")}</div><textarea id="rc" rows="2" placeholder="Anything we can improve? (optional)"></textarea><button class="gbtn2" id="rs">Submit rating</button></div>`}
+function bindRate(name){document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{STAR=+b.dataset.st;const c=$("rc")?$("rc").value:"";draw();if($("rc"))$("rc").value=c});const rs=$("rs");if(rs)rs.onclick=async()=>{if(!STAR){alertLess("Tap the stars first");return}rs.disabled=true;const v={stars:STAR,comment:($("rc").value||"").slice(0,300),exec:E,date:D,name:(R&&(R.stops||[]).find(x=>x&&x.id===S)||{}).name||"",at:Date.now()};try{await rdb.ref("ratings/"+S).set(v);RATED=v}catch(e){RATED=v}draw()}}
+function alertLess(t){const b=$("rs");if(b){b.textContent=t;setTimeout(()=>{b.textContent="Submit rating"},1500)}}
 setInterval(draw,30000);
 </script></body></html>
