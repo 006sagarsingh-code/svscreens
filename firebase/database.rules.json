@@ -15,27 +15,30 @@
       ]
     },
     "routes": {
-      ".read": "auth != null",
+      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
       ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
     },
     "trips": {
-      ".read": "auth != null",
+      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
       ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
     },
     "msgs": {
-      ".read": "auth != null",
+      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
       ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
     },
     "flags": {
-      ".read": "auth != null",
+      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
       ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
     },
     "live": {
-      ".read": "auth != null",
-      ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
+      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
+      ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'",
+      "$e": {
+        ".read": "auth != null"
+      }
     },
     "path": {
-      ".read": "auth != null",
+      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
       ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
     },
     "ratings": {
@@ -168,6 +171,13 @@
     "ptok": {
       "$uid": {
         ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "pub": {
+      "$sid": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
+        ".validate": "newData.child('me/id').val() == $sid"
       }
     }
   }

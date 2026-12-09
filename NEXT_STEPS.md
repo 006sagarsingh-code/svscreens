@@ -53,3 +53,9 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - Firebase rules published (notif, ptok, users.indexOn slug). Android app `in.svscreens.field` registered; `shell/google-services.json` copied into the APK build; `@capacitor/push-notifications` added; `web/push-ready.txt` turns phone push on.
 - Bank alert e-mail: `tools/bank_mail.js` (runs in push.yml every 5 min) reads Gmail via IMAP → `lk/bankmail`. Owner Lekha `mailScan` parses with `smsParse`, `smsDup` stops the same payment coming twice (SMS + e-mail).
 - Sagar to add GitHub secrets: FIREBASE_SA (service account JSON), GMAIL_USER, GMAIL_APP_PASS (Google App password).
+
+## 10 Dec 2026 – approvals, Vihaan watch, privacy rules
+- Every entry final only after owner OK; bank auto entries have OK / Edit / Galat; installs come back as "Installation ho gaya · Complete".
+- Lekha orders flow into field app orders automatically (lk_<id>), install complete → Lekha Complete approval (sale booked).
+- Vihaan: notifications for new serious issues (deep link lekha/#vihaan=<key>), "Theek karo" opens the exact place, "Skip" saved in settings.vhSkip.
+- Rules published: routes/trips/msgs/flags/path/live readable only by owner + active team; customers read pub/<stopId> (own visit only) and live/<exec>.

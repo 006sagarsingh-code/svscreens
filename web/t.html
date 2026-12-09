@@ -75,8 +75,7 @@ function draw(){
 }
 firebase.auth().signInAnonymously().then(()=>{
   if(!E||!S||!D){draw();return}
-  rdb.ref("routes/"+D+"-"+E).on("value",x=>{R=x.val()||{stops:[]};draw()});
-  rdb.ref("trips/"+D+"-"+E).on("value",x=>{T=x.val();draw()});
+  rdb.ref("pub/"+S).on("value",x=>{const p=x.val();if(!p){R={stops:[]};T=null;draw();return}R={stops:[p.me,...(p.others||[])]};T=p.tr||null;draw()},()=>{R={stops:[]};draw()});
   rdb.ref("live/"+E).on("value",x=>{LV=x.val();draw()});
   rdb.ref("config/app/phones").once("value",x=>{PH=x.val();draw()});
   rdb.ref("config/brand").once("value",x=>{BR=x.val()||{};draw()});

@@ -59,7 +59,7 @@ function pubSync(){try{if(typeof ROUTES!=="object"||!window.RDB)return;const me=
   const from=new Date(Date.now()-864e5).toLocaleDateString("en-CA");
   for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date<from)continue;if(!isOwner&&x.exec!==me)continue;
     for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).set(d).catch(()=>{delete PUB_LAST[s.id]})}}}catch(e){console.warn("pub",e)}}
-const PUB_ON=false;/* turns on together with the new Firebase rules */setInterval(()=>{if(PUB_ON&&typeof DATA_ON!=="undefined"&&DATA_ON)pubSync()},20000);
+const PUB_ON=true;/* turns on together with the new Firebase rules */setInterval(()=>{if(PUB_ON&&typeof DATA_ON!=="undefined"&&DATA_ON)pubSync()},20000);
 /* ===== 🔗 One chain: Lekha order (approved) → field app order → schedule → installed → Lekha "Complete" approval ===== */
 let LKJ_BUSY=false,LKJ_LAST=0;
 async function lkJobsImport(){if(LKJ_BUSY||!isOwner||!PRIV_ON||!window.RDB)return;if(Date.now()-LKJ_LAST<90000)return;LKJ_BUSY=true;LKJ_LAST=Date.now();
