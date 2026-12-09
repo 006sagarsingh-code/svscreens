@@ -27,9 +27,12 @@ sync = (T / "owner_sync.js").read_text(encoding="utf-8").strip()
 BOOT = "/* ================= Boot ================= */"
 # 1) owner sync block
 s = re.sub(r"/\* LKT-SYNC START.*?/\* LKT-SYNC END \*/\n?", "", s, flags=re.S)
+s = re.sub(r'<script id="svlock">.*?</script>\n?', "", s, flags=re.S)
+FBDB = '<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>'
+s = one(s, FBDB, FBDB + '\n<script id="svlock">' + (T / "applock.js").read_text(encoding="utf-8") + '</script>', "applock include")
 s = one(s, BOOT, sync + "\n" + BOOT, "boot marker")
 START = "subscribeLeads();renderMain();setTimeout(bkAuto,8000);"
-if START + "try{lktStart()}" not in s:
+if "try{lktStart()}" not in s:
     s = one(s, START, START + "try{lktStart()}catch(e){console.warn('lkt',e)}", "boot subscribe line")
 VH = "const id=await addEntry(e);toast(`✓ ${vno} save · ab WhatsApp group me bhejo`);"
 if "lktExpDone(st._lkexp" not in s:
@@ -38,7 +41,7 @@ PH = 'const waIds=[];if(e.amount>0){const ref=db.collection("entries").doc();awa
 if "lktPayDone(d._lkpay" not in s:
     s = one(s, PH, PH + 'if(d._lkpay&&typeof lktPayDone==="function")lktPayDone(d._lkpay,waIds[0]||"");if(d._bankRow&&waIds[0]){const bo={at:new Date().toISOString(),line:d._bankRow.line};db.collection("entries").doc(waIds[0]).update({bankOk:bo}).catch(()=>{});entries.set(waIds[0],{...entries.get(waIds[0]),bankOk:bo})}', "saveEntry hook")
 PG = "  await pinGate();\n  const c=window.claude;"
-if "LK_SYNC)await pinGate()" not in s:
+if "LK_SYNC)await pinGate()" not in s and "SVLock.passed" not in s:
     s = one(s, PG, "  if(!LK_SYNC)await pinGate();\n  const c=window.claude;", "pinGate skip in sync mode")
 BK = "renderMain();setTimeout(bkAuto,8000);"
 if "LK_SYNC)setTimeout(bkAuto" not in s:
@@ -50,6 +53,9 @@ DL = "  const dlApi={save:async({filename,data})=>{const b=data instanceof Blob?
 if "svNativeShare(b,filename" not in s:
     nat = (T / "native_share.js").read_text(encoding="utf-8")
     s = one(s, DL, nat + "  const dlApi={save:async({filename,data,text})=>{const b=data instanceof Blob?data:new Blob([data]);try{if(await svNativeShare(b,filename,text))return}catch(e){console.warn(\"native share\",e)}", "owner dlApi native")
+PB = "  if(!LK_SYNC)await pinGate();"
+if "SVLock.passed" not in s:
+    s = one(s, PB, "  if(!LK_SYNC&&!(window.SVLock&&await SVLock.passed()))await pinGate();", "pin via fingerprint")
 NX = "function rcNextNo(){let n=rcCfg.next||1587;"
 if "LKT.qnext>n" not in s:
     s = one(s, NX, NX + "try{if(LKT.qnext>n)n=LKT.qnext}catch(_){}", "rcNextNo")

@@ -32,3 +32,15 @@ let LKS_ON=false;function lkSyncStart(){if(LKS_ON||!isOwner)return;LKS_ON=true;c
 const _ownerAlertsS=ownerAlerts;ownerAlerts=function(){lkSyncStart();const A=_ownerAlertsS();const h=new Date().getHours();let seen="";try{seen=localStorage.getItem("svs-rep")||""}catch(e){}
   if(h>=21&&seen!==TODAY)A.unshift({c:"b",t:"📊 Aaj ki Vihaan report ready – collection, cash, kharcha, kal ka kaam",go:"vhrep"});return A};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-go="vhrep"]');if(b){e.stopPropagation();e.preventDefault();try{localStorage.setItem("svs-rep",TODAY)}catch(_){}location.href="lekha/#report"}},true);
+// ---------- fingerprint lock toggle + professional back button (tools/applock.js) ----------
+window.svBackHandler=function(){if($("camOv")){$("camOv").querySelector("#camX").click();return true}
+  if($("mask")&&$("mask").classList.contains("on")){closeSheet();return true}
+  if(typeof JOPEN!=="undefined"&&JOPEN){JOPEN=null;render();return true}
+  if(view==="exec"&&typeof TTAB!=="undefined"&&TTAB!=="home"){TTAB="home";render();return true}
+  if(isOwner&&view!=="owner"&&!["auth","splash","verify","profile","pending","perm"].includes(view)){view=["updates","att","coll","quote","perf","access"].includes(view)?"more":"owner";render();return true}
+  return false};
+const _onAuthL=onAuth;onAuth=async function(u){try{SVLock.login(!!(u&&!u.isAnonymous))}catch(e){}return _onAuthL(u)};
+function lockRow(){if(!window.SVLock||!SVLock.native)return "";const on=SVLock.enabled();return `<div class="card anim"><h3>🔒 Fingerprint lock</h3><div class="srow"><span>App kholte hi fingerprint / screen lock maangega</span><button class="mini" id="lkTg" style="background:${on?"#16a34a":"#e5e7eb"};color:${on?"#fff":"#111"}">${on?"ON":"OFF"}</button></div></div>`}
+function lockBind(){const b=$("lkTg");if(b)b.onclick=async()=>{const ok=await SVLock.set(!SVLock.enabled());if(ok)toast(SVLock.enabled()?"🔒 Fingerprint lock ON":"Fingerprint lock OFF");render()}}
+const _renderTMeL=renderTMe;renderTMe=function(slug){_renderTMeL(slug);const v=$("view");if(v&&!$("lkTg")){v.insertAdjacentHTML("afterbegin",'<div id="lkWrap"></div>');const w=$("lkWrap");w.outerHTML=lockRow();const c=v.querySelector(".card:nth-of-type(2)");if(c&&$("lkTg")){c.insertAdjacentElement("beforebegin",$("lkTg").closest(".card"))}}lockBind()};
+const _renderMoreL=renderMore;renderMore=function(){_renderMoreL();const v=$("view");if(v&&isOwner&&!$("lkTg")){const h=lockRow();if(h){const pg=v.querySelector(".mitem");if(pg)pg.insertAdjacentHTML("beforebegin",h);else v.insertAdjacentHTML("beforeend",h)}}lockBind()};

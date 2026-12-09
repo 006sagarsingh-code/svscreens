@@ -217,6 +217,7 @@ async function tmXSave(btn){const X=TM.xEdit;const amt=Number(String(X.amount).r
     await ref.set(rec);for(const k in X.ph){try{await TM.rdb.ref(`lkt/expPhoto/${ref.key}/${k}`).set(X.ph[k])}catch(e){toast("Saved, but the "+k+" photo did not upload",true)}}
     TM.xEdit=null;TM.tab="exp";try{sessionStorage.removeItem("svs-tpref")}catch(_){}tmRender();window.scrollTo(0,0);toast("✓ Saved · sent to owner")}
   catch(e){btn.disabled=false;btn.textContent="Save · send to owner";toast("Could not save: "+(e&&e.code||e),true)}}
+window.svBackHandler=()=>{if(sheetOpen){closeSheet();return true}if(TM.qEdit){TM.qEdit=null;tmRender();return true}if(TM.xEdit){TM.xEdit=null;tmRender();return true}return false};window.svBackUp=()=>{location.href="../"};
 /* ---------- events ---------- */
 main.addEventListener("click",async e=>{const g=s=>e.target.closest(s);let b;
   if(b=g("[data-tmtab]")){TM.tab=b.dataset.tmtab;tmRender();return}
