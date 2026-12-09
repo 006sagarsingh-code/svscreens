@@ -31,3 +31,5 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - Visit charge on a team quotation → owner approval → `visitFromQuote`.
 - Site kharcha / purchase (`lkt/exp/{uid}/{id}`, photos `lkt/expPhoto/{id}`) from any job screen → owner approval → Lekha's own `openVoucher` prefilled (site tag, payee, category) → voucher V-xxxx; team sees the voucher number.
 - `firebase/lkt.rules.json` updated for qseq / exp / expPhoto.
+- Payments on site (`lkt/pay/{uid}/{id}`, screenshot `lkt/payPhoto/{id}`): Cash (stays with the team member — on first approval the member is added as a Lekha holder, so Lekha's "paisa kiske paas" shows it) or UPI/Bank → Sagar/Vikas. Owner approval opens Lekha's own "Payment mili" (`billPick`) prefilled. "Not paid" (reason + promise date) goes to Lekha follow-up (`saveFu`) + job history automatically.
+- Cash handover (`lkt/csub/{uid}/{id}`) → owner approval → Lekha transfer entry (team member → Sagar/Vikas, Cash). Order-final advance also asks Cash-with-me / UPI·Bank → Sagar/Vikas (`recvH` for `openConvert`).

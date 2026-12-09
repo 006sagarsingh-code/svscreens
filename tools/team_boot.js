@@ -1,7 +1,7 @@
 /* ================= TEAM BOOT (team.html only – built by tools/build_team.py) ================= */
 /* The team page runs the original Lekha code (same warranty certificate, same quotation PDF),
    but only on the team mirror "lkt/". No ledger, khata, cash, salary or reports are ever loaded. */
-const TM={u:null,prof:null,slug:"",kind:"",name:"",mb:"",phone:"",tab:"",q:{},exp:{},qEdit:null,xEdit:null,pref:null,ready:{jobs:false,rc:false},search:"",rdb:firebase.database()};
+const TM={u:null,prof:null,slug:"",kind:"",name:"",mb:"",phone:"",tab:"",q:{},exp:{},pay:{},sub:{},qEdit:null,xEdit:null,pref:null,ready:{jobs:false,rc:false},search:"",rdb:firebase.database()};
 const TM_BANDS=[...RC_BANDS,["CRYSTAL FOLDING DOOR  -  JINDAL ALUMINIUM SECTIONS",650],["FROSTED PANEL DOOR  -  JINDAL ALUMINIUM SECTIONS",650],["SECURITY MESH + CRYSTAL FOLDING DOOR",1000],["HONEYCOMB CELLULAR FABRIC (PRINTED)  -  JINDAL ALUMINIUM SECTIONS",400]];
 const TM_UNITS=[["cm","cm",1],["in","inch",2.54],["ft","feet",30.48],["mm","mm",0.1]];
 function renderNav(){}
@@ -27,14 +27,14 @@ function tmSubscribe(){let rawJ={},rawWc={};const merge=()=>{jobs.clear();for(co
     TM.rdb.ref("lkt/config/warranty").on("value",s=>{const w=tmDec(s.val());if(w)wcCfg={...wcCfg,...w}},()=>{})}
   const mine=(p,key,flag)=>{const ref=TM.kind==="owner"?TM.rdb.ref(p):TM.rdb.ref(p+"/"+TM.u.uid);
     ref.on("value",s=>{const v=s.val()||{};const o={};if(TM.kind==="owner"){for(const uid in v)for(const id in v[uid])o[id]={...v[uid][id],uid}}else for(const id in v)o[id]={...v[id],uid:TM.u.uid};TM[key]=o;TM.ready[flag]=true;if(!sheetOpen&&!TM.qEdit&&!TM.xEdit)tmRender()},err)};
-  if(tmCanQ())mine("lkt/qreq","q","q");mine("lkt/exp","exp","x")}
+  if(tmCanQ())mine("lkt/qreq","q","q");mine("lkt/exp","exp","x");mine("lkt/pay","pay","p");mine("lkt/csub","sub","s")}
 /* ---------- shell ---------- */
-function tmHead(){const tabs=[];if(tmCanWc())tabs.push(["wc","🛡 Warranty"]);if(tmCanQ())tabs.push(["q","🧮 Quotations"]);tabs.push(["exp","₹ Kharcha"]);
+function tmHead(){const tabs=[];if(tmCanWc())tabs.push(["wc","🛡 Warranty"]);if(tmCanQ())tabs.push(["q","🧮 Quotations"]);tabs.push(["pay","💰 Payment"]);tabs.push(["exp","₹ Kharcha"]);
   return `<div class="tmhd"><a class="tmback" href="../">‹ App</a><div><b>${esc(TM.name||"SV Screens")}</b><span>${TM.kind==="install"?"Installation team":TM.kind==="sales"?"Sales & measurement":"Owner"}</span></div></div>
   <div class="tmtabs">${tabs.map(([k,l])=>`<button type="button" data-tmtab="${k}" aria-pressed="${TM.tab===k}">${l}</button>`).join("")}</div>`}
 function tmRender(){if(!TM.u)return;if(TM.qEdit)return tmQForm();if(TM.xEdit)return tmXForm();let h=tmHead();
   if(TM.err&&/PERMISSION/i.test(TM.err))h+=`<div class="warnbox">Access is not switched on for your account yet. Ask the owner to approve you in the app (More → Team access).</div>`;
-  h+=TM.tab==="wc"?tmWcList():TM.tab==="q"?tmQList():tmXList();main.innerHTML=h}
+  h+=TM.tab==="wc"?tmWcList():TM.tab==="q"?tmQList():TM.tab==="pay"?tmPList():tmXList();main.innerHTML=h}
 /* ---------- warranty (installation team) ---------- */
 function tmMine(j){const me=key(TM.name).replace(/^team\s+/,"");const tn=key(j._tn||"").replace(/^team\s+/,"");return !!(me&&tn&&(tn.includes(me)||me.includes(tn)))||(j.installers||[]).some(n=>key(n).includes(me.split(" ")[0]||"#"))}
 function tmWcCard(j){const st=j.wc&&j.wc.joinedTo?`<span class="tmpill">In card of ${esc((jobs.get(j.wc.joinedTo)||{}).bill||"")}</span>`:j.wc&&j.wc.no?`<span class="tmpill ok">✓ Certificate ${esc(j.wc.no)}${j.wc.sent?" · sent":""}</span>`:`<span class="tmpill no">Certificate not made</span>`;
@@ -62,7 +62,7 @@ function tmQList(){const L=Object.entries(TM.q).sort((a,b)=>(b[1].at||0)-(a[1].a
   if(!L.length)return h+`<div class="card"><div class="sub">No quotations yet.</div></div>`;
   return h+L.map(([id,q])=>{let C={grand:0,area:0,visit:0};try{C=rcCalc(q.d)}catch(_){}const vis=Number(q.d.visit)>0;
     return `<div class="tmcard"><div class="tmrow"><div><b>${esc(q.d.customer)}</b><div class="sub">${esc(q.no||"")} · ${esc(fmtPhone(q.d.phone))} · ${esc(dLabel(q.d.date))}${TM.kind==="owner"?" · "+esc(q.byName||""):""}</div></div>${tmQState(q)}</div>
-     <div class="sub" style="margin:6px 0">${esc(String(q.d.band||"").split("  -")[0])} · ${C.area.toFixed(2)} sq.ft · <b>${fmt(C.grand)}</b>${vis?` · visit ${fmt(C.visit)} ${q.visitOk>0?"✓ approved":q.visitOk<0?"✕ "+esc(q.visitWhy||"rejected"):"(owner approval)"}`:""}${q.finalWhy&&q.status==="saved"?`<br><b class="neg">Order final returned: ${esc(q.finalWhy)}</b>`:""}${q.status==="final"&&q.final?`<br>Advance ${q.final.chq?"cancelled cheque":fmt(toPaise(q.final.adv)||0)+(Number(q.final.adv)>0?" · "+esc(q.final.mode):"")}`:""}</div>
+     <div class="sub" style="margin:6px 0">${esc(String(q.d.band||"").split("  -")[0])} · ${C.area.toFixed(2)} sq.ft · <b>${fmt(C.grand)}</b>${vis?` · visit ${fmt(C.visit)} ${q.visitOk>0?"✓ approved":q.visitOk<0?"✕ "+esc(q.visitWhy||"rejected"):"(owner approval)"}`:""}${q.finalWhy&&q.status==="saved"?`<br><b class="neg">Order final returned: ${esc(q.finalWhy)}</b>`:""}${q.status==="final"&&q.final?`<br>Advance ${q.final.chq?"cancelled cheque":fmt(toPaise(q.final.adv)||0)+(Number(q.final.adv)>0?" · "+tmRecvTxt(q.final):"")}`:""}</div>
      <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-tmqpdf="${id}">⬇ PDF</button><button type="button" class="btn sm ghost" data-tmqwa="${id}">💬 WhatsApp</button>${q.status==="saved"?`<button type="button" class="btn sm ghost" data-tmqed="${id}">✎ Edit</button><button type="button" class="btn sm tmok" data-tmqfin="${id}">✅ Order final</button>`:""}${q.status==="final"?`<button type="button" class="btn sm ghost" data-tmqfin="${id}">✎ Change advance</button>`:""}</div></div>`}).join("")}
 function tmQForm(){const E=TM.qEdit,d=E.d;const C=rcCalc(d);const worth=rcInstWorth(d);const items=RC_ITEMS.filter(x=>x[2]);const u=d._unit;
   const rowH=(r,i)=>{const c=rcRowCalc(r);return `<div class="tmpc"><div class="tmrow"><b>Piece ${i+1}</b><button type="button" class="xbtn" data-tmqx="${i}" aria-label="Remove">✕</button></div>
@@ -111,14 +111,64 @@ function tmQWa(id){const q=TM.q[id];if(!q||!q.n)return;const d=tmQDoc(q);const C
   window.open(`https://wa.me/${waNum(d.phone)}?text=${encodeURIComponent(txt)}`,"_blank")}
 function tmQFinal(id){const q=TM.q[id];if(!q)return;const f={adv:"",mode:"Cash",chq:false,iDate:addDay(today(),7),note:"",...(q.final||{})};const C=rcCalc(q.d);
   openSheet({title:"✅ Order final · "+esc(q.d.customer),body:`<div class="tminfo" style="margin-bottom:10px">Quotation ${esc(q.no)} · total <b>${fmt(C.grand)}</b>. The owner approves this, then the order, advance and sale are added in Lekha.</div>
-    <div class="fgrid">${fld("Advance received (₹)",`<input id="tfA" inputmode="numeric" value="${esc(f.adv)}" placeholder="0">`)}${fld("Paid by",`<select id="tfM">${["Cash","UPI","Bank"].map(m=>`<option ${f.mode===m?"selected":""}>${m}</option>`).join("")}</select>`)}
+    <div class="fgrid">${fld("Advance received (₹)",`<input id="tfA" inputmode="numeric" value="${esc(f.adv)}" placeholder="0">`)}${fld("Received as",`<select id="tfM">${TM_RECV.map(([v,l])=>`<option value="${v}" ${tmRecvKey(f)===v?"selected":""}>${l}</option>`).join("")}</select>`,"full","Cash stays with you (shown in 💰 Payment) until you hand it over.")}
     ${fld("Cancelled cheque instead of advance",`<label class="row" style="gap:8px;min-height:44px"><input type="checkbox" id="tfC" ${f.chq?"checked":""} style="width:22px;height:22px"> Yes, customer gave a cancelled cheque</label>`,"full")}
     ${fld("Installation date asked",`<input type="date" id="tfI" value="${esc(f.iDate)}" min="${today()}">`)}${fld("Note for owner",`<input id="tfN" value="${esc(f.note)}" placeholder="optional">`,"full")}</div>`,
     foot:`<button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="tfGo">Send for approval</button>`,
     onMount(r){r.querySelector("#tfGo").onclick=async e=>{const adv=Number(String(r.querySelector("#tfA").value).replace(/[^\d.]/g,""))||0,chq=r.querySelector("#tfC").checked;
       if(!adv&&!chq)return toast("Enter the advance, or tick cancelled cheque",true);if(adv*100>C.grand)return toast("Advance is more than the total",true);
-      e.target.disabled=true;const fin={adv,mode:r.querySelector("#tfM").value,chq,iDate:r.querySelector("#tfI").value,note:r.querySelector("#tfN").value.trim(),at:new Date().toISOString()};
+      e.target.disabled=true;const fin={adv,...tmRecvOf(r.querySelector("#tfM").value),chq,iDate:r.querySelector("#tfI").value,note:r.querySelector("#tfN").value.trim(),at:new Date().toISOString()};
       try{await TM.rdb.ref(`lkt/qreq/${q.uid}/${id}`).update({status:"final",final:fin,finalWhy:null});TM.q[id]={...q,status:"final",final:fin};closeSheet();toast("✓ Sent to owner for order approval")}catch(er){e.target.disabled=false;toast("Could not save: "+(er&&er.code||er),true)}}}})}
+/* ---------- payments on site (everyone) ---------- */
+const TM_RECV=[["cash","💵 Cash – stays with me"],["upi:Sagar","UPI → Sagar"],["bank:Sagar","Bank transfer → Sagar"],["upi:Vikas","UPI → Vikas"],["bank:Vikas","Bank transfer → Vikas"]];
+function tmRecvOf(v){if(v==="cash")return {mode:"cash",to:"",bmode:""};const [m,to]=v.split(":");return {mode:"bank",to,bmode:m==="upi"?"UPI":"Bank"}}
+function tmRecvKey(f){return f&&f.mode==="bank"?(f.bmode==="Bank"?"bank:":"upi:")+(f.to||"Sagar"):"cash"}
+function tmRecvTxt(f){return f.mode==="cash"?"Cash with "+esc(f.byName||"me"):esc(f.bmode||"UPI")+" → "+esc(f.to||"")}
+const TM_NOPAY=["Will pay later","Not at home","Work complaint first","Refused to pay","Other"];
+function tmCash(){const live=x=>x.status!=="rejected";let inn=0,pend=0;for(const x of Object.values(TM.pay))if(x.kind==="pay"&&x.mode==="cash"&&live(x)){inn+=Number(x.amount)||0;if(x.status==="pending")pend+=Number(x.amount)||0}
+  for(const q of Object.values(TM.q))if(q.final&&q.final.mode==="cash"&&!q.final.chq&&(q.status==="final"||q.status==="approved"))inn+=Number(q.final.adv)||0;
+  let out=0;for(const x of Object.values(TM.sub))if(live(x))out+=Number(x.amount)||0;return {hand:Math.max(inn-out,0),pend}}
+function tmPList(){const C=tmCash();const q=key(TM.search);
+  const L=[...jobs.values()].filter(j=>!q||key(j.customer+" "+j.phone+" "+j.address+" "+j.bill).includes(q)).sort((a,b)=>((b._m&&b._m.due)||0)-((a._m&&a._m.due)||0)||String(b.dueDate).localeCompare(String(a.dueDate)));
+  const R=Object.entries(TM.pay).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,25);
+  let h=`<div class="tmcash"><div><span>Cash with you</span><b>${fmt(C.hand*100)}</b>${C.pend?`<em>${fmt(C.pend*100)} waiting for owner check</em>`:""}</div>${C.hand>0?`<button type="button" class="btn" data-tmsub="1">🤝 Hand over cash</button>`:""}</div>
+   <div class="tminfo">Record every payment the customer gives you. Cash stays in your name until you hand it over. UPI / bank goes to Sagar or Vikas. If the customer doesn't pay, tap <b>Not paid</b> — the office follows up.</div>
+   <input class="tmsearch" data-tmsearch value="${esc(TM.search)}" placeholder="Search customer, mobile, order no.">`;
+  if(!TM.ready.jobs)return h+`<div class="sub">Loading…</div>`;
+  h+=`<div class="tmsec">Direct SV Screens orders (${L.length})</div>`+(L.length?L.slice(0,q?40:20).map(j=>{const due=j._m&&j._m.due||0;return `<div class="tmcard"><div class="tmrow"><div><b>${esc(j.customer)}</b><div class="sub">${esc(j.bill||"")} · ${j.status==="done"?"Installed "+esc(dLabel(j.doneAt)):"Install "+esc(dLabel(j.dueDate))}</div></div>${due>0?`<span class="tmpill no">Due ${fmt(due)}</span>`:j.status==="done"?`<span class="tmpill ok">Clear</span>`:`<span class="tmpill">Open order</span>`}</div>
+    <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn sm tmok" data-tmpay="${j.id}">💰 Payment received</button><button type="button" class="btn sm ghost" data-tmnop="${j.id}">✕ Not paid</button></div></div>`}).join(""):`<div class="sub">No direct order found.</div>`);
+  if(R.length)h+=`<div class="tmsec">My entries</div>`+R.map(([id,x])=>`<div class="tmcard"><div class="tmrow"><div><b>${x.kind==="notpaid"?"Not paid · "+esc(x.reason||""):fmt((Number(x.amount)||0)*100)+" · "+(x.mode==="cash"?"Cash":esc(x.bmode)+" → "+esc(x.to))}</b><div class="sub">${esc(x.customer||"")} · ${esc(x.bill||"")} · ${esc(dLabel(x.date))}${x.promise?" · promise "+esc(dLabel(x.promise)):""}</div></div>${x.status==="approved"?`<span class="tmpill ok">✓ ${x.kind==="notpaid"?"Sent to office":"In Lekha"}</span>`:x.status==="rejected"?`<span class="tmpill no">Rejected</span>`:`<span class="tmpill wait">⏳ Owner check</span>`}</div>${x.status==="rejected"&&x.why?`<div class="sub neg"><b>Reason: ${esc(x.why)}</b></div>`:""}</div>`).join("");
+  const S=Object.entries(TM.sub).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,10);
+  if(S.length)h+=`<div class="tmsec">Cash handed over</div>`+S.map(([id,x])=>`<div class="tmcard"><div class="tmrow"><div><b>${fmt((Number(x.amount)||0)*100)} → ${esc(x.to)}</b><div class="sub">${esc(dLabel(x.date))}</div></div>${x.status==="approved"?`<span class="tmpill ok">✓ Received</span>`:x.status==="rejected"?`<span class="tmpill no">Not received</span>`:`<span class="tmpill wait">⏳ Owner check</span>`}</div></div>`).join("");
+  return h}
+function tmPayForm(jid){const j=jobs.get(jid);if(!j)return;const due=j._m&&j._m.due?j._m.due/100:"";let shot="";
+  openSheet({title:"💰 Payment · "+esc(j.customer),body:`<div class="tminfo" style="margin-bottom:10px">${esc(j.bill||"")}${due?` · balance <b>${fmt(due*100)}</b>`:""}</div>
+    <div class="fgrid">${fld("Amount received (₹)",`<input id="tpA" inputmode="decimal" value="${esc(due)}" placeholder="0">`)}${fld("Date",`<input type="date" id="tpD" value="${today()}" max="${today()}">`)}
+    ${fld("Received as",`<div class="chips">${TM_RECV.map(([v,l],i)=>`<button type="button" class="chip" data-tpm="${v}" aria-pressed="${i===0}">${l}</button>`).join("")}</div>`,"full")}
+    ${fld("UPI / bank reference (optional)",`<input id="tpR" placeholder="UTR / last 4 digits">`,"full")}${fld("Note (optional)",`<input id="tpN">`,"full")}</div>
+    <label class="tmphoto" style="margin-top:8px"><i>📸</i><b>Payment screenshot</b><span id="tpS">Optional</span><input type="file" accept="image/*" id="tpF" hidden></label>`,
+    foot:`<button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="tpGo">Save</button>`,
+    onMount(r){let mv="cash";r.querySelectorAll("[data-tpm]").forEach(b=>b.onclick=()=>{mv=b.dataset.tpm;r.querySelectorAll("[data-tpm]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+      r.querySelector("#tpF").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{shot=await tmShrink(f);r.querySelector("#tpS").textContent="✓ Added"}catch(_){toast("Could not read the photo",true)}};
+      r.querySelector("#tpGo").onclick=async e=>{const amt=Number(String(r.querySelector("#tpA").value).replace(/[^\d.]/g,""))||0;if(!(amt>0))return toast("Enter the amount",true);if(due&&amt>due*1.5)return toast("Amount is much more than the balance – check it",true);
+        e.target.disabled=true;const uid=TM.u.uid;const ref=TM.rdb.ref(`lkt/pay/${uid}`).push();
+        const rec={status:"pending",kind:"pay",jobId:j.id,bill:j.bill||"",customer:j.customer||"",amount:amt,...tmRecvOf(mv),ref:r.querySelector("#tpR").value.trim(),note:r.querySelector("#tpN").value.trim(),date:r.querySelector("#tpD").value||today(),by:TM.slug,byName:TM.name,uid,at:Date.now(),photo:shot?1:0};
+        try{await ref.set(rec);if(shot)try{await TM.rdb.ref(`lkt/payPhoto/${ref.key}/shot`).set(shot)}catch(_){toast("Saved, screenshot did not upload",true)}closeSheet();TM.tab="pay";tmRender();toast(rec.mode==="cash"?"✓ Saved · cash is in your name now":"✓ Saved · owner will check")}catch(er){e.target.disabled=false;toast("Could not save: "+(er&&er.code||er),true)}}}})}
+function tmNoPay(jid){const j=jobs.get(jid);if(!j)return;const due=j._m&&j._m.due?j._m.due/100:"";
+  openSheet({title:"✕ Not paid · "+esc(j.customer),body:`${fld("Why",`<div class="chips">${TM_NOPAY.map((x,i)=>`<button type="button" class="chip" data-tnr="${esc(x)}" aria-pressed="${i===0}">${esc(x)}</button>`).join("")}</div>`,"full")}
+    <div class="fgrid">${fld("Promised date",`<input type="date" id="tnD" min="${today()}" value="${addDay(today(),3)}">`)}${fld("Amount pending (₹)",`<input id="tnA" inputmode="decimal" value="${esc(due)}">`)}${fld("Note",`<input id="tnN" placeholder="e.g. will pay after Diwali">`,"full")}</div>`,
+    foot:`<button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="tnGo">Save</button>`,
+    onMount(r){let why=TM_NOPAY[0];r.querySelectorAll("[data-tnr]").forEach(b=>b.onclick=()=>{why=b.dataset.tnr;r.querySelectorAll("[data-tnr]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+      r.querySelector("#tnGo").onclick=async e=>{e.target.disabled=true;const uid=TM.u.uid;
+        const rec={status:"pending",kind:"notpaid",jobId:j.id,bill:j.bill||"",customer:j.customer||"",reason:why,promise:r.querySelector("#tnD").value,amount:Number(String(r.querySelector("#tnA").value).replace(/[^\d.]/g,""))||0,note:r.querySelector("#tnN").value.trim(),date:today(),by:TM.slug,byName:TM.name,uid,at:Date.now()};
+        try{await TM.rdb.ref(`lkt/pay/${uid}`).push().set(rec);closeSheet();TM.tab="pay";tmRender();toast("✓ Office will follow up")}catch(er){e.target.disabled=false;toast("Could not save: "+(er&&er.code||er),true)}}}})}
+function tmSubForm(){const C=tmCash();
+  openSheet({title:"🤝 Hand over cash",body:`<div class="tminfo" style="margin-bottom:10px">Cash with you: <b>${fmt(C.hand*100)}</b></div><div class="fgrid">${fld("Amount (₹)",`<input id="tsA" inputmode="decimal" value="${C.hand}">`)}${fld("Given to",`<div class="chips">${["Sagar","Vikas"].map((x,i)=>`<button type="button" class="chip" data-tst="${x}" aria-pressed="${i===0}">${x}</button>`).join("")}</div>`)}${fld("Note",`<input id="tsN">`,"full")}</div>`,
+    foot:`<button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="button" id="tsGo">Save</button>`,
+    onMount(r){let to="Sagar";r.querySelectorAll("[data-tst]").forEach(b=>b.onclick=()=>{to=b.dataset.tst;r.querySelectorAll("[data-tst]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+      r.querySelector("#tsGo").onclick=async e=>{const amt=Number(String(r.querySelector("#tsA").value).replace(/[^\d.]/g,""))||0;if(!(amt>0))return toast("Enter the amount",true);if(amt>C.hand)return toast("More than the cash with you",true);
+        e.target.disabled=true;const uid=TM.u.uid;const rec={status:"pending",amount:amt,to,note:r.querySelector("#tsN").value.trim(),date:today(),by:TM.slug,byName:TM.name,uid,at:Date.now()};
+        try{await TM.rdb.ref(`lkt/csub/${uid}`).push().set(rec);closeSheet();tmRender();toast(`✓ Saved · ${to} will confirm`)}catch(er){e.target.disabled=false;toast("Could not save: "+(er&&er.code||er),true)}}}})}
 /* ---------- site kharcha / purchase (everyone) ---------- */
 const TM_XCATS=["Petrol","Silicone","Screw / rivet / fastener","Double tape","Porter","Tempo / transport","Rickshaw kiraya","Parking / toll","Labour / karigar","Chai-pani / khana","Tools","Bike repair / puncture","Other kharcha"];
 function tmXState(x){return x.status==="approved"?`<span class="tmpill ok">✓ ${esc(x.vno||"Approved")}</span>`:x.status==="rejected"?`<span class="tmpill no">Rejected</span>`:`<span class="tmpill wait">⏳ Owner approval</span>`}
@@ -155,6 +205,9 @@ main.addEventListener("click",async e=>{const g=s=>e.target.closest(s);let b;
   if(b=g("[data-tmqpdf]")){tmQPdf(b.dataset.tmqpdf,b);return}
   if(b=g("[data-tmqwa]")){tmQWa(b.dataset.tmqwa);return}
   if(b=g("[data-tmxnew]")){tmXOpen(null);return}
+  if(b=g("[data-tmpay]")){tmPayForm(b.dataset.tmpay);return}
+  if(b=g("[data-tmnop]")){tmNoPay(b.dataset.tmnop);return}
+  if(b=g("[data-tmsub]")){tmSubForm();return}
   if(TM.xEdit){const X=TM.xEdit;
     if(g("[data-tmxcancel]")){TM.xEdit=null;tmRender();return}
     if(b=g("[data-tmxc]")){X.cat=b.dataset.tmxc;tmXForm();return}
@@ -192,9 +245,10 @@ main.addEventListener("change",async e=>{const t=e.target;
   if(TM.kind==="factory"){main.innerHTML=`<div class="card"><h3>Not available</h3><p class="sub">These tools are for the installation and sales teams.</p><a class="btn" href="../">Back to app</a></div>`;return}
   {const full=String((TM.prof&&TM.prof.name)||TM.name).toUpperCase();const f1=key(full.replace(/^TEAM\s+/,"")).split(" ")[0];TM.mb=MB_DEFAULT.find(n=>key(n).split(" ")[0]===f1)||full}
   try{TM.pref=JSON.parse(sessionStorage.getItem("svs-tpref")||"null")}catch(_){}
-  const want=(location.hash.match(/#(wc|q|exp)/)||[])[1]||(TM.pref&&TM.pref.mode);TM.tab=want==="q"&&tmCanQ()?"q":want==="wc"&&tmCanWc()?"wc":want==="exp"?"exp":tmCanWc()?"wc":"q";
+  const want=(location.hash.match(/#(wc|q|exp|pay)/)||[])[1]||(TM.pref&&TM.pref.mode);TM.tab=want==="q"&&tmCanQ()?"q":want==="wc"&&tmCanWc()?"wc":want==="exp"?"exp":want==="pay"?"pay":tmCanWc()?"wc":"q";
   tmSubscribe();tmRender();
   if(TM.pref&&TM.pref.mode==="q"&&tmCanQ())tmQOpen("",TM.pref);
+  if(TM.pref&&TM.pref.mode==="pay"){const go=()=>{if(!TM.ready.jobs)return setTimeout(go,300);const m=[...jobs.values()].filter(j=>tmPh(j.phone)&&tmPh(j.phone)===tmPh(TM.pref.mob));if(m.length===1)tmPayForm(m[0].id);else{TM.search=m.length?tmPh(TM.pref.mob):"";tmRender();if(!m.length)toast("No direct SV Screens order for this customer – call the office",true)}try{sessionStorage.removeItem("svs-tpref")}catch(_){}};go()}
   if(TM.pref&&TM.pref.mode==="exp"){const go=()=>{if(!TM.ready.jobs)return setTimeout(go,300);tmXOpen(TM.pref)};go()}
   if(TM.pref&&TM.pref.mode==="wc"&&tmCanWc()){const tryOpen=()=>{if(!TM.ready.jobs||!TM.ready.rc)return setTimeout(tryOpen,300);const m=[...jobs.values()].filter(j=>tmPh(j.phone)&&tmPh(j.phone)===tmPh(TM.pref.mob));if(m.length===1){TM.prefDone=true;openWarranty(m[0].id)}else{TM.search=m.length?tmPh(TM.pref.mob):"";tmRender()}try{sessionStorage.removeItem("svs-tpref")}catch(_){}};tryOpen()}
 })();

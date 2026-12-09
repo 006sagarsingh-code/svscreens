@@ -1753,23 +1753,25 @@ function teamTool(mode,s){try{sessionStorage.setItem("svs-tpref",JSON.stringify(
 const _renderJobT=renderJob;renderJob=function(slug,id){_renderJobT(slug,id);const f=stopById(id);const s=f&&f.s;if(!s||!$("jBack"))return;
   const card=isInst(slug)?(isComp(s)?"":`<button class="ttool anim" id="jWC"><i>🛡</i><div><b>Warranty certificate</b><span>After installation – direct SV Screens customers only</span></div><em>›</em></button>`)
     :isComp(s)?"":`<button class="ttool anim" id="jQT"><i>🧮</i><div><b>Make quotation</b><span>Name, mobile & address filled in · owner approves</span></div><em>›</em></button>`;
+  const pyb=isComp(s)?"":`<button class="ttool anim" id="jPY"><i>💰</i><div><b>Payment from customer</b><span>Received (cash / UPI to Sagar or Vikas) or not paid</span></div><em>›</em></button>`;
   const kh=`<button class="ttool anim" id="jEX"><i>₹</i><div><b>Kharcha / purchase for this site</b><span>Petrol, silicone, porter… with bill photo · owner approves</span></div><em>›</em></button>`;
-  {const c=document.querySelector("#view .card:nth-of-type(2)");if(c)c.insertAdjacentHTML("afterend",card+kh)}
+  {const c=document.querySelector("#view .card:nth-of-type(2)");if(c)c.insertAdjacentHTML("afterend",card+pyb+kh)}
+  if($("jPY"))$("jPY").onclick=()=>teamTool("pay",s);
   if($("jEX"))$("jEX").onclick=()=>teamTool("exp",s);
   if($("jWC"))$("jWC").onclick=()=>teamTool("wc",s);if($("jQT"))$("jQT").onclick=()=>teamTool("q",s);if($("jQ"))$("jQ").onclick=()=>teamTool("q",s)};
 const _renderExecT=renderExec;renderExec=function(slug){_renderExecT(slug);if(JOPEN||TTAB!=="home"||!execBy(slug)||isFactory(slug))return;
   if($("tQuote"))$("tQuote").onclick=()=>teamTool("q");
   const v=$("view");if(!v||$("tTool"))return;const nxt=v.querySelector(".sec")||v.querySelector(".tstats");
   const h=isInst(slug)?`<button class="ttool anim" id="tTool"><i>🛡</i><div><b>Warranty certificates</b><span>Make & send after installation</span></div><em>›</em></button>`:`<button class="ttool anim" id="tTool"><i>🧮</i><div><b>My quotations</b><span>Make new · see approved · download PDF</span></div><em>›</em></button>`;
-  const h2=`<button class="ttool anim" id="tExp"><i>₹</i><div><b>My kharcha</b><span>Add petrol / purchase · see approved vouchers</span></div><em>›</em></button>`;
-  if(nxt)nxt.insertAdjacentHTML("beforebegin",h+h2);else v.insertAdjacentHTML("beforeend",h+h2);$("tTool").onclick=()=>teamTool(isInst(slug)?"wc":"q");$("tExp").onclick=()=>teamTool("exp")};
+  const h3=`<button class="ttool anim" id="tPay"><i>💰</i><div><b>Payments & cash with me</b><span>Record payment · hand over cash</span></div><em>›</em></button>`;const h2=`<button class="ttool anim" id="tExp"><i>₹</i><div><b>My kharcha</b><span>Add petrol / purchase · see approved vouchers</span></div><em>›</em></button>`;
+  if(nxt)nxt.insertAdjacentHTML("beforebegin",h+h3+h2);else v.insertAdjacentHTML("beforeend",h+h3+h2);$("tPay").onclick=()=>teamTool("pay");$("tTool").onclick=()=>teamTool(isInst(slug)?"wc":"q");$("tExp").onclick=()=>teamTool("exp")};
 const _renderQuoteT=renderQuote;renderQuote=function(){if(!isOwner){view="exec";teamTool("q");return}return _renderQuoteT()};
 // team can only open its own screens – everything else is owner-only
 const _renderT=render;render=function(){if(!isOwner&&session&&!["exec","quote","auth","splash","verify","profile","pending","perm"].includes(view))view="exec";return _renderT.apply(this,arguments)};
 // owner: team quotations waiting for approval
 let TQ_N=0,TX_N=0,TQ_ON=false;
-function tqSubscribe(){if(TQ_ON||!isOwner)return;TQ_ON=true;RDB.ref("lkt/exp").on("value",s=>{const v=s.val()||{};let n=0;for(const u in v)for(const id in v[u])if(v[u][id]&&v[u][id].status==="pending")n++;const ch=n!==TX_N;TX_N=n;if(ch&&view==="owner"&&!$("mask").classList.contains("on"))render()},()=>{});RDB.ref("lkt/qreq").on("value",s=>{const v=s.val()||{};let n=0;for(const u in v)for(const id in v[u])if(v[u][id]&&v[u][id].status==="final")n++;for(const u in v)for(const id in v[u]){const q=v[u][id];if(q&&Number(q.d&&q.d.visit)>0&&!q.visitOk&&q.status!=="approved")n++}const ch=n!==TQ_N;TQ_N=n;if(ch&&view==="owner"&&!$("mask").classList.contains("on"))render()},()=>{})}
-const _ownerAlertsT=ownerAlerts;ownerAlerts=function(){tqSubscribe();const A=_ownerAlertsT();if(TQ_N+TX_N)A.unshift({c:"y",t:`✅ Team approvals waiting – ${[TQ_N?TQ_N+" order/visit":"",TX_N?TX_N+" kharcha":""].filter(Boolean).join(" · ")}`,go:"lekhaq"});return A};
+function tqSubscribe(){if(TQ_ON||!isOwner)return;TQ_ON=true;const XC={exp:0,pay:0,csub:0};["exp","pay","csub"].forEach(k=>RDB.ref("lkt/"+k).on("value",s=>{const v=s.val()||{};let n=0;for(const u in v)for(const id in v[u])if(v[u][id]&&v[u][id].status==="pending"&&v[u][id].kind!=="notpaid")n++;XC[k]=n;n=XC.exp+XC.pay+XC.csub;const ch=n!==TX_N;TX_N=n;if(ch&&view==="owner"&&!$("mask").classList.contains("on"))render()},()=>{}));RDB.ref("lkt/qreq").on("value",s=>{const v=s.val()||{};let n=0;for(const u in v)for(const id in v[u])if(v[u][id]&&v[u][id].status==="final")n++;for(const u in v)for(const id in v[u]){const q=v[u][id];if(q&&Number(q.d&&q.d.visit)>0&&!q.visitOk&&q.status!=="approved")n++}const ch=n!==TQ_N;TQ_N=n;if(ch&&view==="owner"&&!$("mask").classList.contains("on"))render()},()=>{})}
+const _ownerAlertsT=ownerAlerts;ownerAlerts=function(){tqSubscribe();const A=_ownerAlertsT();if(TQ_N+TX_N)A.unshift({c:"y",t:`✅ Team approvals waiting – ${[TQ_N?TQ_N+" order/visit":"",TX_N?TX_N+" payment/kharcha":""].filter(Boolean).join(" · ")}`,go:"lekhaq"});return A};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-go="lekhaq"]');if(b){e.stopPropagation();e.preventDefault();location.href="lekha/#qappr"}},true);
 </script>
 </body>

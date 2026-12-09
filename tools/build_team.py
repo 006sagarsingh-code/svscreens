@@ -34,6 +34,9 @@ if START + "try{lktStart()}" not in s:
 VH = "const id=await addEntry(e);toast(`✓ ${vno} save · ab WhatsApp group me bhejo`);"
 if "lktExpDone(st._lkexp" not in s:
     s = one(s, VH, "const id=await addEntry(e);if(st._lkexp&&typeof lktExpDone===\"function\")lktExpDone(st._lkexp,vno,id);toast(`✓ ${vno} save · ab WhatsApp group me bhejo`);", "voucher hook")
+PH = 'const waIds=[];if(e.amount>0){const ref=db.collection("entries").doc();await ref.set(e);entries.set(ref.id,{...e,id:ref.id});waIds.push(ref.id)}'
+if "lktPayDone(d._lkpay" not in s:
+    s = one(s, PH, PH + 'if(d._lkpay&&typeof lktPayDone==="function")lktPayDone(d._lkpay,waIds[0]||"");', "saveEntry hook")
 NX = "function rcNextNo(){let n=rcCfg.next||1587;"
 if "LKT.qnext>n" not in s:
     s = one(s, NX, NX + "try{if(LKT.qnext>n)n=LKT.qnext}catch(_){}", "rcNextNo")
@@ -73,7 +76,8 @@ body{padding-bottom:30px!important}main.wrap{max-width:640px}
 .tmcalc{margin-top:8px;font-size:13.5px;background:var(--bg);border-radius:10px;padding:8px 10px}
 .tmform input,.tmform select,.tmform textarea{font-size:16px}
 .tmsum .tmrow{padding:6px 0;border-top:1px solid var(--line)}.tmsum .tmrow:first-child{border-top:0}.tmtot b{font-size:20px}
-.sfoot{flex-wrap:wrap}.tmok{background:var(--pos)!important;border-color:var(--pos)!important;color:#fff!important}
+.sfoot{flex-wrap:wrap}.tmcash{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0e0d0b;color:#e8cf8a;border-radius:18px;padding:16px;margin-bottom:12px}.tmcash span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}.tmcash b{display:block;font-size:28px}.tmcash em{display:block;font-style:normal;font-size:12px;opacity:.75}.tmcash .btn{flex:none}
+.tmok{background:var(--pos)!important;border-color:var(--pos)!important;color:#fff!important}
 .tmphoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:120px;border:2px dashed var(--line2);border-radius:14px;background:var(--bg);cursor:pointer;text-align:center;padding:8px;overflow:hidden}.tmphoto i{font-style:normal;font-size:30px}.tmphoto b{font-size:14px}.tmphoto span{font-size:12px;color:var(--muted)}.tmphoto img{width:100%;height:80px;object-fit:cover;border-radius:10px}
 .chips .chip{min-height:42px}.sfoot .btn{flex:1 1 40%;min-height:48px}
 @media (max-width:380px){.tmg3{grid-template-columns:1fr 1fr}}

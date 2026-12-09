@@ -46,6 +46,31 @@
           ".validate": "newData.isString() && newData.val().length < 900000"
         }
       }
+    },
+    "pay": {
+      "$uid": {
+        ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid",
+        "$id": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid && !data.exists() && newData.child('status').val() == 'pending'"
+        }
+      }
+    },
+    "csub": {
+      "$uid": {
+        ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid",
+        "$id": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid && !data.exists() && newData.child('status').val() == 'pending'"
+        }
+      }
+    },
+    "payPhoto": {
+      ".read": "auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true",
+      "$id": {
+        "$k": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && !data.exists() && root.child('lkt/pay/' + auth.uid + '/' + $id).exists()",
+          ".validate": "newData.isString() && newData.val().length < 900000"
+        }
+      }
     }
   }
 }
