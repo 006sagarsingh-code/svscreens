@@ -107,6 +107,58 @@ function lktOpenList(){const T=lktTodo();if(!lktN(T)){toast("Koi approval baaki 
         openSheet({title:"Reject",body:fld("Wajah (team ko dikhegi)",`<input id="lkqWhy" placeholder="jaise: bill photo saaf nahi">`,"full"),foot:`<button class="btn" type="button" id="lkqGo">Reject</button>`,onMount(r2){r2.querySelector("#lkqGo").onclick=async()=>{const why=r2.querySelector("#lkqWhy").value.trim()||"Owner ne reject kiya";
           try{const path=k==="exp"?`lkt/exp/${uid}/${id}`:k==="pay"?`lkt/pay/${uid}/${id}`:k==="sub"?`lkt/csub/${uid}/${id}`:`lkt/qreq/${uid}/${id}`;const up=k==="exp"||k==="pay"||k==="sub"?{status:"rejected",why}:k==="vis"?{visitOk:-1,visitWhy:why}:{status:"saved",finalWhy:why,final:null};await LKT.rdb.ref(path).update({...up,dAt:Date.now()});toast("Reject ho gaya");lktOpenList()}catch(e){toast("Save nahi hua: "+(e&&e.code||e),true)}}}})})}})}
 async function lktExpDone(ref,vno,eid){try{await LKT.rdb.ref(`lkt/exp/${ref.uid}/${ref.id}`).update({status:"approved",vno,eid,dAt:Date.now()});toast("✓ "+vno+" · team ko dikh gaya")}catch(e){console.warn("lkt exp",e)}}
+/* ================= VIHAAN · owner's checker (free, runs inside Lekha, no outside AI) =================
+   Uses Lekha's own "Munshi ki jaanch" (healthIssues) for the hisaab and adds orders, quotations, visits, team and cash checks,
+   a 100-point score and data-based suggestions. Opens from the 🤖 button or lekha/#vihaan. */
+const VH_OWN=/^(sagar|vikas)$/i;
+function vhIssues(){const td=today(),out=[];const add=(g,sev,ic,t,s,act)=>out.push({g,sev,ic,t,s,act});
+  try{for(const x of healthIssues())out.push({g:"Hisaab",sev:x.sev,ic:x.ic,t:x.t,s:x.s,act:{hlo:x.id}})}catch(e){console.warn("vh health",e)}
+  try{const B=balances();for(const h of holders()){if(VH_OWN.test(h))continue;const c=B.by[h+"|Cash"]||0;if(c<=0)continue;
+      const last=[...entries.values()].filter(e=>e.status==="active"&&e.type==="transfer"&&key(hOf(e,"fromH"))===key(h)).map(e=>e.date).sort().pop()||"";
+      const first=[...entries.values()].filter(e=>e.status==="active"&&e.type==="receipt"&&key(hOf(e))===key(h)&&e.date>last).map(e=>e.date).sort()[0]||td;const age=-dayDiff(first);
+      if(age>=2)add("Team cash",age>=4?3:2,"💵",`${h} ke paas ${fmt(c)} cash ${age} din se`,"Jama karwao · jab tak jama nahi, paisa company ke haath me nahi hai",null)}}catch(e){console.warn("vh cash",e)}
+  for(const j of jobs.values()){if(j.kind!=="order"||j.removed||["cancelled","removed"].includes(j.status))continue;const mo=jobMoney(j);const nm=`${j.customer||""} (${billNo(j.id)})`;
+    if(j.status==="open"&&j.dueDate&&j.dueDate<td)add("Orders",3,"⏰",`Installation date nikal gayi: ${nm}`,`${dLabel(j.dueDate)} thi · lagao ya nayi date daalo (wajah ke saath)`,{job:j.id});
+    if(j.status==="open"&&j.dueDate&&dayDiff(j.dueDate)>=0&&dayDiff(j.dueDate)<=2&&matPending(j).length)add("Orders",2,"🧰",`Material ready nahi: ${nm}`,`Installation ${dLabel(j.dueDate)} · baaki: ${matPending(j).map(x=>x.n||x.name||x).slice(0,3).join(", ")}`,{job:j.id});
+    if(j.status==="open"&&!mo.got&&!j.chq&&String(j.orderDate||"")<addDay(td,-1))add("Orders",2,"💸",`Advance nahi aaya: ${nm}`,"Order bina advance ke chal raha hai · confirm karo",{job:j.id});
+    if(j.status==="done"&&lktIsDirect(j)&&!(j.wc&&(j.wc.no||j.wc.joinedTo))&&String(j.doneAt||"")<=addDay(td,-2)&&String(j.doneAt||"")>=addDay(td,-60))add("Orders",2,"🛡",`Warranty certificate nahi diya: ${nm}`,`Installed ${dLabel(j.doneAt)} · team app me 1 tap me ban jata hai`,{job:j.id});
+    if(j.status==="done"&&mo.due>0&&String(j.doneAt||"")<=addDay(td,-7)){const pi=pInfo("lena",key(jobParty(j)))||{};if(!pi.promiseDate||pi.promiseDate<td)add("Payment",mo.due>=500000?3:2,"📞",`${fmt(mo.due)} baaki · ${nm}`,`Installation ${-dayDiff(j.doneAt)} din pehle · ${pi.promiseDate?"vaada "+dLabel(pi.promiseDate)+" nikal gaya":"follow-up date nahi"}`,{job:j.id})}}
+  try{const P=pipeList();const due=P.filter(qDue);if(due.length)add("Quotations",due.length>=5?2:1,"🔥",`${due.length} quotation ka follow-up aaj`,`Total ${fmt(due.reduce((a,x)=>a+(x.totals&&x.totals.grand||0),0))} · har din ki deri se order haath se jaata hai`,{pipe:1});
+    const old=P.filter(x=>qAge(x)>30);if(old.length)add("Quotations",1,"🗓",`${old.length} quotation 30 din se purani (expire)`,"Nayi date se dobara bhejo ya 'Nahi hua' me wajah ke saath band karo",{pipe:1})}catch(e){}
+  try{for(const v of visits.values()){if(!v||v.deleted||v.result==="final"||v.result==="no"||v.jobId||v.quoteId)continue;if(!v.date||v.date>addDay(td,-1)||v.date<addDay(td,-30))continue;
+      add("Visits",2,"🧭",`Visit hui, quotation nahi bani: ${v.customer||""}`,`${dLabel(v.date)} · ${v.exec||""} · quotation bhejo ya result likho`,{visit:v.id})}}catch(e){}
+  try{const T=lktTodo();const old=[...T.ord,...T.pay,...T.sub,...T.exp].filter(x=>(x.at||0)<Date.now()-864e5);if(old.length)add("Team",2,"✅",`${old.length} team approval 1 din se pending`,"Raat ko ek baar me approve karo · cash aur hisaab tabhi milte hain",{appr:1});
+    const np=T.exp.filter(x=>!x.photos&&Number(x.amount)>=500);if(np.length)add("Team",1,"🧾",`${np.length} kharcha ₹500+ bina bill photo`,np.map(x=>`${x.byName} ${fmt(toPaise(x.amount))}`).slice(0,3).join(" · "),{appr:1})}catch(e){}
+  return out.sort((a,b)=>b.sev-a.sev)}
+function vhScore(L){return Math.max(0,100-L.reduce((a,x)=>a+(x.sev>=3?6:x.sev===2?3:1),0))}
+function vhSuggest(){const td=today(),m=td.slice(0,7),out=[];const S=(t,s)=>out.push({t,s});
+  try{const Q=[...rcRecs.values()].filter(x=>x.type==="quote"&&!x.os&&!x.voided&&String(x.date||"").slice(0,7)===m);const cv=Q.filter(x=>x.status==="converted").length;
+    if(Q.length>=5){const pc=Math.round(cv*100/Q.length);S(`Is mahine quotation → order: ${pc}% (${cv}/${Q.length})`,pc<30?"30% se kam hai · quotation ke 24 ghante me follow-up aur Sat/Sun visit slot offer karo":"Achha chal raha hai · isi follow-up rhythm ko rakho")}
+    const by={};for(const x of Q){const k=String(x.mBy||x.exec||"?").toUpperCase();by[k]=by[k]||{n:0,c:0};by[k].n++;if(x.status==="converted")by[k].c++}
+    const R=Object.entries(by).filter(([,v])=>v.n>=3).map(([k,v])=>({k,p:Math.round(v.c*100/v.n),n:v.n})).sort((a,b)=>b.p-a.p);
+    if(R.length>=2)S(`Executive conversion: ${R.map(x=>`${x.k.split(" ")[0]} ${x.p}%`).join(" · ")}`,`${R[0].k.split(" ")[0]} ka tareeka baaki team ko sikhao`)}catch(e){}
+  try{const V=[...visits.values()].filter(v=>v&&String(v.date||"").slice(0,7)===m);if(V.length>=5){const wq=V.filter(v=>v.quoteId||v.jobId||v.result==="final").length;const pc=Math.round(wq*100/V.length);if(pc<90)S(`Sirf ${pc}% visit par quotation bani`,"Har visit par usi din quotation bane · team app me Save karte hi number + PDF milta hai")}}catch(e){}
+  try{const D=[...jobs.values()].filter(j=>j.kind==="order"&&j.status==="done"&&lktIsDirect(j)&&String(j.doneAt||"").slice(0,7)===m);if(D.length>=3){const w=D.filter(j=>j.wc&&(j.wc.no||j.wc.joinedTo)).length;const pc=Math.round(w*100/D.length);if(pc<100)S(`Warranty certificate: ${pc}% installations par`,"Certificate + Google review request se repeat aur referral orders badhte hain")}}catch(e){}
+  try{const pm=addMonth(m,-1);const ex=mm=>{const o={};for(const e of active())if(e.type==="expense"&&e.month===mm&&!e.drawing)o[e.category]=(o[e.category]||0)+e.amount;return o};const a=ex(m),b=ex(pm);
+    for(const c in a){if(!b[c]||a[c]<50000)continue;const up=Math.round((a[c]-b[c])*100/b[c]);if(up>=40)S(`${c} kharcha pichhle mahine se ${up}% zyada`,`${fmt(a[c])} vs ${fmt(b[c])} · site-wise voucher dekho kahan badha`)}}catch(e){}
+  try{const P=pipeList();const tot=P.reduce((a,x)=>a+(x.totals&&x.totals.grand||0),0);if(tot>0)S(`${fmt(tot)} ki ${P.length} quotation abhi open`,"Inme se 20% bhi close hui to ye mahina strong banega · top 5 badi quotation ko aaj call karo")}catch(e){}
+  if(!out.length)S("Abhi data kam hai","Team app se quotation, payment aur kharcha aane lagenge to Vihaan aur gehre suggestion dega");
+  return out}
+function vhOpen(){let L=[];try{L=vhIssues()}catch(e){console.warn(e)}const sc=vhScore(L);const G=[...new Set(L.map(x=>x.g))];
+  const row=(x,i)=>`<div class="vhi s${x.sev}"><span class="vhic">${x.ic}</span><span class="vht"><b>${esc(x.t)}</b><span class="sub">${esc(x.s)}</span></span>${x.act?`<button type="button" class="btn sm" data-vha="${i}">Dekho</button>`:""}</div>`;
+  openSheet({title:"🤖 Vihaan · business check",body:`<div class="vhscore"><div class="vhring" style="--p:${sc}"><b>${sc}</b><span>/100</span></div><div><b>${sc>=90?"Bahut badhiya — sab fit":sc>=70?"Theek hai, kuch cheezein dekh lo":"Dhyan do — galtiyan ho rahi hain"}</b><span class="sub">${L.length?`${L.filter(x=>x.sev>=3).length} zaroori · ${L.filter(x=>x.sev===2).length} dekh lo · ${L.filter(x=>x.sev<2).length} chhoti`:"Koi galti nahi mili"}</span></div></div>
+    ${G.map(g=>`<h3 class="vhg">${esc(g)} <span class="sub">(${L.filter(x=>x.g===g).length})</span></h3>${L.map((x,i)=>x.g===g?row(x,i):"").join("")}`).join("")}
+    <h3 class="vhg">💡 Vihaan ke suggestion</h3>${vhSuggest().map(x=>`<div class="vhi s0"><span class="vhic">💡</span><span class="vht"><b>${esc(x.t)}</b><span class="sub">${esc(x.s)}</span></span></div>`).join("")}
+    <p class="sub" style="margin-top:12px">Vihaan har check aapke Lekha ke data se khud karta hai (koi bahar ka AI nahi, free). Har entry aur approval ke baad score apne aap update hota hai.</p>`,
+    onMount(r){r.querySelectorAll("[data-vha]").forEach(b=>b.onclick=()=>{const x=L[+b.dataset.vha];const a=x&&x.act;if(!a)return;
+      if(a.hlo){closeSheet();setTimeout(()=>{const t=document.createElement("button");t.dataset.hlo=a.hlo;t.hidden=true;document.body.appendChild(t);t.click();t.remove()},50);return}
+      if(a.appr){lktOpenList();return}
+      if(a.pipe){closeSheet();setTimeout(()=>{try{openPipeline()}catch(_){}},50);return}
+      if(a.visit){const v=visits.get(a.visit);if(v)openVisit(v);return}
+      if(a.job){closeSheet();try{kaamQ=String((jobs.get(a.job)||{}).customer||"");kaamTab="order";setView("kaam")}catch(_){}}})}})}
+function vhButton(){let b=document.getElementById("vhBtn");if(!b){b=document.createElement("button");b.id="vhBtn";b.type="button";b.onclick=vhOpen;b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;border:1.5px solid #c9a227;background:#0e0d0b;color:#e8cf8a;font:800 14px -apple-system,Segoe UI,sans-serif;padding:10px 14px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.3);cursor:pointer";document.body.appendChild(b)}
+  let L=[];try{L=vhIssues()}catch(_){}const n=L.filter(x=>x.sev>=2).length;b.textContent=`🤖 Vihaan${n?" · "+n:" ✓"}`}
+(()=>{const st=document.createElement("style");st.textContent=".vhscore{display:flex;gap:14px;align-items:center;margin-bottom:6px}.vhscore b{display:block;font-size:16px}.vhring{flex:none;width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p)*1%),var(--line) 0);display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative}.vhring::before{content:'';position:absolute;inset:7px;border-radius:50%;background:var(--panel)}.vhring b,.vhring span{position:relative}.vhring b{font-size:26px}.vhring span{font-size:11px;color:var(--muted)}.vhg{margin:16px 0 4px;font-size:15px}.vhi{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.vhi .btn{flex:none}.vhic{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--bg);font-size:18px}.vhi.s3 .vhic{background:color-mix(in srgb,var(--neg) 14%,var(--panel))}.vhi.s2 .vhic{background:var(--warnbg)}.vht{flex:1;min-width:0}.vht b{display:block;font-size:14px}";document.head.appendChild(st)})();
 function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()}catch(_){return}
   LKT.rdb.ref("lkt/wc").on("value",lktApplyWc,e=>console.warn("lkt wc",e&&e.code));
   LKT.rdb.ref("lkt/qreq").on("value",s=>{LKT.qreq=s.val()||{};lktBadge();lktSchedule()},e=>console.warn("lkt qreq",e&&e.code));
@@ -114,6 +166,6 @@ function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()
   LKT.rdb.ref("lkt/pay").on("value",s=>{LKT.pay=s.val()||{};lktBadge();lktNotPaid()},e=>console.warn("lkt pay",e&&e.code));
   LKT.rdb.ref("lkt/csub").on("value",s=>{LKT.sub=s.val()||{};lktBadge()},e=>console.warn("lkt csub",e&&e.code));
   LKT.rdb.ref("lkt/qseq").on("value",s=>{const v=s.val()||{};LKT.qnext=Number(v.next)||0},()=>{});
-  setInterval(lktPush,60000);lktSchedule();if(/qappr/.test(location.hash))setTimeout(lktOpenList,3500)}
-const _lktQR=queueRender;queueRender=function(){lktSchedule();return _lktQR.apply(this,arguments)};
+  setInterval(lktPush,60000);lktSchedule();if(/qappr/.test(location.hash))setTimeout(lktOpenList,3500);if(/vihaan/.test(location.hash))setTimeout(vhOpen,4000);setTimeout(vhButton,4000)}
+let vhT=null;const _lktQR=queueRender;queueRender=function(){lktSchedule();clearTimeout(vhT);vhT=setTimeout(()=>{try{vhButton()}catch(_){}},1500);return _lktQR.apply(this,arguments)};
 /* LKT-SYNC END */
