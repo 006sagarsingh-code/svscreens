@@ -197,6 +197,19 @@ body.hasnav .wrap{padding-bottom:96px}
 .ab{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;vertical-align:1px;font-style:normal}.ab.ok{background:#dcfce7;color:#166534}.ab.pen{background:#dbeafe;color:#1e40af}.ab.rej{background:#fee2e2;color:#991b1b}
 .cal .pd{background:#dbeafe;color:#1e40af}.legend .pd::before{background:#93c5fd}
 .tlnow{background:#faf8f3;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:800;margin-bottom:10px}.tl2>div{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line)}.tl2 i{font-style:normal;width:26px;text-align:center}.tl2 b{font-size:14px}.tl2>div>div{flex:1}.tl2 em{font-style:normal;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.auth{max-width:440px;margin:0 auto;padding:6px 4px 30px}.ahero{position:relative;display:flex;justify-content:center;margin:10px 0 6px}.ahero img{width:118px;height:118px;object-fit:contain;position:relative;animation:float 4s ease-in-out infinite;filter:drop-shadow(0 10px 22px rgba(156,122,44,.45))}.ahero .glow,.splash .glow{position:absolute;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(232,207,138,.55),rgba(232,207,138,0) 70%);top:50%;left:50%;transform:translate(-50%,-50%);animation:breathe 3s ease-in-out infinite}
+.auth h1{text-align:center;font-size:26px;margin:8px 0 4px;letter-spacing:-.5px}.lead{text-align:center;color:var(--mute);font-size:14px;margin:0 0 18px}.auth .fld input{padding:14px;border-radius:14px;font-size:16px;background:#fff;transition:border-color .2s,box-shadow .2s}.auth .fld input:focus{outline:0;border-color:#c9a24a;box-shadow:0 0 0 4px rgba(201,162,74,.18)}
+.pw{position:relative}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:18px;cursor:pointer}.lnk{display:block;margin:12px auto 0;background:none;border:0;color:#7a5f1f;font-weight:700;font-family:inherit;font-size:14px;cursor:pointer}.swap{text-align:center;margin-top:16px;font-size:14px;color:var(--mute)}.swap button{background:none;border:0;color:#121212;font-weight:800;font-family:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.gbtn3{width:100%;display:flex;gap:10px;align-items:center;justify-content:center;padding:13px;border-radius:14px;border:1px solid var(--line);background:#fff;font-weight:700;font-family:inherit;font-size:15px;cursor:pointer}.or{display:flex;align-items:center;gap:10px;color:#a39a86;font-size:12px;margin:14px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.spin{display:inline-block;width:20px;height:20px;border:3px solid rgba(0,0,0,.15);border-top-color:#1a1405;border-radius:50%;animation:rot .8s linear infinite;vertical-align:middle}
+.splash{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}.splash img{width:140px;height:140px;object-fit:contain;position:relative;animation:pop 1s cubic-bezier(.2,1.4,.4,1) both,float 4s 1s ease-in-out infinite}.splash span{margin-top:14px;color:var(--mute);font-size:13px;letter-spacing:.5px}.sbar{width:160px;height:4px;border-radius:9px;background:#ece7db;overflow:hidden;margin-top:22px}.sbar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,#9c7a2c,#e8cf8a);animation:load 1.2s ease-in-out infinite}
+.rolepick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rp{border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px 4px;font-family:inherit;font-weight:700;font-size:12.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:all .2s}.rp i{font-style:normal;font-size:24px}.rp.on{border-color:#c9a24a;background:#fffbef;transform:translateY(-2px);box-shadow:0 8px 18px rgba(201,162,74,.25)}
+.hglass{font-size:64px;text-align:center;animation:float 2.5s ease-in-out infinite}
+.pstep{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px;transition:all .3s}.pstep i{font-style:normal;width:40px;height:40px;border-radius:12px;background:#f3ecda;display:flex;align-items:center;justify-content:center;font-size:20px}.pstep div{flex:1}.pstep b{display:block}.pstep span{font-size:12.5px;color:var(--mute)}.pstep button{border:0;background:#0e0d0b;color:#e8cf8a;border-radius:10px;padding:9px 14px;font-weight:800;font-family:inherit;cursor:pointer}.pstep.ok{border-color:#bbf7d0;background:#f0fdf4}.pstep.ok i{background:#16a34a;color:#fff}
+.bigbtn:disabled{opacity:.45;box-shadow:none}.bigbtn,.ja,.sbtn,.gbtn,.obtn,.chip,.tile,.kpad button{transition:transform .12s ease,box-shadow .2s}.bigbtn:active,.ja:active,.sbtn:active,.gbtn:active,.obtn:active,.tile:active{transform:scale(.97)}
+#view>*{animation:up .42s cubic-bezier(.2,.8,.2,1) both}#view>*:nth-child(2){animation-delay:.04s}#view>*:nth-child(3){animation-delay:.08s}#view>*:nth-child(4){animation-delay:.12s}#view>*:nth-child(5){animation-delay:.16s}
+.attc{position:relative;overflow:hidden}.attc::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.08),transparent);animation:shine 4.5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@keyframes breathe{0%,100%{opacity:.6;transform:translate(-50%,-50%) scale(.9)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}@keyframes rot{to{transform:rotate(360deg)}}@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}@keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}@keyframes shine{0%,70%{left:-60%}100%{left:130%}}
 </style>
 </head>
 <body>
@@ -220,7 +233,7 @@ const APP_BASE=location.href.replace(/[#?].*$/,"").replace(/[^/]*$/,"");let LIVE
 (function(){
   const FB=window.FB_CONFIG;firebase.initializeApp(FB);
   const rdb=firebase.database();window.RDB=rdb;
-  const authReady=new Promise(res=>{let done=false;firebase.auth().getRedirectResult().catch(()=>{});const un=firebase.auth().onAuthStateChanged(async u=>{if(done)return;done=true;un();if(!u){try{await firebase.auth().signInAnonymously()}catch(e){console.warn("auth",e)}}res()})});
+  const authReady=new Promise(res=>{let done=false;firebase.auth().getRedirectResult().catch(()=>{});const un=firebase.auth().onAuthStateChanged(u=>{if(done)return;done=true;un();res()})});
   window.AUTH_READY=authReady;
   const clean=v=>v===undefined?null:JSON.parse(JSON.stringify(v));
   const isObj=v=>v&&typeof v==="object"&&!Array.isArray(v);
@@ -355,6 +368,7 @@ function renderCore(){
   if(view==="more")return renderMore();
   if(view==="coll")return renderColl();
   if(view==="perf")return renderPerf();
+  if(view==="access")return renderAccess();
   if(view==="map")return renderMap();
   if(view!=="map")mapKill();
   if(view==="owner")return renderOwner();
@@ -573,9 +587,9 @@ function renderOwner(){
   syncFromField();
   const sts=CFG.execs.map(E=>({E,st:status(E.slug)}));
   const tot=sts.reduce((a,x)=>a+x.st.n,0),dn=sts.reduce((a,x)=>a+x.st.done,0),km=sts.reduce((a,x)=>a+x.st.km,0),lateN=sts.filter(x=>x.st.cls==="r").length;
-  let h=`<div class="live anim"><div class="who"><span>OWNER · LIVE DASHBOARD</span><button id="back">Team login</button></div><div class="clk" id="clk"></div><div class="nx">Live – updates the moment your team taps a button</div></div>
+  let h=`<div class="live anim"><div class="who"><span>OWNER · LIVE DASHBOARD</span><button id="back">Sign out</button></div><div class="clk" id="clk"></div><div class="nx">Live – updates the moment your team taps a button</div></div>
   <div class="kpis anim"><div class="kpi"><b>${dn}/${tot}</b><span>Sites done</span></div><div class="kpi"><b>${Math.round(km)}</b><span>KM (Maps)</span></div><div class="kpi"><b>${sts.filter(x=>x.st.T.start&&!x.st.T.finish).length}</b><span>In field</span></div><div class="kpi"><b style="color:${lateN?"var(--red)":"var(--grn)"}">${lateN}</b><span>Late</span></div></div>
-  ${approvalsHTML()}${teamStrip()}${alertsHTML()}<div style="display:flex;gap:8px;margin-bottom:12px"><button class="obtn" id="addV" style="flex:1;padding:13px">➕ Add visit / installation</button><button class="obtn ghost" id="dRep" style="padding:13px">📊 Day report</button></div>`;
+  ${accessHTML()}${approvalsHTML()}${teamStrip()}${alertsHTML()}<div style="display:flex;gap:8px;margin-bottom:12px"><button class="obtn" id="addV" style="flex:1;padding:13px">➕ Add visit / installation</button><button class="obtn ghost" id="dRep" style="padding:13px">📊 Day report</button></div>`;
   let lastKind="";const idle=[];
   sts.forEach(({E,st})=>{
     if(!st.n&&!st.T.start){idle.push(E.name);return}
@@ -591,7 +605,7 @@ function renderOwner(){
       ${(()=>{const r=ROUTES[TODAY+"-"+E.slug];const xs=(r&&r.stops||[]).filter(x=>x.cancelled||x.movedTo);if(!xs.length)return "";return `<div style="margin:8px 0;padding:8px 10px;background:#f8fafc;border-radius:10px;font-size:12.5px">${xs.map(x=>x.cancelled?`<div>❌ <b>${esc(x.name)}</b> · ${esc(x.mob||"")} – ${esc(x.cancel&&x.cancel.reason||"Cancelled")}${x.cancel&&x.cancel.by?` <span class="sub">(${esc(x.cancel.by)})</span>`:""}</div>`:`<div>📅 <b>${esc(x.name)}</b> · ${esc(x.mob||"")} – postponed to ${esc(nice(x.movedTo))}${x.movedWhy?` – ${esc(x.movedWhy)}`:""}</div>`).join("")}</div>`})()}${st.n?`<div class="cmp">${cmp}</div><div class="tblwrap" style="overflow-x:auto"><table><thead><tr><th>Site</th><th>Plan</th><th>In</th><th>Out</th><th>Delay</th><th>Reason / Note</th><th>Maps</th><th>📷</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="sub">No sites assigned today</div>`}</div>`});
   if(idle.length)h+=`<div class="card anim" style="padding:12px"><span class="sub">💤 No work today: <b>${idle.map(esc).join(", ")}</b></span></div>`;
   $("view").innerHTML=h;bindZoom();
-  $("back").onclick=()=>{view="login";render()};$("addV").onclick=()=>openAdd();bindAlerts();bindAppr();document.querySelectorAll("[data-tl]").forEach(b=>b.onclick=()=>openTimeline(b.dataset.tl));$("dRep").onclick=()=>{const o=(CONF.phones||{}).owner;const u=wa(o||"",dayReport());if(!o){toast("Set your WhatsApp number in More → Team, PINs & numbers");return}window.open(u,"_blank")};
+  $("back").onclick=()=>{if(confirm("Sign out?"))ownerLogout()};$("addV").onclick=()=>openAdd();bindAlerts();bindAccess();bindAppr();document.querySelectorAll("[data-tl]").forEach(b=>b.onclick=()=>openTimeline(b.dataset.tl));$("dRep").onclick=()=>{const o=(CONF.phones||{}).owner;const u=wa(o||"",dayReport());if(!o){toast("Set your WhatsApp number in More → Team, PINs & numbers");return}window.open(u,"_blank")};
   document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>b.dataset.act==="cancel"?openCancel(b.dataset.id):stopAction(b.dataset.s,b.dataset.id,b.dataset.act));
   document.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>openResch(b.dataset.rs));document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>openEdit(b.dataset.ed));document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const [sl,id]=b.dataset.up.split("|");moveUp(sl,id)});
   document.querySelectorAll("[data-morn]").forEach(b=>b.onclick=()=>openMorning(b.dataset.morn));document.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.ph.split("|");openPhotos(id,n)});
@@ -957,7 +971,7 @@ function bindAlerts(){document.querySelectorAll("[data-go]").forEach(b=>b.onclic
 
 // ---------- NAV ----------
 const NAV_=0;const NAV=[["owner","🏠","Home"],["map","🗺️","Live"],["jobs","🔧","Jobs"],["leads","📞","Leads"],["more","☰","More"]];
-function navHTML(){const cur=["updates","att","coll","quote","perf"].includes(view)?"more":view;return `<nav class="bnav">${NAV.map(([v,i,l])=>`<button class="${cur===v?"on":""}" data-nav="${v}"><i>${i}</i><span>${l}</span></button>`).join("")}</nav>`}
+function navHTML(){const cur=["updates","att","coll","quote","perf","access"].includes(view)?"more":view;return `<nav class="bnav">${NAV.map(([v,i,l])=>`<button class="${cur===v?"on":""}" data-nav="${v}"><i>${i}</i><span>${l}</span></button>`).join("")}</nav>`}
 function drawNav(){const n=$("navwrap");if(!n)return;const show=isOwner&&["owner","map","jobs","leads","more","updates","att","coll","quote"].includes(view);n.innerHTML=show?navHTML():"";document.body.classList.toggle("hasnav",show);n.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{view=b.dataset.nav;closeSheet();render();window.scrollTo(0,0)})}
 function pageHead(t,sub,right){return `<div class="phead anim"><div><h1>${t}</h1>${sub?`<div class="psub">${sub}</div>`:""}</div>${right||""}</div>`}
 
@@ -1159,9 +1173,9 @@ function salaryCalc(slug,month){const sal=+((PRIV.salary||{})[slug]||0);const [y
 function renderMore(){if(ownerOnly())return;const u=firebase.auth().currentUser;
   const it=(id,ic,t,s)=>`<button class="mitem anim" id="${id}"><i>${ic}</i><div><b>${t}</b><span>${s}</span></div><em>›</em></button>`;
   let h=pageHead("More",`Signed in as ${esc(u&&u.email||"")}`);
-  h+=it("mUpd","📬","Customer updates",`${pendCount()} pending messages`)+it("mAtt","📅","Attendance & salary","IN/OUT, late, overtime, Monday duty, salary")+it("mPerf","🏆","Team performance","Visits, conversion, on-time %, customer ratings")+it("mColl","💰","Collections","Cash/UPI collected by team on site")+it("mQuote","🧮","Quotation calculator","6-inch slab, minimum area, WhatsApp estimate")+it("mFac","🏭","Factory & attendance rules","Factory geofence, factory staff, approvals")+it("mSet","⚙️","Team, PINs & numbers","Login PINs and WhatsApp numbers")+it("mRates","🏷️","Rates, salary & review link","Customer rate card, monthly salary, Google review link")+it("mApk","📲","Install app on team phones","APK link to share on WhatsApp")+it("mOut","🚪","Sign out","");
+  h+=it("mAcc","🔑","Team access",`${pendingUsers().length?pendingUsers().length+" new request(s) · ":""}Who can sign in and as whom`)+it("mUpd","📬","Customer updates",`${pendCount()} pending messages`)+it("mAtt","📅","Attendance & salary","IN/OUT, late, overtime, Monday duty, salary")+it("mPerf","🏆","Team performance","Visits, conversion, on-time %, customer ratings")+it("mColl","💰","Collections","Cash/UPI collected by team on site")+it("mQuote","🧮","Quotation calculator","6-inch slab, minimum area, WhatsApp estimate")+it("mFac","🏭","Factory & attendance rules","Factory geofence, factory staff, approvals")+it("mSet","⚙️","Team, PINs & numbers","Login PINs and WhatsApp numbers")+it("mRates","🏷️","Rates, salary & review link","Customer rate card, monthly salary, Google review link")+it("mApk","📲","Install app on team phones","APK link to share on WhatsApp")+it("mOut","🚪","Sign out","");
   $("view").innerHTML=h;
-  $("mUpd").onclick=()=>{view="updates";render()};$("mAtt").onclick=()=>{view="att";render()};$("mColl").onclick=()=>{view="coll";render()};$("mPerf").onclick=()=>{view="perf";render()};$("mQuote").onclick=()=>{view="quote";render()};$("mSet").onclick=openPins;$("mFac").onclick=openFactory;$("mRates").onclick=openRates;$("mOut").onclick=ownerLogout;
+  $("mUpd").onclick=()=>{view="updates";render()};$("mAcc").onclick=()=>{view="access";render()};$("mAtt").onclick=()=>{view="att";render()};$("mColl").onclick=()=>{view="coll";render()};$("mPerf").onclick=()=>{view="perf";render()};$("mQuote").onclick=()=>{view="quote";render()};$("mSet").onclick=openPins;$("mFac").onclick=openFactory;$("mRates").onclick=openRates;$("mOut").onclick=ownerLogout;
   $("mApk").onclick=()=>{const link="https://github.com/006sagarsingh-code/svscreens/releases/latest/download/SV-Screens.apk";$("sheet").innerHTML=`<h2>📲 Team app</h2><div class="hint">Send this to the team. They install it once, then log in with their name + PIN.</div><div class="card" style="word-break:break-all;font-size:13px">${link}</div><a class="sbtn" style="display:block;text-align:center;text-decoration:none;background:#16a34a" target="_blank" href="https://wa.me/?text=${encodeURIComponent("SV Screens team app – install karo:\n"+link+"\n\nInstall ke baad apna naam chuno aur PIN daalo. Location 'Allow all the time' aur battery 'Unrestricted' rakhna.")}">💬 Share on WhatsApp</a><button class="cbtn" id="ac0">Close</button>`;$("mask").classList.add("on");$("ac0").onclick=closeSheet};
 }
 function openRates(){const R=rates();
@@ -1197,7 +1211,7 @@ function upcomingOf(slug){const o=[];Object.values(ROUTES).filter(r=>r.exec===sl
 function doneOf(slug){const o=[];Object.values(TRIPS).filter(t=>t.exec===slug&&t.date>=addDays(TODAY,-14)).sort((a,b)=>a.date<b.date?1:-1).forEach(t=>Object.entries(t.stops||{}).forEach(([id,x])=>{if(!x.dep)return;const f=stopById(id);if(f)o.push({s:f.s,date:t.date,x})}));return o}
 function jobState(x,T){if(x&&x.dep)return 3;if(x&&x.arr)return 2;if(T&&T.start)return 1;return 0}
 function teamNav(){const it=[["home","🏠","Home"],["jobs","🧰","Jobs"],["att","🗓️","Attendance"],["me","👤","Profile"]].filter(x=>!(session&&isFactory(session.slug)&&x[0]==="jobs"));return `<nav class="bnav">${it.map(([v,i,l])=>`<button class="${TTAB===v?"on":""}" data-tt="${v}"><i>${i}</i><span>${l}</span></button>`).join("")}</nav>`}
-function drawNav(){const n=$("navwrap");if(!n)return;const own=isOwner&&["owner","map","jobs","leads","more","updates","att","coll","quote","perf"].includes(view);const team=view==="exec"&&session&&!JOPEN;
+function drawNav(){const n=$("navwrap");if(!n)return;const own=isOwner&&["owner","map","jobs","leads","more","updates","att","coll","quote","perf","access"].includes(view);const team=view==="exec"&&session&&!JOPEN;
   n.innerHTML=own?navHTML():team?teamNav():"";document.body.classList.toggle("hasnav",own||team);
   n.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{view=b.dataset.nav;closeSheet();render();window.scrollTo(0,0)});
   n.querySelectorAll("[data-tt]").forEach(b=>b.onclick=()=>{TTAB=b.dataset.tt;JOPEN=null;closeSheet();render();window.scrollTo(0,0)})}
@@ -1437,29 +1451,116 @@ function openFactory(){const st=(CONF.staff)||{};
     try{await db.doc("config/app").update({factory:{ll:[+m[1],+m[2]],r:Math.max(50,+$("frr").value||200)},staff,pins});closeSheet();toast("✅ Saved");render()}catch(e){$("ferr2").textContent="Could not save – owner login needed"}};
 }
 
-// ---------- INIT ----------
-$("dt").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
-render();
-(async()=>{
-  try{user=await claude.use("user")}catch(e){}
-  try{if(user){isOwner=await user.isOwner();myId=await user.id()}}catch(e){}
-  try{db=await claude.use("db")}catch(e){}
-  try{assets=await claude.use("assets")}catch(e){}
-  if(!db){$("banner").innerHTML=`<div class="banner warn">Could not connect – check internet.</div>`;render();return}
-  pubSubscribe();if(isOwner)privSubscribe();
-  RDB.ref("live").on("value",s=>{LIVE=s.val()||{};if(view==="map")mapUpdate();else if(view==="owner"&&!$("mask").classList.contains("on"))render()});
-  if("serviceWorker" in navigator&&!isNative())navigator.serviceWorker.register("sw.js").catch(()=>{});
-  const s=loadSession();if(s&&(execBy(s.slug)||/^f_/.test(s.slug))){session=s;view="exec"}else if(isOwner)view="owner";
-  let got=0;const timer=setTimeout(()=>{if(got<3)$("banner").innerHTML=`<div class="banner warn">⏳ Live data not loaded yet – check your internet; it will update automatically.</div>`},10000);
-  const done=()=>{if(++got>=3){clearTimeout(timer);$("banner").innerHTML=""}};
-  const re=()=>{if($("mask").classList.contains("on"))return;render()};
-  const onErr=()=>{$("banner").innerHTML=`<div class="banner warn">Live connection lost – please reopen the page.</div>`};
-  db.doc("config/app").onSnapshot(sn=>{CONF=sn.exists?sn.data():{pins:{}};syncStaff();if(!sn.metadata.fromCache)done()},onErr);
-  db.collection("routes").onSnapshot(sn=>{const r={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date)r[x.date+"-"+x.exec]=x});ROUTES=r;if(!sn.metadata.fromCache)done();checkNew();re()},onErr);
+// ================= ACCOUNTS: email login, owner approval, permissions onboarding =================
+let PROFILE=null,DATA_ON=false,USERS={},USERS_ON=false,AUTH_MODE="in";
+const PERM_KEY="svs-perm-v1";
+const permDone=()=>{try{return localStorage.getItem(PERM_KEY)==="1"}catch(e){return false}};
+function shell(inner){return `<div class="auth anim"><div class="ahero"><div class="glow"></div><img src="logo.png" alt="SV Screens"></div>${inner}</div>`}
+function renderLogin(){const u=firebase.auth().currentUser;
+  if(view==="splash"){$("view").innerHTML=`<div class="splash"><div class="glow"></div><img src="logo.png" alt=""><div class="sbar"><i></i></div><span>Loading your workspace…</span></div>`;return}
+  if(view==="verify"){$("view").innerHTML=shell(`<h1>Verify your email</h1><p class="lead">We sent a link to <b>${esc(u&&u.email||"")}</b>. Open it once (check <b>Spam</b> too), then tap continue.</p><button class="bigbtn" id="vC">I have verified – continue</button><button class="lnk" id="vR">Resend link</button><button class="lnk" id="vO">Use another account</button>`);
+    $("vC").onclick=async()=>{await u.reload();await u.getIdToken(true);if(firebase.auth().currentUser.emailVerified)onAuth(firebase.auth().currentUser);else toast("Not verified yet – open the email link first")};
+    $("vR").onclick=()=>u.sendEmailVerification().then(()=>toast("📧 Link sent again")).catch(e=>toast(e.code||"Try later"));$("vO").onclick=signOutAll;return}
+  if(view==="profile"){$("view").innerHTML=shell(`<h1>Complete your profile</h1><p class="lead">Your owner will approve your access.</p>
+    <div class="fld"><label>Full name</label><input id="pN" autocomplete="name" placeholder="e.g. Govind Choudhary"></div><div class="fld"><label>Mobile</label><input id="pM" inputmode="tel" placeholder="10-digit mobile"></div>
+    <div class="fld"><label>I work in</label><div class="rolepick">${[["sales","📏","Sales & Measurement"],["install","🔧","Installation"],["factory","🏭","Factory"]].map(([k,i,l])=>`<button class="rp" data-rp="${k}"><i>${i}</i>${l}</button>`).join("")}</div></div>
+    <div class="err" id="pE"></div><button class="bigbtn" id="pS">Request access →</button><button class="lnk" id="pO">Sign out</button>`);
+    let role="";document.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-rp]").forEach(x=>x.classList.remove("on"));b.classList.add("on");role=b.dataset.rp;haptic()});$("pO").onclick=signOutAll;
+    $("pS").onclick=async()=>{const name=$("pN").value.trim(),mob=$("pM").value.replace(/\D/g,"").slice(-10);if(name.length<3||mob.length<10||!role){$("pE").textContent="Name, 10-digit mobile and team are required";return}
+      try{await RDB.ref("users/"+u.uid).set({name,mob,role,email:u.email||"",status:"pending",at:Date.now()})}catch(e){$("pE").textContent="Could not save: "+(e.code||e.message)}};return}
+  if(view==="pending"){const p=PROFILE||{};const o=(CONF.phones||{}).owner;const rev=p.status==="revoked";
+    $("view").innerHTML=shell(`<div class="hglass">${rev?"⛔":"⏳"}</div><h1>${rev?"Access removed":"Waiting for approval"}</h1><p class="lead">${rev?"Your access was removed by the owner.":`Hi <b>${esc(p.name||"")}</b>, your request has reached the owner. This screen opens your dashboard automatically once approved.`}</p>
+      ${o&&!rev?`<a class="bigbtn" style="text-align:center;text-decoration:none" target="_blank" href="${wa(o,`SV Screens app – please approve my access.\nName: ${p.name}\nEmail: ${p.email}\nTeam: ${p.role}`)}">💬 Remind owner on WhatsApp</a>`:""}<button class="lnk" id="qO">Sign out</button>`);$("qO").onclick=signOutAll;return}
+  if(view==="perm")return renderPerm();
+  // ---------- sign in / sign up ----------
+  const up=AUTH_MODE==="up";
+  $("view").innerHTML=shell(`<h1>${up?"Create your account":"Welcome back"}</h1><p class="lead">${up?"Use your own email. Your owner approves access.":"Sign in to your SV Screens workspace"}</p>
+   ${!isNative()?`<button class="gbtn3" id="aG"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.2 4.2-4.1 5.6l6.2 5.2C41 35.4 44 30.1 44 24c0-1.3-.1-2.6-.4-3.5z"/></svg> Continue with Google</button><div class="or"><span>or</span></div>`:""}
+   <div class="fld"><label>Email</label><input id="aE" type="email" autocomplete="email" inputmode="email" placeholder="you@gmail.com"></div>
+   <div class="fld"><label>Password</label><div class="pw"><input id="aP" type="password" autocomplete="${up?"new-password":"current-password"}" placeholder="${up?"Min 6 characters":"Your password"}"><button id="aEye" type="button">👁</button></div></div>
+   <div class="err" id="aErr"></div><button class="bigbtn" id="aGo">${up?"Create account →":"Sign in →"}</button>
+   ${up?"":`<button class="lnk" id="aF">Forgot password?</button>`}<div class="swap">${up?"Already have an account?":"New team member?"} <button id="aSw">${up?"Sign in":"Create account"}</button></div>`);
+  $("aEye").onclick=()=>{const p=$("aP");p.type=p.type==="password"?"text":"password"};$("aSw").onclick=()=>{AUTH_MODE=up?"in":"up";render()};
+  if($("aG"))$("aG").onclick=async()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});try{await firebase.auth().signInWithPopup(p)}catch(e){if(/popup/i.test(e.code||""))return firebase.auth().signInWithRedirect(p);$("aErr").textContent=nice2(e)}};
+  if($("aF"))$("aF").onclick=async()=>{const em=$("aE").value.trim();if(!/@/.test(em)){$("aErr").textContent="Type your email above first";return}try{await firebase.auth().sendPasswordResetEmail(em);$("aErr").style.color="var(--grn)";$("aErr").textContent="📧 If this email has an account, a reset link is on its way (check Spam)."}catch(e){$("aErr").textContent=nice2(e)}};
+  $("aGo").onclick=async()=>{const em=$("aE").value.trim(),pw=$("aP").value;if(!/^\S+@\S+\.\S+$/.test(em)){$("aErr").textContent="Enter a valid email";return}if(pw.length<6){$("aErr").textContent="Password must be at least 6 characters";return}
+    $("aGo").disabled=true;$("aGo").innerHTML=`<span class="spin"></span>`;haptic();
+    try{if(up){const c=await firebase.auth().createUserWithEmailAndPassword(em,pw);try{await c.user.sendEmailVerification()}catch(e){}}else await firebase.auth().signInWithEmailAndPassword(em,pw)}
+    catch(e){$("aGo").disabled=false;$("aGo").textContent=up?"Create account →":"Sign in →";$("aErr").textContent=nice2(e)}};
+}
+function nice2(e){const c=(e&&e.code)||"";return /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?"Wrong email or password":/email-already-in-use/.test(c)?"This email already has an account – sign in instead":/weak-password/.test(c)?"Password too weak":/too-many/.test(c)?"Too many tries – wait a few minutes":/network/.test(c)?"No internet":"Error: "+(c||e.message)}
+async function signOutAll(){try{await gpsStop()}catch(e){}session=null;PROFILE=null;AUTH_MODE="in";try{localStorage.removeItem("svs-sess")}catch(e){}await firebase.auth().signOut();view="auth";render()}
+function logout(){signOutAll()}
+async function ownerLogout(){PRIV_ON=false;APPR_ON=false;signOutAll()}
+function ownerLogin(){AUTH_MODE="in";view="auth";render()}
+async function afterAuth(){}
+function haptic(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+// ---------- auth state machine ----------
+let PROF_REF=null;
+async function onAuth(u){
+  if(PROF_REF){PROF_REF.off();PROF_REF=null}
+  if(!u||u.isAnonymous){if(u&&u.isAnonymous)await firebase.auth().signOut();isOwner=false;session=null;view="auth";render();return}
+  myId=u.uid;isOwner=(u.email||"").toLowerCase()===OWNER_EMAIL;
+  if(isOwner&&!u.emailVerified){view="verify";render();return}
+  startData();
+  if(isOwner){privSubscribe();usersSubscribe();if(!["owner","map","jobs","leads","more","updates","att","coll","quote","perf","access"].includes(view))view="owner";render();return}
+  PROF_REF=RDB.ref("users/"+u.uid);PROF_REF.on("value",s=>{PROFILE=s.val();
+    if(!PROFILE){view="profile";render();return}
+    if(PROFILE.status!=="active"||!PROFILE.slug){view="pending";render();return}
+    session={slug:PROFILE.slug};
+    if(!permDone()){view="perm";render();return}
+    if(!["exec","quote"].includes(view)){view="exec";TTAB="home";JOPEN=null}render()},e=>{view="pending";PROFILE={name:"",status:"pending"};render()})}
+// ---------- permissions onboarding (strict) ----------
+let PERM={loc:false,noti:false,bat:false};
+function renderPerm(){const st=(k,t,s,ic)=>`<div class="pstep ${PERM[k]?"ok":""}"><i>${PERM[k]?"✓":ic}</i><div><b>${t}</b><span>${s}</span></div>${PERM[k]?"":`<button data-pm="${k}">Allow</button>`}</div>`;
+  $("view").innerHTML=shell(`<h1>Set up your phone</h1><p class="lead">These are required for attendance, live tracking and job alerts.</p>
+   ${st("loc","Location – Allow all the time","Needed for attendance & live tracking","📍")}${st("noti","Notifications","New jobs and alerts","🔔")}${st("bat","Battery – Unrestricted","So tracking works with screen off","🔋")}
+   <div class="err" id="pmE"></div><button class="bigbtn" id="pmGo" ${PERM.loc?"":"disabled"}>Continue →</button>`);
+  document.querySelectorAll("[data-pm]").forEach(b=>b.onclick=async()=>{const k=b.dataset.pm;haptic();
+    if(k==="loc"){const g=await getGPS();if(g){PERM.loc=true;if(isNative())setTimeout(()=>{toast("Choose 'Allow all the time' in settings");gpsSettings()},400)}else $("pmE").textContent="Location blocked – open settings and allow it."}
+    if(k==="noti"){await notiInit();PERM.noti=true;try{if(!isNative()&&"Notification" in window)await Notification.requestPermission()}catch(e){}}
+    if(k==="bat"){gpsSettings();PERM.bat=true}
+    renderPerm()});
+  $("pmGo").onclick=()=>{if(!PERM.loc){$("pmE").textContent="Location permission is required";return}try{localStorage.setItem(PERM_KEY,"1")}catch(e){}view="exec";TTAB="home";render();confetti()}}
+// ---------- owner: team access ----------
+function usersSubscribe(){if(USERS_ON||!isOwner)return;USERS_ON=true;RDB.ref("users").on("value",s=>{USERS=s.val()||{};if(["owner","access","more"].includes(view)&&!$("mask").classList.contains("on"))render()},()=>{})}
+const pendingUsers=()=>Object.entries(USERS).filter(([,u])=>u.status==="pending");
+function accessHTML(){const P=pendingUsers();if(!P.length)return "";return `<div class="card anim apcard"><h3>🔑 New team requests <span class="badge">${P.length}</span></h3>${P.map(([uid,u])=>`<div class="aprow"><div class="tav" style="background:#9c7a2c;width:36px;height:36px;font-size:14px">${esc(ini(u.name))}</div><div style="flex:1"><b>${esc(u.name)}</b><div class="sub">${esc(u.email)} · ${esc(u.mob)} · ${esc(u.role)}</div></div><button class="mini" style="background:#0e0d0b;color:#e8cf8a" data-acc="${uid}">Review</button></div>`).join("")}</div>`}
+function bindAccess(){document.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>openAccess(b.dataset.acc))}
+function openAccess(uid){const u=USERS[uid];if(!u)return;const linked=new Set(Object.values(USERS).filter(x=>x.status==="active").map(x=>x.slug));
+  const opts=CFG.execs.map(e=>`<option value="${e.slug}" ${linked.has(e.slug)?"":""}>${esc(e.name)} – ${ROLE(e.slug)}${linked.has(e.slug)?" (already linked)":""}</option>`).join("");
+  $("sheet").innerHTML=`<h2>🔑 ${esc(u.name)}</h2><div class="hint">${esc(u.email)} · ${esc(u.mob)} · asked for <b>${esc(u.role)}</b></div>
+   <div class="fld"><label>Link to team member</label><select id="acS">${opts}<option value="__new">➕ New factory staff: ${esc(u.name)}</option></select></div>
+   <div class="err" id="acE"></div><button class="sbtn" id="acOk" style="background:#16a34a">✓ Approve access</button><button class="sbtn" id="acNo" style="background:#fff;color:#dc2626;border:2px solid #fecaca;margin-top:8px">✕ Reject</button><button class="cbtn" id="acC">Cancel</button>`;
+  $("mask").classList.add("on");$("acC").onclick=closeSheet;
+  const guess=CFG.execs.find(e=>e.name.toLowerCase().split(" ").some(w=>w.length>2&&u.name.toLowerCase().includes(w.replace("team","").trim())));if(guess)$("acS").value=guess.slug;else if(u.role==="factory")$("acS").value="__new";
+  $("acOk").onclick=async()=>{let slug=$("acS").value;try{if(slug==="__new"){slug="f_"+u.name.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,12)+"_"+uid6().slice(-3);await db.doc("config/app").update({staff:{[slug]:{name:u.name,color:"#475569"}}})}
+    await RDB.ref("users/"+uid).update({status:"active",slug,approvedAt:Date.now()});const ph=Object.assign({},CONF.phones||{});if(u.mob&&!ph[slug])await db.doc("config/app").update({phones:{[slug]:u.mob}});closeSheet();toast("✅ Access approved");confetti()}catch(e){$("acE").textContent="Could not save: "+(e.code||e.message)}};
+  $("acNo").onclick=async()=>{await RDB.ref("users/"+uid).update({status:"revoked"});closeSheet();toast("Rejected")}}
+function renderAccess(){if(ownerOnly())return;const L=Object.entries(USERS).sort((a,b)=>(a[1].status==="pending"?-1:1));
+  let h=pageHead("Team access","Everyone signs in with their own email. You approve who sees what.")+accessHTML();
+  h+=`<div class="card anim"><h3>Active accounts</h3>${L.filter(([,u])=>u.status==="active").map(([uid,u])=>{const E=execBy(u.slug)||{name:u.slug,color:"#555"};return `<div class="srow"><span><b>${esc(u.name)}</b> → <b style="color:${E.color}">${esc(E.name)}</b><br><span class="sub">${esc(u.email)}</span></span><button class="mini red" data-rv="${uid}">Remove</button></div>`}).join("")||`<div class="sub">No team accounts yet. Ask each member to install the app → Create account.</div>`}</div>`;
+  const rv=L.filter(([,u])=>u.status==="revoked");if(rv.length)h+=`<div class="card anim"><h3>Removed</h3>${rv.map(([uid,u])=>`<div class="srow"><span>${esc(u.name)} <span class="sub">${esc(u.email)}</span></span><button class="mini" data-rr="${uid}">Restore</button></div>`).join("")}</div>`;
+  $("view").innerHTML=h;bindAccess();document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{if(confirm("Remove this person's access?"))RDB.ref("users/"+b.dataset.rv).update({status:"revoked"})});document.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>RDB.ref("users/"+b.dataset.rr).update({status:"pending"}))}
+// ---------- data boot (only after a real login) ----------
+function startData(){if(DATA_ON)return;DATA_ON=true;
+  pubSubscribe();RDB.ref("live").on("value",s=>{LIVE=s.val()||{};if(view==="map")mapUpdate();else if(view==="owner"&&!$("mask").classList.contains("on"))render()},()=>{});
+  const re=()=>{if($("mask").classList.contains("on"))return;render()};const onErr=e=>{$("banner").innerHTML=`<div class="banner warn">Connection issue – ${esc(e&&e.code||"retrying")}</div>`};
+  db.doc("config/app").onSnapshot(sn=>{ CONF=sn.exists?sn.data():{pins:{}};syncStaff();re()},onErr);
+  db.collection("routes").onSnapshot(sn=>{const r={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date)r[x.date+"-"+x.exec]=x});ROUTES=r;checkNew();re()},onErr);
   db.collection("flags").onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{m[d.id]=d.data()});FLAGS=m;re()},()=>{});
   db.collection("msgs").onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{m[d.id]=d.data()});MSGS=m;re()},()=>{});
-  db.collection("trips").onSnapshot(sn=>{const t={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date)t[x.date+"-"+x.exec]=x});TRIPS=t;if(!sn.metadata.fromCache)done();re()},onErr);
-  render();
+  db.collection("trips").onSnapshot(sn=>{const t={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date)t[x.date+"-"+x.exec]=x});TRIPS=t;re()},onErr)}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".bigbtn,.ja,.sbtn,.bnav button,.gbtn"))haptic()},true);
+
+// ---------- INIT ----------
+$("dt").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+view="splash";render();
+(async()=>{
+  try{db=await claude.use("db")}catch(e){}
+  if("serviceWorker" in navigator&&!isNative())navigator.serviceWorker.register("sw.js").catch(()=>{});
+  await AUTH_READY;
+  firebase.auth().onAuthStateChanged(u=>{onAuth(u)});
 })();
 </script>
 </body>
