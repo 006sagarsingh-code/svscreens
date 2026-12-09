@@ -22,9 +22,7 @@ jobs:
         run: |
           which convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
           mkdir -p gen
-          convert -size 1024x1024 xc:'#0b6b5c' -fill none -stroke '#d4af37' -strokewidth 22 -draw "roundrectangle 143,143 881,881 120,120" \
-            -stroke none -fill white -font DejaVu-Sans-Bold -pointsize 330 -gravity center -annotate +0-70 'SV' \
-            -fill '#d4af37' -pointsize 82 -annotate +0+190 'SCREENS' gen/icon-1024.png
+          convert -size 1024x1024 xc:'#0e0d0b' \( web/logo.png -resize 780x780 \) -gravity center -composite gen/icon-1024.png
           convert gen/icon-1024.png -resize 512x512 gen/icon-512.png
           convert gen/icon-1024.png -resize 192x192 gen/icon-192.png
       - name: Prepare site
@@ -46,9 +44,7 @@ jobs:
         run: |
           which convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
           mkdir -p gen
-          convert -size 1024x1024 xc:'#0b6b5c' -fill none -stroke '#d4af37' -strokewidth 22 -draw "roundrectangle 143,143 881,881 120,120" \
-            -stroke none -fill white -font DejaVu-Sans-Bold -pointsize 330 -gravity center -annotate +0-70 'SV' \
-            -fill '#d4af37' -pointsize 82 -annotate +0+190 'SCREENS' gen/icon-1024.png
+          convert -size 1024x1024 xc:'#0e0d0b' \( web/logo.png -resize 780x780 \) -gravity center -composite gen/icon-1024.png
           convert gen/icon-1024.png -resize 512x512 gen/icon-512.png
           convert gen/icon-1024.png -resize 192x192 gen/icon-192.png
       - uses: actions/setup-node@v4

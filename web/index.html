@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SV Screens – Field App</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6b5c"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>SV Screens OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e0d0b"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -122,17 +123,63 @@ th{color:var(--mute);font-weight:700;font-size:11px;text-transform:uppercase;let
 .conf{position:fixed;top:0;width:9px;height:14px;z-index:80;animation:conf 2.6s linear forwards;border-radius:2px}
 .small{font-size:12px;color:var(--mute);margin-top:14px}
 .empty{text-align:center;color:var(--mute);padding:26px 10px}
+
+/* ===== SV Screens OS v2 – premium layer ===== */
+:root{--bg:#f6f4ef;--ink:#121212;--mute:#6b6b6b;--line:#e7e2d6;--gold:#c9a24a;--gold2:#e8cf8a;--goldd:#9c7a2c;--card:#fff}
+body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);letter-spacing:-.1px}
+body.hasnav .wrap{padding-bottom:96px}
+.brand{background:radial-gradient(120% 140% at 0% 0%,#2a2418 0%,#0e0d0b 55%,#070707 100%);border:1px solid #2b261b;border-radius:20px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.brand .bl{display:flex;align-items:center;gap:10px}.brand img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(201,162,74,.35))}
+.brand b{font-family:"Cinzel",serif;letter-spacing:3px;font-size:17px;background:linear-gradient(180deg,#f3dfa2,#c9a24a 60%,#9c7a2c);-webkit-background-clip:text;background-clip:text;color:transparent;display:block;line-height:1.1}
+.brand em{font-style:normal;font-size:9.5px;letter-spacing:2.2px;color:#b9a77a;display:block;margin-top:2px}
+.brand small{color:#d9c99a}
+.card{border-radius:20px;border:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,.02),0 6px 18px rgba(30,25,10,.04)}
+.live{background:radial-gradient(120% 140% at 100% 0%,#2a2418 0%,#111 55%,#0a0a0a 100%);border:1px solid #2b261b}
+.live .who{color:var(--gold2)}
+.prog i{background:linear-gradient(90deg,#9c7a2c,#e8cf8a)}
+.obtn{background:#121212;border-radius:12px}
+.obtn.ghost{border-color:var(--line)}
+.kpi,.score div{border-color:var(--line);border-radius:16px}
+.kpi b{font-size:21px;font-weight:800}
+.person{border-color:var(--line);border-radius:18px}
+.login .hero{text-align:center;padding:6px 0 4px}.login .hero img{width:120px;height:120px;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(156,122,44,.35))}
+.login h1{text-align:center}.login>.sub:first-of-type{text-align:center}
+.gbtn{background:linear-gradient(180deg,#e8cf8a,#c9a24a);color:#1a1405;border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-family:inherit;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(156,122,44,.3);white-space:nowrap}
+.owner-login{width:100%;margin-top:14px;padding:14px;border-radius:14px;border:1px solid #2b261b;background:#0e0d0b;color:var(--gold2);font-weight:800;font-family:inherit;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:4px 2px 12px}.phead h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.5px}.psub{font-size:13px;color:var(--mute);margin-top:2px}
+.seg{display:flex;gap:6px;background:#ece7db;border-radius:14px;padding:4px;margin-bottom:12px}.seg button{flex:1;border:0;background:none;padding:10px 6px;border-radius:11px;font-weight:700;font-size:13px;font-family:inherit;color:#5b5444;cursor:pointer;white-space:nowrap}.seg button.on{background:#fff;color:#121212;box-shadow:0 2px 8px rgba(0,0,0,.08)}.seg button b{background:#121212;color:#fff;border-radius:99px;padding:0 6px;font-size:11px;margin-left:3px}
+.seg.scroll{overflow-x:auto}.seg.scroll button{flex:0 0 auto;padding:9px 12px}
+.jc .jtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.jn{font-size:17px}.src{font-size:11px;font-weight:800;background:#f3ecda;color:#7a5f1f;border-radius:6px;padding:2px 7px;margin-left:4px}
+.items{background:#faf8f3;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:13.5px;margin:10px 0 8px;line-height:1.55}
+.collect{display:inline-block;margin-top:8px;background:#fff7e0;border:1px solid #f1dc9c;color:#7a5f1f;border-radius:10px;padding:6px 10px;font-weight:800;font-size:13.5px}
+.jmeta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--mute);margin:4px 0}.jmeta .r,.r{color:var(--red)!important;font-weight:800}.g{color:var(--grn)}
+.money{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:6px 0;color:#3d3d3d}
+.matl{margin:10px 0 4px}.matl .chip{font-size:12px;padding:6px 10px}.matl .chip.on{background:#15803d;border-color:#15803d}
+.warnb{border:2px solid #fecaca;background:linear-gradient(180deg,#fff,#fff7f7)}
+.alerts{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.al{display:flex;justify-content:space-between;align-items:center;text-align:left;border-radius:14px;padding:12px 14px;font-weight:700;font-size:13.5px;font-family:inherit;cursor:pointer;border:1px solid}
+.al.r{background:#fef2f2;color:#991b1b;border-color:#fecaca}.al.y{background:#fffbeb;color:#92400e;border-color:#fde68a}.al.b{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}.al span{font-size:20px;opacity:.6}
+.okline{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:14px;padding:11px 14px;font-weight:700;font-size:13.5px;margin-bottom:12px}
+.bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:40;width:min(96%,560px);display:flex;background:rgba(14,13,11,.96);backdrop-filter:blur(10px);border:1px solid #2b261b;border-radius:22px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.bnav button{flex:1;background:none;border:0;color:#a39a86;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0;border-radius:16px;cursor:pointer}.bnav i{font-style:normal;font-size:19px;filter:grayscale(.6)}.bnav span{font-size:10.5px;font-weight:700}
+.bnav button.on{background:linear-gradient(180deg,#2c261a,#1a1710);color:var(--gold2)}.bnav button.on i{filter:none}
+.mitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:8px;font-family:inherit;cursor:pointer}.mitem i{font-style:normal;font-size:22px;width:40px;height:40px;border-radius:12px;background:#f3ecda;display:flex;align-items:center;justify-content:center}.mitem b{display:block;font-size:15px;color:var(--ink)}.mitem span{font-size:12.5px;color:var(--mute)}.mitem div{flex:1}.mitem em{font-style:normal;font-size:22px;color:#b7ad97}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.dayload{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.dl{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 0;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:11px}.dl b{font-size:11px}.dl span{font-size:16px;font-weight:800}.dl i{font-style:normal;font-size:10.5px;color:var(--mute)}.dl.busy{background:#fffbeb;border-color:#fde68a}.dl.full{background:#fef2f2;border-color:#fecaca}
+.qrow{display:grid;grid-template-columns:24px 1fr 12px 1fr 62px 32px;gap:6px;align-items:center;margin-top:8px}.qrow input,.qrow select{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;width:100%;background:#fff}.qn{font-weight:800;color:var(--mute);text-align:center}.qa{font-size:12.5px;color:var(--mute);margin:3px 0 0 30px;min-height:16px}
+.qsum>div:not(.sub){display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}.qsum .qt{font-size:19px;border-bottom:0!important}.qsum .qt b{background:linear-gradient(180deg,#b08a35,#7a5f1f);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:24px}
+.exbar{display:flex;gap:6px}.exbar button{background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><b>SV SCREENS</b><small><span class="dot"></span>LIVE FIELD APP<br><span id="dt"></span></small></div>
+  <div class="brand"><div class="bl"><img src="logo.png" alt=""><div><b>SV SCREENS</b><em>LUXURY CRAFTED PROTECTION</em></div></div><small><span class="dot"></span>LIVE<br><span id="dt"></span></small></div>
   <div id="banner"></div>
   <div id="view"><div class="empty">Loading…</div></div>
 </div>
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
 <div class="zoom" id="zoom"><img id="zimg" alt=""></div>
 <div class="toast" id="toast"></div>
+<div id="navwrap"></div>
 
 <script>window.FB_CONFIG={"apiKey": "AIzaSyCWCWBiv4OyzHyZ9EhunA9YWq-P9GnLLYI", "authDomain": "sv-screens-field.firebaseapp.com", "databaseURL": "https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "sv-screens-field", "storageBucket": "sv-screens-field.firebasestorage.app", "messagingSenderId": "832003128246", "appId": "1:832003128246:web:b19243e424a47cf7c55f17"};</script>
 <script>
@@ -144,7 +191,7 @@ const APP_BASE=location.href.replace(/[#?].*$/,"").replace(/[^/]*$/,"");let LIVE
 (function(){
   const FB=window.FB_CONFIG;firebase.initializeApp(FB);
   const rdb=firebase.database();window.RDB=rdb;
-  const authReady=firebase.auth().signInAnonymously().catch(e=>{console.warn("auth",e)});
+  const authReady=new Promise(res=>{let done=false;firebase.auth().getRedirectResult().catch(()=>{});const un=firebase.auth().onAuthStateChanged(async u=>{if(done)return;done=true;un();if(!u){try{await firebase.auth().signInAnonymously()}catch(e){console.warn("auth",e)}}res()})});
   window.AUTH_READY=authReady;
   const clean=v=>v===undefined?null:JSON.parse(JSON.stringify(v));
   const isObj=v=>v&&typeof v==="object"&&!Array.isArray(v);
@@ -160,7 +207,7 @@ const APP_BASE=location.href.replace(/[#?].*$/,"").replace(/[^/]*$/,"");let LIVE
     onSnapshot:(cb,err)=>{authReady.then(()=>q.on("value",s=>{const docs=[];s.forEach(ch=>{docs.push({id:ch.key,data:()=>ch.val()})});cb({docs,metadata:{fromCache:false}})},e=>err&&err(e)));return()=>q.off()}}}
   const dbApi={doc,collection};
   let uid=null;try{uid=localStorage.getItem("svs-uid");if(!uid){uid="u_"+Math.random().toString(36).slice(2,12);localStorage.setItem("svs-uid",uid)}}catch(e){uid="u_anon"}
-  const userApi={id:async()=>uid,isOwner:async()=>{try{return localStorage.getItem("svs-owner")==="1"}catch(e){return false}}};
+  const userApi={id:async()=>uid,isOwner:async()=>{await authReady;const u=firebase.auth().currentUser;return !!(u&&u.email&&u.email.toLowerCase()==="006sagarsingh@gmail.com")}};
   const dlApi={save:async({filename,data})=>{const b=new Blob([data],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}};
   window.claude={use:async n=>n==="db"?dbApi:n==="user"?userApi:n==="downloads"?dlApi:null};
 })();
@@ -271,7 +318,13 @@ function saveSession(){try{sessionStorage.setItem("svs-sess",JSON.stringify(sess
 function loadSession(){try{return JSON.parse(sessionStorage.getItem("svs-sess")||"null")}catch(e){return null}}
 
 // ---------- RENDER ----------
-function render(){
+function render(){renderCore();try{drawNav()}catch(e){}}
+function renderCore(){
+  if(view==="quote"&&(isOwner||session))return renderQuote();
+  if(view==="jobs")return renderJobs();
+  if(view==="leads")return renderLeads();
+  if(view==="more")return renderMore();
+  if(view==="coll")return renderColl();
   if(view==="map")return renderMap();
   if(view!=="map")mapKill();
   if(view==="owner")return renderOwner();
@@ -281,15 +334,15 @@ function render(){
   renderLogin();
 }
 function renderLogin(sel){
-  let h=`<div class="card login anim"><h1>👋 Welcome</h1><div class="sub">Select your name and enter your PIN</div><div class="sub" style="margin:12px 0 6px;font-weight:800">📏 Sales & Measurement</div><div class="people">`;
+  let h=`<div class="card login anim"><div class="hero"><img src="logo.png" alt="SV Screens"></div><h1>Team Login</h1><div class="sub" style="text-align:center">Select your name and enter your PIN</div><div class="sub" style="margin:12px 0 6px;font-weight:800">📏 Sales & Measurement</div><div class="people">`;
   const pb=e=>`<button class="person" data-s="${e.slug}"><div class="av" style="background:${e.color}">${esc(e.name.replace(/^Team /,"")[0])}</div>${esc(e.name)}</button>`;
   h+=CFG.execs.filter(e=>(e.kind||"sales")==="sales").map(pb).join("")+`</div><div class="sub" style="margin:14px 0 6px;font-weight:800">🔧 Installation Team</div><div class="people">`+CFG.execs.filter(e=>e.kind==="install").map(pb).join("");
   h+=`</div>`;
-  h+=isOwner?`<button class="obtn" style="width:100%;margin-top:14px;padding:14px" id="goOwner">📊 Open Owner Dashboard</button>`:`<button class="obtn ghost" style="width:100%;margin-top:14px" id="ownLog">🔑 Owner login</button>`;
+  h+=isOwner?`<button class="obtn" style="width:100%;margin-top:14px;padding:14px" id="goOwner">📊 Open Owner Dashboard</button>`:`<button class="owner-login" id="ownLog">👑 Owner login (Google)</button>`;
   h+=`</div>`;
   $("view").innerHTML=h;
   document.querySelectorAll(".person").forEach(b=>b.onclick=()=>askPin(b.dataset.s));
-  const go=$("goOwner");if(go)go.onclick=()=>{view="owner";render()};const ol=$("ownLog");if(ol)ol.onclick=askOwnerPin;
+  const go=$("goOwner");if(go)go.onclick=()=>{view="owner";render()};const ol=$("ownLog");if(ol)ol.onclick=ownerLogin;
 }
 function askPin(slug){
   const E=execBy(slug);
@@ -310,10 +363,10 @@ function closeSheet(){$("mask").classList.remove("on")}
 
 function renderExec(slug){
   const E=execBy(slug),st=status(slug),{list,P,ev,T}=st;
-  let h=`<div class="live anim" style="border-top:4px solid ${E.color}"><div class="who"><span>${esc(E.name.toUpperCase())} · LIVE</span><button id="lo">Logout</button></div><div class="clk" id="clk"></div><div class="nx" id="nx"></div><div class="pill n" id="pill">–</div><div class="prog"><i id="bar"></i></div><div class="pt"><span id="pt"></span><span id="kmt"></span></div></div>`;
+  let h=`<div class="live anim" style="border-top:4px solid ${E.color}"><div class="who"><span>${esc(E.name.toUpperCase())} · LIVE</span><span class="exbar">${isInst(slug)?"":`<button id="qb">🧮 Quote</button>`}<button id="lo">Logout</button></span></div><div class="clk" id="clk"></div><div class="nx" id="nx"></div><div class="pill n" id="pill">–</div><div class="prog"><i id="bar"></i></div><div class="pt"><span id="pt"></span><span id="kmt"></span></div></div>`;
   if(list.length){const R=list.map(s=>(ev[s.id]||{}).dep).filter(Boolean),ord=R.filter(d=>d.outcome==="order"||d.outcome==="idone"),q=R.filter(d=>["qsend","quote"].includes(d.outcome));
-    h+=`<div class="score anim"><div><b>${R.length}/${list.length}</b><span>DONE</span></div><div><b style="color:#16a34a">${ord.length}</b><span>${isInst(slug)?"COMPLETE":"ORDER"}</span></div><div><b style="color:#1d4ed8">${isInst(slug)?R.filter(d=>d.outcome==="ipend").length:q.length}</b><span>${isInst(slug)?"BAAKI":"QUOTATION"}</span></div><div><b style="font-size:15px">${isInst(slug)?Math.round(st.km)+" km":rup(ord.reduce((a,d)=>a+(d.amt||0),0))}</b><span>${isInst(slug)?"TRAVEL":"BUSINESS"}</span></div></div>`}
-  if(!list.length){h+=`<div class="card empty anim">🗓️ No route assigned for today yet.<br>New visits will appear here automatically.</div>`;$("view").innerHTML=h;$("lo").onclick=logout;tick();return}
+    h+=`<div class="score anim"><div><b>${R.length}/${list.length}</b><span>DONE</span></div><div><b style="color:#16a34a">${ord.length}</b><span>${isInst(slug)?"COMPLETE":"ORDER"}</span></div><div><b style="color:#1d4ed8">${isInst(slug)?R.filter(d=>d.outcome==="ipend").length:q.length}</b><span>${isInst(slug)?"PENDING":"QUOTATION"}</span></div><div><b style="font-size:15px">${isInst(slug)?Math.round(st.km)+" km":rup(ord.reduce((a,d)=>a+(d.amt||0),0))}</b><span>${isInst(slug)?"TRAVEL":"BUSINESS"}</span></div></div>`}
+  if(!list.length){h+=`<div class="card empty anim">🗓️ No route assigned for today yet.<br>New visits will appear here automatically.</div>`;$("view").innerHTML=h;$("lo").onclick=logout;if($("qb"))$("qb").onclick=()=>{view="quote";render()};tick();return}
   if(T.start&&!T.finish)gpsStart(slug);else if(T.finish)gpsStop();
   {const lv=LIVE[slug],age=lv?Math.round((Date.now()-lv.at)/60000):null,on=T.start&&!T.finish;
    const ok=on&&(GPS.state==="on"||(lv&&age<5));
@@ -341,9 +394,9 @@ function renderExec(slug){
       <div class="row"><span class="k">📞</span><span class="mob">${esc(s.mob||"")}</span></div>
       ${s.note?`<div class="note">${esc(s.note)}</div>`:""}
       <div class="row"><span class="k">📍</span><span>${esc(s.addr||"")}</span></div>
-      <div class="row"><span class="k">🛠️</span><span>${esc(s.work||"")}${isComp(s)?"":` · <b>Visit charge ${rup(chargeOf(s))}</b>`}</span></div>
+      <div class="row"><span class="k">🛠️</span><span>${esc(s.work||"")}${isComp(s)||isInst(slug)?"":` · <b>Visit charge ${rup(chargeOf(s))}</b>`}</span></div>${s.items?`<div class="items">${esc(s.items).replace(/\n/g,"<br>")}</div>`:""}${s.collect?`<div class="collect">💰 Collect ${rup(s.collect)} on completion</div>`:""}
       <div class="btns"><a class="call" href="tel:${esc(s.tel||"")}">📞 Call</a><a class="wa ${msg==="#"?"off":""}" href="${msg}" target="_blank" rel="noopener">💬 WhatsApp</a><a class="nav" style="background:${E.color};border-color:${E.color}" href="${esc(nav)}" target="_blank" rel="noopener">🧭 Navigate</a></div>
-      ${x.dep?resLine(x):`<div class="acts">${!x.arr?`<button class="abtn arr" data-a="arr" data-i="${i}">📍 Arrived</button>`:""}<button class="abtn dep" data-a="dep" data-i="${i}">✅ Complete visit</button></div><div class="acts" style="margin-top:6px"><button class="abtn" data-cx="${esc(s.id)}" style="background:#fff;color:#dc2626;border:2px solid #fecaca;box-shadow:none;padding:9px">❌ Cancelled</button><button class="abtn" data-pp="${esc(s.id)}" style="background:#fff;color:#b45309;border:2px solid #fde68a;box-shadow:none;padding:9px">📅 Postpone</button></div>`}
+      ${x.dep?resLine(x):`<div class="acts">${!x.arr?`<button class="abtn arr" data-a="arr" data-i="${i}">📍 Arrived</button>`:""}<button class="abtn dep" data-a="dep" data-i="${i}">${isInst(slug)?"✅ Complete job":"✅ Complete visit"}</button></div><div class="acts" style="margin-top:6px"><button class="abtn" data-cx="${esc(s.id)}" style="background:#fff;color:#dc2626;border:2px solid #fecaca;box-shadow:none;padding:9px">❌ Cancelled</button><button class="abtn" data-pp="${esc(s.id)}" style="background:#fff;color:#b45309;border:2px solid #fde68a;box-shadow:none;padding:9px">📅 Postpone</button></div>`}
       ${stamps?`<div class="stamps">${stamps}</div>`:""}
       ${x.dep&&x.dep.shot?`<img class="shot" data-z="1" src="/_blob/${safeId(x.dep.shot)}" alt="Maps">`:""}
     </div>`});
@@ -353,7 +406,7 @@ function renderExec(slug){
   document.querySelectorAll("[data-cx]").forEach(b=>b.onclick=()=>openCancel(b.dataset.cx));document.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>openResch(b.dataset.pp));
   document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(!tripToday(slug).start){toast("🚀 Tap START first");return}if(tripToday(slug).finish){toast("Day already closed");return}openForm(slug,b.dataset.a,+b.dataset.i)});
   if($("trkS"))$("trkS").onclick=async()=>{if(await saveTrack(slug,$("trkIn").value))render()};if($("trkX"))$("trkX").onclick=async()=>{await saveTrack(slug,"");render()};if($("mornX"))$("mornX").onclick=()=>openMorning(slug);if($("gpsFix"))$("gpsFix").onclick=gpsSettings;
-  $("lo").onclick=logout;const gd=$("glsDone");if(gd)gd.onclick=async()=>{try{await db.doc("flags/"+slug).set(Object.assign({},FLAGS[slug]||{},{gls:Date.now()}));FLAGS[slug]=Object.assign({},FLAGS[slug]||{},{gls:Date.now()});toast("📡 Live location sharing ON ✓")}catch(e){toast("Could not save")}render()};const pb=$("trkP");if(pb)pb.onclick=async()=>{try{const t=await navigator.clipboard.readText();$("trkIn").value=t;if(t)$("trkS").click()}catch(e){toast("Long-press the box → Paste");$("trkIn").focus()}};
+  $("lo").onclick=logout;if($("qb"))$("qb").onclick=()=>{view="quote";render()};const gd=$("glsDone");if(gd)gd.onclick=async()=>{try{await db.doc("flags/"+slug).set(Object.assign({},FLAGS[slug]||{},{gls:Date.now()}));FLAGS[slug]=Object.assign({},FLAGS[slug]||{},{gls:Date.now()});toast("📡 Live location sharing ON ✓")}catch(e){toast("Could not save")}render()};const pb=$("trkP");if(pb)pb.onclick=async()=>{try{const t=await navigator.clipboard.readText();$("trkIn").value=t;if(t)$("trkS").click()}catch(e){toast("Long-press the box → Paste");$("trkIn").focus()}};
   const act=nextAction(slug,st),cta=$("cta");cta.textContent=act.label;cta.disabled=!act.fn||!db;if(!db)cta.textContent="🔒 Sign in to Claude to use the app";cta.onclick=()=>act.fn&&act.fn();
   tick();
 }
@@ -380,7 +433,7 @@ function openForm(slug,type,i){
   if(type==="start"){title="🚀 Start Day (Check-in)";late=now-P.start;maps=true;to=list[0].name;hint=`First stop: <b>${esc(to)}</b>. Tap Submit to start your day.`}
   if(type==="arr"){title=`📍 Arrived at ${list[i].name}`;late=now-P.stops[i].arr;hint=`Check-in time: <b>${fmt(now)}</b> · planned ${fmt(P.stops[i].arr)}`}
   if(type==="dep"){const evx=eventsOf(slug),nn=list.find((x,k)=>k!==i&&!(evx[x.id]&&evx[x.id].dep));to=nn?nn.name:"Factory / base";title=`✅ Complete – ${list[i].name}`;late=now-P.stops[i].dep;maps=true;hint=`Check-out time: <b>${fmt(now)}</b> · Next: <b>${esc(to)}</b>`}
-  if(type==="finish"){title="🏁 Close Day (Check-out)";maps=true;hint="Day finished – great work.<br><b>Stop the customer link sharing in Google Maps</b> (Location sharing → link share → Stop)."}
+  if(type==="finish"){title="🏁 Close Day (Check-out)";maps=true;hint="Day finished – great work. Live tracking stops automatically."}
   F.needReason=late>LATE&&type!=="finish";F.maps=maps&&type!=="finish";F.needShot=false;
   let h=`<h2>${esc(title)}</h2><div class="hint">${hint}</div>`;
   if(F.needReason)h+=`<div class="banner warn">⏱ You are <b>${dur(late)}</b> behind plan – select a reason (required)</div>`;
@@ -389,7 +442,7 @@ function openForm(slug,type,i){
   if(F.maps){const ev0=eventsOf(slug);let a=FACT.ll,b=null;if(type==="start"){const f=list.find(x=>!(ev0[x.id]&&ev0[x.id].dep));b=f&&f.ll}else{a=list[i].ll;const nn2=list.find((x,k)=>k!==i&&!(ev0[x.id]&&ev0[x.id].dep));b=nn2?nn2.ll:FACT.ll}F.est=(a&&b)?leg(a,b):null;if(F.est)h+=`<div class="banner info">🚗 Next leg (auto): <b>${F.est.km} km · ~${dur(F.est.min)}</b> – calculated automatically, nothing to fill.</div>`}
 
 
-  if(type==="dep")h+=`<div class="fld"><label>${isInst(slug)?"Installation result *":"Visit result *"}</label><div class="tiles">${OUTC[KIND(slug)].map(([c,l])=>`<button class="tile oc" data-o="${c}">${l}</button>`).join("")}</div></div><div class="fld two" id="ordBox" style="display:none"><div id="amtW"><label id="amtL">Amount ₹</label><input id="oamt" inputmode="numeric" placeholder="25000"></div><div id="idW"><label>Installation date (approx)</label><input id="oid" type="date" value="${addDays(TODAY,7)}"></div><div id="fdW"><label>Follow-up date</label><input id="ofd" type="date" value="${addDays(TODAY,3)}"></div></div>${isInst(slug)?"":`<div class="fld two" id="payBox" style="display:none"><div id="advW"><label>Advance received ₹</label><input id="oadv" inputmode="numeric" placeholder="0"></div><div id="vcW"><label>Visit charge collected ₹</label><input id="ovc" inputmode="numeric" placeholder="0"></div></div>`}`;
+  if(type==="dep")h+=`<div class="fld"><label>${isInst(slug)?"Installation result *":"Visit result *"}</label><div class="tiles">${OUTC[KIND(slug)].map(([c,l])=>`<button class="tile oc" data-o="${c}">${l}</button>`).join("")}</div></div><div class="fld two" id="ordBox" style="display:none"><div id="amtW"><label id="amtL">Amount ₹</label><input id="oamt" inputmode="numeric" placeholder="25000"></div><div id="idW"><label>Installation date (approx)</label><input id="oid" type="date" value="${addDays(TODAY,7)}"></div><div id="fdW"><label>Follow-up date</label><input id="ofd" type="date" value="${addDays(TODAY,3)}"></div></div>${isInst(slug)?`<div class="fld two"><div><label>Payment collected ₹</label><input id="ocol" inputmode="numeric" placeholder="${list[i]&&list[i].collect||0}"></div><div><label>Mode</label><select id="omode"><option>Cash</option><option>UPI</option><option>Cheque</option></select></div></div>`:`<div class="fld two" id="payBox" style="display:none"><div id="advW"><label>Advance received ₹</label><input id="oadv" inputmode="numeric" placeholder="0"></div><div id="vcW"><label>Visit charge collected ₹</label><input id="ovc" inputmode="numeric" placeholder="0"></div></div><div class="fld"><label>Payment mode (if collected)</label><select id="omode"><option>Cash</option><option>UPI</option></select></div>`}`;
   h+=`<div class="fld"><label>Note (optional)</label><textarea id="note" rows="2" placeholder="Customer feedback, requirement, next step..."></textarea></div><div class="err" id="ferr"></div><button class="sbtn" id="fsub" style="background:${E.color}">Submit ✓</button><button class="cbtn" id="fcan">Cancel</button>`;
   $("sheet").innerHTML=h;$("mask").classList.add("on");
   document.querySelectorAll(".oc").forEach(c=>c.onclick=()=>{document.querySelectorAll(".oc").forEach(x=>x.classList.remove("on"));c.classList.add("on");F.outcome=c.dataset.o;const o=F.outcome,ob=$("ordBox");if(ob){const am=["order","qsend","quote"].includes(o);ob.style.display=(am||o==="later")?"grid":"none";$("amtW").style.display=am?"block":"none";$("amtL").textContent=o==="order"?"Order amount ₹":"Quotation amount ₹ (approx)";$("idW").style.display=o==="order"?"block":"none";$("fdW").style.display=o==="later"?"block":"none"}const pb=$("payBox");if(pb){pb.style.display=["order","qsend","quote","later","no"].includes(o)?"grid":"none";$("advW").style.display=o==="order"?"block":"none";$("vcW").style.display=o==="order"?"none":"block"}});
@@ -493,13 +546,13 @@ async function submitForm(){
   if(F.needShot&&F.type!=="finish"&&!F.file){err.textContent="⚠️ Google Maps screenshot is required";return}
   btn.disabled=true;btn.textContent="Saving…";
   try{
-    const ev={at:Date.now()};if(reason)ev.reason=reason;const note=$("note").value.trim();if(note)ev.note=note;if(km!=null){ev.mapsKm=Math.round(km*10)/10;ev.mapsMin=mn}if(myId)ev.by=myId;if(loc)ev.loc=loc;if(F.gps)ev.gps=F.gps;if(F.type==="dep"){ev.outcome=F.outcome;const o=F.outcome;if(["order","qsend","quote"].includes(o)){const a=(($("oamt")||{}).value||"").replace(/\D/g,"");if(a)ev.amt=+a}if(o==="order"){const d=(($("oid")||{}).value||"");if(d)ev.idate=d}if(o==="later"){const d=(($("ofd")||{}).value||"");if(d)ev.fdate=d}const av=(($("oadv")||{}).value||"").replace(/\D/g,"");if(av&&o==="order")ev.adv=+av;const vc=(($("ovc")||{}).value||"").replace(/\D/g,"");if(vc&&o!=="order")ev.vc=+vc}
+    const ev={at:Date.now()};if(reason)ev.reason=reason;const note=$("note").value.trim();if(note)ev.note=note;if(km!=null){ev.mapsKm=Math.round(km*10)/10;ev.mapsMin=mn}if(myId)ev.by=myId;if(loc)ev.loc=loc;if(F.gps)ev.gps=F.gps;if(F.type==="dep"){ev.outcome=F.outcome;const o=F.outcome;if(["order","qsend","quote"].includes(o)){const a=(($("oamt")||{}).value||"").replace(/\D/g,"");if(a)ev.amt=+a}if(o==="order"){const d=(($("oid")||{}).value||"");if(d)ev.idate=d}if(o==="later"){const d=(($("ofd")||{}).value||"");if(d)ev.fdate=d}const av=(($("oadv")||{}).value||"").replace(/\D/g,"");if(av&&o==="order")ev.adv=+av;const vc=(($("ovc")||{}).value||"").replace(/\D/g,"");if(vc&&o!=="order")ev.vc=+vc;const cl=(($("ocol")||{}).value||"").replace(/\D/g,"");if(cl)ev.col=+cl;const md=($("omode")||{}).value;if(md&&(ev.vc||ev.adv||ev.col))ev.mode=md}
     if(F.file){btn.textContent="Uploading screenshot…";const r=await assets.upload(F.file,F.file.type?undefined:{type:"image/jpeg"});ev.shot=r.id}
     const st=status(F.slug),ref=db.doc("trips/"+TODAY+"-"+F.slug);
     let patch;if(F.type==="start")patch={start:ev};else if(F.type==="finish")patch={finish:ev};else{const sid=st.list[F.i].id;patch={stops:{[sid]:{[F.type]:ev}}};if(F.type==="dep"&&!(st.ev[sid]&&st.ev[sid].arr))patch.stops[sid].arr={at:ev.at,auto:true,loc:ev.loc||null}}
     const snap=await ref.get();
     if(snap.exists)await ref.update(patch);else await ref.set(Object.assign({exec:F.slug,date:TODAY},patch));
-    const F_i_save=F.i;const t=F.type,sl=F.slug,sname=(F.type==="arr"||F.type==="dep")?st.list[F.i].name:"";const curS=(F.type==="arr"||F.type==="dep")?st.list[F.i]:null,nxtS=F.type==="dep"?(st.list.find((x,k)=>k!==F.i&&!(st.ev[x.id]&&st.ev[x.id].dep))||null):null;closeSheet();render();if(t==="start")gpsStart(sl);if(t==="finish")gpsStop();
+    const F_i_save=F.i;const t=F.type,sl=F.slug,sname=(F.type==="arr"||F.type==="dep")?st.list[F.i].name:"";const curS=(F.type==="arr"||F.type==="dep")?st.list[F.i]:null,nxtS=F.type==="dep"?(st.list.find((x,k)=>k!==F.i&&!(st.ev[x.id]&&st.ev[x.id].dep))||null):null;closeSheet();render();if(t==="start")gpsStart(sl);if(t==="finish")gpsStop();if(t==="dep"&&(ev.vc||ev.adv||ev.col))pushCollection(sl,ev,curS);
     postSubmit(sl,t,ev,sname,F_i_save,curS,nxtS);
     toast(t==="start"?"🚀 Day started – all the best!":t==="arr"?"📍 Check-in saved":t==="dep"?"✅ Visit completed":"🏁 Day closed – great work!");
     if(t==="finish")confetti();
@@ -509,13 +562,12 @@ async function submitForm(){
 // ---------- OWNER ----------
 function renderOwner(){
   if(!isOwner){view="login";return render()}
+  syncFromField();
   const sts=CFG.execs.map(E=>({E,st:status(E.slug)}));
   const tot=sts.reduce((a,x)=>a+x.st.n,0),dn=sts.reduce((a,x)=>a+x.st.done,0),km=sts.reduce((a,x)=>a+x.st.km,0),lateN=sts.filter(x=>x.st.cls==="r").length;
-  let h=`<div class="live anim"><div class="who"><span>OWNER · LIVE DASHBOARD</span><button id="back">← Back</button></div><div class="clk" id="clk"></div><div class="nx">Live – updates the moment your team taps a button</div></div>
+  let h=`<div class="live anim"><div class="who"><span>OWNER · LIVE DASHBOARD</span><button id="back">Team login</button></div><div class="clk" id="clk"></div><div class="nx">Live – updates the moment your team taps a button</div></div>
   <div class="kpis anim"><div class="kpi"><b>${dn}/${tot}</b><span>Sites done</span></div><div class="kpi"><b>${Math.round(km)}</b><span>KM (Maps)</span></div><div class="kpi"><b>${sts.filter(x=>x.st.T.start&&!x.st.T.finish).length}</b><span>In field</span></div><div class="kpi"><b style="color:${lateN?"var(--red)":"var(--grn)"}">${lateN}</b><span>Late</span></div></div>
-  <div style="display:flex;gap:8px;margin-bottom:8px"><button class="obtn" id="addV" style="flex:1">➕ Add Visit / Installation</button><button class="obtn ghost" id="pins">⚙️ Settings</button></div>
-  <div style="display:flex;gap:8px;margin-bottom:12px"><button class="obtn" id="goUpd" style="flex:1;background:${pendCount()?"#dc2626":"#16a34a"}">📬 Customer Updates${pendCount()?` <span style="background:#fff;color:#dc2626;border-radius:99px;padding:1px 8px;margin-left:4px">${pendCount()} pending</span>`:" ✓"}</button><button class="obtn" id="goAtt" style="flex:1;background:#7c3aed">📅 Attendance & Report</button></div>
-  <button class="obtn" id="goMap" style="display:block;width:100%;text-align:center;background:#1d4ed8;margin-bottom:12px">🗺️ Team LIVE Map</button>`;
+  ${alertsHTML()}<button class="obtn" id="addV" style="width:100%;margin-bottom:12px;padding:13px">➕ Add visit / installation</button>`;
   let lastKind="";
   sts.forEach(({E,st})=>{
     const kd=E.kind||"sales";if(kd!==lastKind){lastKind=kd;h+=`<div class="sub" style="margin:14px 0 6px;font-weight:800;font-size:14px">${kd==="install"?"🔧 Installation Teams":"📏 Sales & Measurement"}</div>`}
@@ -528,7 +580,7 @@ function renderOwner(){
       <div class="now">${esc(st.now)}</div>${(()=>{const R=list.map(s=>(ev[s.id]||{}).dep).filter(Boolean);if(!R.length)return "";const c={};R.forEach(d=>{c[d.outcome]=(c[d.outcome]||0)+1});const amt=R.filter(d=>d.outcome==="order").reduce((a,d)=>a+(d.amt||0),0);return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">${Object.entries(c).map(([k,n])=>`<span class="res ${OCLS(k)}" style="margin:0;padding:4px 9px;font-size:12px">${esc(OLBL(k))} × ${n}</span>`).join("")}${amt?`<span class="res g" style="margin:0;padding:4px 9px;font-size:12px">💰 ${rup(amt)}</span>`:""}</div>`})()}${st.n?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="mini" data-morn="${E.slug}" style="background:#16a34a;color:#fff;border-color:#16a34a;padding:6px 10px">🌅 Morning messages</button><span class="sub">${liveTag(E.slug)}</span></div>`:""}<div class="bar"><i style="width:${pct}%;background:${E.color}"></i></div>
       ${(()=>{const r=ROUTES[TODAY+"-"+E.slug];const xs=(r&&r.stops||[]).filter(x=>x.cancelled||x.movedTo);if(!xs.length)return "";return `<div style="margin:8px 0;padding:8px 10px;background:#f8fafc;border-radius:10px;font-size:12.5px">${xs.map(x=>x.cancelled?`<div>❌ <b>${esc(x.name)}</b> · ${esc(x.mob||"")} – ${esc(x.cancel&&x.cancel.reason||"Cancelled")}${x.cancel&&x.cancel.by?` <span class="sub">(${esc(x.cancel.by)})</span>`:""}</div>`:`<div>📅 <b>${esc(x.name)}</b> · ${esc(x.mob||"")} – postponed to ${esc(nice(x.movedTo))}${x.movedWhy?` – ${esc(x.movedWhy)}`:""}</div>`).join("")}</div>`})()}${st.n?`<div style="overflow-x:auto"><table><thead><tr><th>Site</th><th>Plan</th><th>In</th><th>Out</th><th>Delay</th><th>Reason / Note</th><th>Maps</th><th>📷</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="sub">No sites assigned today</div>`}</div>`});
   $("view").innerHTML=h;bindZoom();
-  $("back").onclick=()=>{view="login";render()};$("addV").onclick=()=>openAdd();$("pins").onclick=openPins;$("goUpd").onclick=()=>{view="updates";render()};$("goMap").onclick=()=>{view="map";render()};$("goAtt").onclick=()=>{view="att";render()};
+  $("back").onclick=()=>{view="login";render()};$("addV").onclick=()=>openAdd();bindAlerts();
   document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>b.dataset.act==="cancel"?openCancel(b.dataset.id):stopAction(b.dataset.s,b.dataset.id,b.dataset.act));
   document.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>openResch(b.dataset.rs));document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>openEdit(b.dataset.ed));document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const [sl,id]=b.dataset.up.split("|");moveUp(sl,id)});
   document.querySelectorAll("[data-morn]").forEach(b=>b.onclick=()=>openMorning(b.dataset.morn));
@@ -677,15 +729,16 @@ function attRows(slug,month){return Object.values(TRIPS).filter(t=>t.exec===slug
   return {date:t.date,inM,outM,hrs:outM!=null?(outM-inM)/60:null,late:inM-ps>LATE?Math.round(inM-ps):0,reason:t.start.reason||"",km,sites,ord,loc}})}
 function renderAtt(){
   if(!isOwner){view="login";return render()}
-  let h=`<div class="live anim"><div class="who"><span>📅 ATTENDANCE & REPORT</span><button id="back">← Dashboard</button></div><div style="margin-top:8px"><input type="month" id="am2" value="${ATT_MONTH}" style="width:auto;padding:6px 10px"></div><div class="nx" style="margin-top:6px">IN = Start Day · OUT = Close Day · all data saved in the cloud</div></div>`;
+  let h=`<div class="live anim"><div class="who"><span>📅 ATTENDANCE & SALARY</span><button id="back">← More</button></div><div style="margin-top:8px"><input type="month" id="am2" value="${ATT_MONTH}" style="width:auto;padding:6px 10px"></div><div class="nx" style="margin-top:6px">IN = Start Day · OUT = Close Day · all data saved in the cloud</div></div>`;
   h+=`<div class="card anim"><div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Present</th><th>Late</th><th>Avg IN</th><th>Total hrs</th><th>KM</th><th>Sites</th><th>Orders</th><th>Conv.</th></tr></thead><tbody>`;
   CFG.execs.forEach(E=>{const R=attRows(E.slug,ATT_MONTH);const avg=R.length?R.reduce((a,x)=>a+x.inM,0)/R.length:null;const hrs=R.reduce((a,x)=>a+(x.hrs||0),0);
     h+=`<tr style="cursor:pointer" data-who="${E.slug}"><td><b style="color:${E.color}">${esc(E.name)}</b></td><td>${R.length}</td><td>${R.filter(x=>x.late).length?`<span class="d r">${R.filter(x=>x.late).length}</span>`:"0"}</td><td>${avg!=null?fmt(avg):"–"}</td><td>${hrs?hrs.toFixed(1):"–"}</td><td>${Math.round(R.reduce((a,x)=>a+x.km,0))}</td><td>${R.reduce((a,x)=>a+x.sites,0)}</td><td>${isInst(E.slug)?"–":R.reduce((a,x)=>a+x.ord,0)}</td><td>${(()=>{const si=R.reduce((a,x)=>a+x.sites,0),o=R.reduce((a,x)=>a+x.ord,0);return isInst(E.slug)||!si?"–":Math.round(o/si*100)+"%"})()}</td></tr>`});
   h+=`</tbody></table></div><div class="sub" style="margin-top:6px">Tap a name for daily details</div><button class="obtn" id="csv" style="width:100%;margin-top:10px">⬇️ Download month (CSV / Excel)</button></div>`;
+  h+=`<div class="card anim"><h3>💵 Salary – ${esc(ATT_MONTH)}</h3><div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Monthly</th><th>Full days</th><th>Half</th><th>Mon duty</th><th>OT</th><th>Payable</th></tr></thead><tbody>${CFG.execs.map(E=>{const c=salaryCalc(E.slug,ATT_MONTH);return `<tr><td><b style="color:${E.color}">${esc(E.name)}</b></td><td>${c.sal?rup(c.sal):"<span class='sub'>set in More → Rates</span>"}</td><td>${c.days}/${c.work}</td><td>${c.half}</td><td>${c.mon}</td><td>${c.ot?dur(c.ot):"–"}</td><td><b>${c.sal?rup(c.pay):"–"}</b></td></tr>`}).join("")}</tbody></table></div><div class="sub" style="margin-top:6px">Mondays off · Monday duty paid 2× · OT after 7 PM (15-min blocks) · under 4.5 h = half day</div></div>`;
   const W=ATT_WHO&&execBy(ATT_WHO);
   if(W){const R=attRows(W.slug,ATT_MONTH);h+=`<div class="card anim" style="border-left:4px solid ${W.color}"><h3>${esc(W.name)} – daily details</h3>${R.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>IN</th><th>OUT</th><th>Hours</th><th>Late</th><th>KM</th><th>Sites</th><th>📍</th></tr></thead><tbody>${R.map(x=>`<tr><td>${esc(nice(x.date))}</td><td>${fmt(x.inM)}</td><td>${x.outM!=null?fmt(x.outM):`<span class="d r">Not closed</span>`}</td><td>${x.hrs!=null?x.hrs.toFixed(1):"–"}</td><td>${x.late?`<span class="d r">+${dur(x.late)}</span>${x.reason?"<br>"+esc(x.reason):""}`:`<span class="d g">On time</span>`}</td><td>${Math.round(x.km)}</td><td>${x.sites}</td><td>${x.loc?`<a href="${esc(x.loc)}" target="_blank" rel="noopener">📍</a>`:"–"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="sub">No entries this month</div>`}</div>`}
   $("view").innerHTML=h;
-  $("back").onclick=()=>{view="owner";render()};$("am2").onchange=e=>{ATT_MONTH=e.target.value||TODAY.slice(0,7);render()};
+  $("back").onclick=()=>{view="more";render()};$("am2").onchange=e=>{ATT_MONTH=e.target.value||TODAY.slice(0,7);render()};
   document.querySelectorAll("[data-who]").forEach(r=>r.onclick=()=>{ATT_WHO=r.dataset.who;render()});
   $("csv").onclick=()=>{const L=[["Name","Date","IN","OUT","Hours","Late (min)","Late reason","KM","Sites","Orders","IN location"]];CFG.execs.forEach(E=>attRows(E.slug,ATT_MONTH).forEach(x=>L.push([E.name,x.date,fmt(x.inM),x.outM!=null?fmt(x.outM):"",x.hrs!=null?x.hrs.toFixed(2):"",x.late,noEmo(x.reason),Math.round(x.km),x.sites,x.ord,x.loc])));
     const csv="﻿"+L.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");(async()=>{try{const dl=await claude.use("downloads");if(!dl){toast("Download not available here");return}await dl.save({filename:`SV-Screens-Attendance-${ATT_MONTH}.csv`,data:csv})}catch(e){toast("Download cancelled")}})()};
@@ -716,6 +769,7 @@ function checkNew(){if(view!=="exec"||!session)return;const slug=session.slug,n=
 
 setInterval(tick,1000);
 setInterval(()=>{if((view==="owner"||view==="updates")&&!$("mask").classList.contains("on"))render()},15000);
+setInterval(()=>{if(isOwner)syncFromField()},60000);
 $("zoom").onclick=()=>$("zoom").classList.remove("on");
 $("mask").onclick=e=>{if(e.target===$("mask"))closeSheet()};
 
@@ -771,6 +825,302 @@ function mapUpdate(){
   if(!MFIT&&b.length){MFIT=true;if(b.length===1)MAP.setView(b[0],14);else MAP.fitBounds(b,{padding:[40,40]})}
 }
 
+// ================= SV SCREENS OS v2 – owner modules =================
+const OWNER_EMAIL="006sagarsingh@gmail.com";
+let PRIV={jobs:{},complaints:{},leads:{},collections:{},salary:{}};let RATES=null,BRAND={};
+const DEF_RATES=[
+ {k:"pm_poly",n:"Pleated Mesh – Polyester Fibre",r:200,min:11,g:"mesh"},
+ {k:"pm_pet",n:"Pleated Mesh – PP/PET (PPF+)",r:220,min:11,g:"mesh"},
+ {k:"pm_ss",n:"Pleated Mesh – SS-304 Grade",r:320,min:11,g:"mesh"},
+ {k:"hc_plain",n:"Honeycomb Partition – Plain",r:350,min:11,g:"mesh"},
+ {k:"hc_print",n:"Honeycomb Partition – Printed",r:400,min:11,g:"mesh"},
+ {k:"duet_poly",n:"Duet System – Polyester",r:475,min:11,g:"mesh"},
+ {k:"duet_pet",n:"Duet System – PPF+",r:500,min:11,g:"mesh"},
+ {k:"duet_ss",n:"Duet System – SS-304",r:550,min:11,g:"mesh"},
+ {k:"sec",n:"Security Metal Mesh Door",r:650,min:21,g:"door"},
+ {k:"crys",n:"Crystal Folding Door",r:650,min:21,g:"door"},
+ {k:"frost",n:"Frosted Panel Door",r:650,min:21,g:"door"},
+ {k:"grill",n:"Invisible Grill",r:130,min:0,g:"grill"}];
+const rates=()=>RATES&&RATES.length?RATES:DEF_RATES;
+const SOURCES=["Direct","Nexora","Aerova Delhi","Aerova Jhansi","Living Wonder","Other dealer"];
+const MAT=[["profile","Profile cut & coated"],["mesh","Mesh / fabric ready"],["assembly","Assembly done"],["subframe","Subframe"],["silicone","Silicone / tape"],["acc","Accessories"]];
+const uid6=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const daysBetween=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
+const ownerOnly=()=>{if(!isOwner){view="login";render();return true}return false};
+function privRef(p){return RDB.ref("private/"+p)}
+async function privSet(p,v){await privRef(p).set(JSON.parse(JSON.stringify(v)))}
+async function privUpd(p,v){await privRef(p).update(JSON.parse(JSON.stringify(v)))}
+let PRIV_ON=false;
+function privSubscribe(){if(PRIV_ON||!isOwner)return;PRIV_ON=true;["jobs","complaints","leads","collections","salary"].forEach(k=>privRef(k).on("value",s=>{PRIV[k]=s.val()||{};if(["owner","jobs","leads","more","coll","att"].includes(view)&&!$("mask").classList.contains("on"))render()},()=>{}))}
+function pubSubscribe(){RDB.ref("config/rates").on("value",s=>{const v=s.val();RATES=Array.isArray(v)?v:(v?Object.values(v):null)});RDB.ref("config/brand").on("value",s=>{BRAND=s.val()||{}})}
+async function ownerLogin(){
+  if(isNative()){toast("Owner login works in Chrome – open the owner link in Chrome");return}
+  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({login_hint:OWNER_EMAIL,prompt:"select_account"});
+  try{await firebase.auth().signInWithPopup(p)}catch(e){if(/popup/i.test(e&&e.code||"")){try{await firebase.auth().signInWithRedirect(p)}catch(x){toast("Login failed: "+(x.code||x.message))}}else toast("Login failed: "+(e.code||e.message));return}
+  await afterAuth();
+}
+async function afterAuth(){const u=firebase.auth().currentUser;isOwner=!!(u&&u.email&&u.email.toLowerCase()===OWNER_EMAIL);
+  if(u&&!u.isAnonymous&&!isOwner){toast("This Google account is not the owner – signed out");await firebase.auth().signOut();await firebase.auth().signInAnonymously();return}
+  if(isOwner){privSubscribe();if(view==="login"){view="owner";render()}toast("Welcome Sagar 👋")}}
+async function ownerLogout(){PRIV_ON=false;try{["jobs","complaints","leads","collections","salary"].forEach(k=>privRef(k).off())}catch(e){}await firebase.auth().signOut();await firebase.auth().signInAnonymously();isOwner=false;view="login";render()}
+
+// ---------- shared stop creation ----------
+async function addStop(slug,date,s){const ref=db.doc("routes/"+date+"-"+slug);const sn=await ref.get();
+  if(sn.exists){const cur=sn.data().stops||[];await ref.update({stops:cur.concat([s])})}else await ref.set({exec:slug,date,start:CFG.defaultStart,stops:[s]});
+  const k=date+"-"+slug;ROUTES[k]=ROUTES[k]||{exec:slug,date,start:CFG.defaultStart,stops:[]};if(!ROUTES[k].stops.some(x=>x.id===s.id))ROUTES[k].stops=ROUTES[k].stops.concat([s])}
+function stopBase(o){const mob=String(o.mob||"").replace(/\D/g,"").slice(-10);const s={id:o.date+"_"+uid6(),name:o.name||landName(o.addr),mob,tel:"+91"+mob,addr:o.addr||"",time:o.time||"Time to be confirmed",added:o.date===TODAY};
+  const m=String(o.link||"").match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);if(o.ll)s.ll=o.ll;else if(m)s.ll=[+m[1],+m[2]];if(/^https:\/\//.test(o.link||""))s.link=o.link;const af=afterOf(s.time);if(af)s.after=af;return s}
+function sendSheet(slug,date,s,title){const inst=isInst(slug);const xp=((CONF.phones||{})[slug]||"").replace(/\D/g,"");const arr=arrOf(slug,date,s.id)||hm(CFG.defaultStart)+30;
+  let h=`<h2>📤 ${esc(title||"Send confirmations")}</h2><div class="hint">Confirm instantly so the customer is always informed.</div><a class="sbtn" data-sent="${esc(s.id)}|book" style="display:block;text-align:center;text-decoration:none;background:#16a34a;margin-bottom:8px" href="${wa(s.tel,msgBooked(slug,s,date,arr))}" target="_blank" rel="noopener">💬 "${isComp(s)?"Service visit":inst?"Installation":"Visit"} booked" message to customer</a>`;
+  if(xp)h+=`<a class="sbtn" style="display:block;text-align:center;text-decoration:none;background:#0f172a;margin-bottom:8px" href="${wa(xp,`*NEW ${isComp(s)?"COMPLAINT":inst?"INSTALLATION":"VISIT"} ASSIGNED* – ${execBy(slug).name}\nDate: ${niceDay(date)}\nCustomer: ${s.name} – ${s.mob}\nAddress: ${s.addr}\nTime: ${s.time}\nWork: ${s.work}${s.items?"\nItems:\n"+s.items:""}${s.collect?"\nCollect: Rs "+s.collect:""}${s.link?"\nLocation: "+s.link:s.ll?"\nLocation: https://maps.google.com/?q="+s.ll.join(","):""}\n\nIt is in your SV Screens app.`)}" target="_blank" rel="noopener">📲 Notify ${esc(execBy(slug).name)}</a>`;
+  h+=`<button class="cbtn" id="waSk3">Done ✓</button>`;$("sheet").innerHTML=h;$("mask").classList.add("on");$("waSk3").onclick=()=>{closeSheet();render()};bindSent()}
+function teamOpts(kind,sel){return CFG.execs.filter(e=>(e.kind||"sales")===kind).map(e=>`<option value="${e.slug}" ${sel===e.slug?"selected":""}>${esc(e.name)}</option>`).join("")}
+function stopEvent(slug,id){const ev=eventsOf(slug);return ev[id]||null}
+
+// ---------- auto-sync statuses from field results ----------
+function syncFromField(){if(!isOwner)return;
+  Object.entries(PRIV.jobs||{}).forEach(([id,j])=>{if(!j.stopId||!j.team||j.status==="installed")return;const x=stopEvent(j.team,j.stopId);if(!x||!x.dep)return;const o=x.dep.outcome;
+    if(o==="idone"&&j.status!=="installed")privUpd("jobs/"+id,{status:"installed",installedAt:x.dep.at,collected:(j.collected||0)+(x.dep.col||0)}).catch(()=>{});
+    else if(o==="ipend"&&j.status!=="pending")privUpd("jobs/"+id,{status:"pending",pendNote:x.dep.note||""}).catch(()=>{})});
+  Object.entries(PRIV.complaints||{}).forEach(([id,c])=>{if(!c.stopId||!c.team||c.status==="resolved")return;const x=stopEvent(c.team,c.stopId);if(!x||!x.dep)return;
+    if(["idone","svc"].includes(x.dep.outcome))privUpd("complaints/"+id,{status:"resolved",resolvedAt:x.dep.at,resNote:x.dep.note||""}).catch(()=>{})});
+  Object.entries(PRIV.leads||{}).forEach(([id,l])=>{if(!l.stopId||!l.exec)return;const x=stopEvent(l.exec,l.stopId);if(!x||!x.dep||l.syncedAt===x.dep.at)return;const o=x.dep.outcome;
+    const st=o==="order"?"won":["qsend","quote"].includes(o)?"quote":o==="later"?"followup":o==="no"?"lost":l.status;
+    const p={status:st,syncedAt:x.dep.at,lastNote:x.dep.note||l.lastNote||""};if(x.dep.amt)p.amt=x.dep.amt;if(o==="later"&&x.dep.fdate)p.next=x.dep.fdate;if(st==="quote")p.next=addDays(TODAY,2);privUpd("leads/"+id,p).catch(()=>{})})}
+
+// ---------- alerts for owner home ----------
+function ownerAlerts(){const A=[];const J=Object.entries(PRIV.jobs||{});
+  J.forEach(([id,j])=>{if(["installed","cancelled"].includes(j.status))return;const ready=MAT.every(([k])=>(j.mat||{})[k]);if(j.date&&!ready&&daysBetween(TODAY,j.date)<=2&&daysBetween(TODAY,j.date)>=0)A.push({c:"r",t:`🧰 Material not ready – ${j.name} (install ${niceDay(j.date)})`,go:"jobs"})});
+  const un=J.filter(([,j])=>j.status==="production"&&!j.date&&j.due&&daysBetween(TODAY,j.due)<=2);if(un.length)A.push({c:"y",t:`📅 ${un.length} order(s) due in 2 days but not scheduled`,go:"jobs"});
+  const oc=Object.values(PRIV.complaints||{}).filter(c=>c.status!=="resolved"&&(Date.now()-(c.created||0))>72*3600e3);if(oc.length)A.push({c:"r",t:`⚠️ ${oc.length} complaint(s) open for more than 72 hours`,go:"jobs",sub:"comp"});
+  const fu=Object.values(PRIV.leads||{}).filter(l=>!["won","lost"].includes(l.status)&&l.next&&l.next<=TODAY);if(fu.length)A.push({c:"b",t:`📞 ${fu.length} lead follow-up(s) due today`,go:"leads"});
+  const out=collOutstanding();const tot=Object.values(out).reduce((a,x)=>a+x,0);if(tot>0)A.push({c:"y",t:`💰 ${rup(tot)} collected on site – not yet handed over`,go:"coll"});
+  return A}
+function alertsHTML(){if(!isOwner)return "";const A=ownerAlerts();if(!A.length)return `<div class="okline anim">✅ All clear – no pending alerts</div>`;
+  return `<div class="alerts anim">${A.map(a=>`<button class="al ${a.c}" data-go="${a.go}" data-sub="${a.sub||""}">${esc(a.t)}<span>›</span></button>`).join("")}</div>`}
+function bindAlerts(){document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(b.dataset.sub)JOBTAB=b.dataset.sub;view=b.dataset.go;render()})}
+
+// ---------- NAV ----------
+const NAV=[["owner","🏠","Home"],["map","🗺️","Live"],["jobs","🔧","Jobs"],["leads","📞","Leads"],["more","☰","More"]];
+function navHTML(){const cur=["updates","att","coll","quote"].includes(view)?"more":view;return `<nav class="bnav">${NAV.map(([v,i,l])=>`<button class="${cur===v?"on":""}" data-nav="${v}"><i>${i}</i><span>${l}</span></button>`).join("")}</nav>`}
+function drawNav(){const n=$("navwrap");if(!n)return;const show=isOwner&&["owner","map","jobs","leads","more","updates","att","coll","quote"].includes(view);n.innerHTML=show?navHTML():"";document.body.classList.toggle("hasnav",show);n.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{view=b.dataset.nav;closeSheet();render();window.scrollTo(0,0)})}
+function pageHead(t,sub,right){return `<div class="phead anim"><div><h1>${t}</h1>${sub?`<div class="psub">${sub}</div>`:""}</div>${right||""}</div>`}
+
+// ---------- JOBS (installations + complaints) ----------
+let JOBTAB="inst",JOBF="active";
+function renderJobs(){if(ownerOnly())return;syncFromField();
+  const J=Object.entries(PRIV.jobs||{}),C=Object.entries(PRIV.complaints||{});
+  const act=J.filter(([,j])=>!["installed","cancelled"].includes(j.status));const openC=C.filter(([,c])=>c.status!=="resolved");
+  let h=pageHead("Jobs",`${act.length} installations open · ${openC.length} complaints open`,`<button class="gbtn" id="jAdd">＋ ${JOBTAB==="inst"?"New order":"New complaint"}</button>`);
+  h+=`<div class="seg anim"><button class="${JOBTAB==="inst"?"on":""}" data-jt="inst">🔧 Installations</button><button class="${JOBTAB==="comp"?"on":""}" data-jt="comp">🛠️ Complaints ${openC.length?`<b>${openC.length}</b>`:""}</button><button class="${JOBTAB==="svc"?"on":""}" data-jt="svc">🔁 Service due</button></div>`;
+  if(JOBTAB==="inst"){
+    const cnt=s=>J.filter(([,j])=>j.status===s).length;
+    h+=`<div class="kpis anim"><div class="kpi"><b>${cnt("production")}</b><span>In production</span></div><div class="kpi"><b>${cnt("scheduled")}</b><span>Scheduled</span></div><div class="kpi"><b style="color:var(--amb)">${cnt("pending")}</b><span>Work pending</span></div><div class="kpi"><b style="color:var(--grn)">${J.filter(([,j])=>j.status==="installed"&&(j.installedAt||0)>Date.now()-30*864e5).length}</b><span>Done (30d)</span></div></div>`;
+    h+=`<div class="chips anim" style="margin-bottom:10px">${[["active","Open"],["installed","Installed"],["all","All"]].map(([k,l])=>`<button class="chip ${JOBF===k?"on":""}" data-jf="${k}">${l}</button>`).join("")}</div>`;
+    let L=J.filter(([,j])=>JOBF==="all"?true:JOBF==="installed"?j.status==="installed":!["installed","cancelled"].includes(j.status));
+    L.sort((a,b)=>((a[1].date||a[1].due||"9")<(b[1].date||b[1].due||"9")?-1:1));if(JOBF==="installed")L.reverse();
+    h+=L.length?L.map(([id,j])=>jobCard(id,j)).join(""):`<div class="card empty anim">No orders here yet.<br>Tap <b>＋ New order</b> when a customer confirms.</div>`;
+  }else if(JOBTAB==="comp"){
+    const L=C.sort((a,b)=>(a[1].status==="resolved")-(b[1].status==="resolved")||(a[1].created||0)-(b[1].created||0));
+    h+=L.length?L.map(([id,c])=>compCard(id,c)).join(""):`<div class="card empty anim">No complaints. 🎉</div>`;
+  }else{
+    const due=J.filter(([,j])=>j.status==="installed"&&j.installedAt&&(Date.now()-j.installedAt)>15*30*864e5&&!(j.svcSent&&(Date.now()-j.svcSent)<60*864e5));
+    h+=`<div class="card anim"><div class="sub">Every product needs one paid maintenance service every 15–24 months. Customers whose installation is older than 15 months appear here.</div></div>`;
+    h+=due.length?due.map(([id,j])=>`<div class="card anim jc"><div class="jtop"><div><b class="jn">${esc(j.name)}</b><div class="sub">${esc(j.mob)} · installed ${new Date(j.installedAt).toLocaleDateString("en-IN",{month:"short",year:"numeric"})}</div><div class="sub">${esc((j.items||"").split("\n")[0])}</div></div></div><div class="acts"><a class="abtn" style="background:#16a34a;text-decoration:none;text-align:center" target="_blank" href="${wa(j.mob,`Namaste ${j.name}\nSV Screens se. Aapke ${j.product||"product"} ki installation ko kaafi time ho gaya hai.\n\nSmooth chalne aur warranty ke liye *periodic service* due hai – track cleaning, thread aur roller check.\n\nService book karein? Aapke liye convenient din bata dijiye.`)}" data-svc="${id}">💬 Service reminder</a></div></div>`).join(""):`<div class="card empty anim">No service due right now.</div>`;
+  }
+  $("view").innerHTML=h;
+  document.querySelectorAll("[data-jt]").forEach(b=>b.onclick=()=>{JOBTAB=b.dataset.jt;render()});document.querySelectorAll("[data-jf]").forEach(b=>b.onclick=()=>{JOBF=b.dataset.jf;render()});
+  $("jAdd").onclick=()=>JOBTAB==="comp"?openComplaint():openJob();
+  document.querySelectorAll("[data-jedit]").forEach(b=>b.onclick=()=>openJob(b.dataset.jedit));
+  document.querySelectorAll("[data-jsch]").forEach(b=>b.onclick=()=>openSchedule("job",b.dataset.jsch));
+  document.querySelectorAll("[data-mat]").forEach(b=>b.onclick=async()=>{const [id,k]=b.dataset.mat.split("|");const j=PRIV.jobs[id];const v=!((j.mat||{})[k]);try{await privUpd("jobs/"+id+"/mat",{[k]:v})}catch(e){toast("Could not save")}});
+  document.querySelectorAll("[data-jrev]").forEach(b=>b.addEventListener("click",()=>privUpd("jobs/"+b.dataset.jrev,{reviewSent:Date.now()}).catch(()=>{})));
+  document.querySelectorAll("[data-svc]").forEach(b=>b.addEventListener("click",()=>privUpd("jobs/"+b.dataset.svc,{svcSent:Date.now()}).catch(()=>{})));
+  document.querySelectorAll("[data-cedit]").forEach(b=>b.onclick=()=>openComplaint(b.dataset.cedit));
+  document.querySelectorAll("[data-csch]").forEach(b=>b.onclick=()=>openSchedule("comp",b.dataset.csch));
+  document.querySelectorAll("[data-cres]").forEach(b=>b.onclick=async()=>{const n=prompt("Resolution note (what was done)?")||"";try{await privUpd("complaints/"+b.dataset.cres,{status:"resolved",resolvedAt:Date.now(),resNote:n});toast("✅ Complaint closed")}catch(e){toast("Could not save")}});
+}
+const JST={production:["In production","y"],scheduled:["Scheduled","b"],pending:["Work pending","r"],installed:["Installed","g"],cancelled:["Cancelled","n"]};
+function jobCard(id,j){const st=JST[j.status]||["–","n"];const mat=j.mat||{};const ready=MAT.every(([k])=>mat[k]);const bal=Math.max(0,(j.total||0)-(j.adv||0)-(j.collected||0));
+  const near=j.date&&daysBetween(TODAY,j.date)<=2&&!ready&&j.status!=="installed";
+  const tm=j.team&&execBy(j.team);
+  return `<div class="card anim jc ${near?"warnb":""}"><div class="jtop"><div><b class="jn">${esc(j.name)}</b> <span class="src">${esc(j.source||"Direct")}</span><div class="sub">📞 ${esc(j.mob)} · ${esc(j.addr||"").slice(0,60)}</div></div><span class="stat ${st[1]}">${st[0]}</span></div>
+  <div class="items">${esc(j.items||"").replace(/\n/g,"<br>")||"<span class='sub'>No items added</span>"}</div>
+  <div class="jmeta"><span>🗓️ Order ${esc(nice(j.orderDate||TODAY))}</span><span>🎯 Target ${esc(nice(j.due||addDays(j.orderDate||TODAY,7)))}</span>${j.date?`<span class="${near?"r":""}">🔧 Install ${esc(niceDay(j.date))}${tm?" · "+esc(tm.name):""}</span>`:""}</div>
+  <div class="money"><span>Total <b>${rup(j.total||0)}</b></span><span>Advance <b>${rup(j.adv||0)}</b></span>${j.collected?`<span>On site <b>${rup(j.collected)}</b></span>`:""}<span>Balance <b class="${bal?"r":"g"}">${rup(bal)}</b></span></div>
+  ${j.status!=="installed"?`<div class="matl"><div class="sub" style="font-weight:800;margin-bottom:5px">🧰 Material ${ready?"<span style='color:var(--grn)'>READY ✓</span>":"checklist"}</div><div class="chips">${MAT.map(([k,l])=>`<button class="chip ${mat[k]?"on":""}" data-mat="${id}|${k}">${mat[k]?"✓ ":""}${l}</button>`).join("")}</div></div>`:""}
+  ${j.status==="pending"&&j.pendNote?`<div class="note">⏳ ${esc(j.pendNote)}</div>`:""}
+  <div class="acts">${j.status!=="installed"?`<button class="abtn" style="background:#0f172a" data-jsch="${id}">${j.date?"📅 Re-schedule":"📅 Schedule install"}</button>`:`<a class="abtn" style="background:#16a34a;text-decoration:none;text-align:center" target="_blank" data-jrev="${id}" href="${wa(j.mob,reviewMsg(j))}">⭐ ${j.reviewSent?"Review asked ✓":"Ask Google review"}</a>`}<button class="abtn" style="background:#fff;color:#0f172a;border:1px solid var(--line);box-shadow:none" data-jedit="${id}">✏️ Edit</button></div></div>`}
+function reviewMsg(j){return `Namaste ${j.name}\nSV Screens choose karne ke liye thank you. Aapka ${j.product||"product"} install ho gaya hai.\n\nHamare kaam ke baare mein 1 minute mein apna Google review dijiye:\n${BRAND.review||"(review link)"}\n\nWarranty certificate alag se share kar rahe hain.`}
+function openJob(id){const j=id?Object.assign({},PRIV.jobs[id]):{orderDate:TODAY,source:"Direct"};
+  $("sheet").innerHTML=`<h2>${id?"✏️ Edit order":"➕ New order"}</h2><div class="hint">Confirmed order → production → installation. Only you can see this.</div>
+  <div class="fld two"><div><label>Customer name *</label><input id="jn" value="${esc(j.name||"")}"></div><div><label>Mobile *</label><input id="jm" inputmode="tel" value="${esc(j.mob||"")}"></div></div>
+  <div class="fld"><label>Address *</label><textarea id="ja" rows="2">${esc(j.addr||"")}</textarea></div>
+  <div class="fld"><label>Google Maps link / lat,long</label><input id="jl" value="${esc(j.link||(j.ll?j.ll.join(","):""))}"></div>
+  <div class="fld two"><div><label>Source</label><select id="js">${SOURCES.map(x=>`<option ${j.source===x?"selected":""}>${x}</option>`).join("")}</select></div><div><label>Main product</label><select id="jp">${["Pleated Mosquito Mesh Door","Honeycomb Partition Door","Duet System","Invisible Grill","Crystal Folding Door","Security Mesh Door","Frosted Panel Door","Blinds & Curtains"].map(x=>`<option ${j.product===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+  <div class="fld"><label>Items & sizes (one per line) *</label><textarea id="ji" rows="4" placeholder="Balcony – 210 x 240 cm – PPF+ – Black&#10;Kitchen window – 90 x 120 cm – Polyester">${esc(j.items||"")}</textarea></div>
+  <div class="fld two"><div><label>Order total ₹</label><input id="jt" inputmode="numeric" value="${j.total||""}"></div><div><label>Advance received ₹</label><input id="jv" inputmode="numeric" value="${j.adv||""}"></div></div>
+  <div class="fld two"><div><label>Order date</label><input id="jo" type="date" value="${j.orderDate||TODAY}"></div><div><label>Target install date</label><input id="jd" type="date" value="${j.due||addDays(j.orderDate||TODAY,7)}"></div></div>
+  <div class="fld"><label>Note (receipt no., colour, special work…)</label><input id="jx" value="${esc(j.note||"")}"></div>
+  ${id?`<div class="fld"><label><input type="checkbox" id="jc" style="width:auto" ${j.status==="cancelled"?"checked":""}> Order cancelled</label></div>`:""}
+  <div class="err" id="jerr"></div><button class="sbtn" id="jsub" style="background:#0f172a">${id?"Save ✓":"Create order ✓"}</button><button class="cbtn" id="jcan">Cancel</button>`;
+  $("mask").classList.add("on");$("jcan").onclick=closeSheet;
+  $("jsub").onclick=async()=>{const name=$("jn").value.trim(),mob=$("jm").value.replace(/\D/g,"").slice(-10),addr=$("ja").value.trim(),items=$("ji").value.trim();if(!name||mob.length<10||!addr||!items){$("jerr").textContent="Name, 10-digit mobile, address and items are required";return}
+    const lk=$("jl").value.trim(),m=lk.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+    const o=Object.assign(j,{name,mob,addr,items,source:$("js").value,product:$("jp").value,total:+($("jt").value.replace(/\D/g,"")||0),adv:+($("jv").value.replace(/\D/g,"")||0),orderDate:$("jo").value||TODAY,due:$("jd").value||addDays(TODAY,7),note:$("jx").value.trim()});
+    if(m)o.ll=[+m[1],+m[2]];if(/^https:\/\//.test(lk))o.link=lk;if(!id){o.status="production";o.created=Date.now();o.mat={}}
+    if(id&&$("jc"))o.status=$("jc").checked?"cancelled":(o.status==="cancelled"?"production":o.status);
+    $("jsub").disabled=true;try{await privSet("jobs/"+(id||uid6()),o);closeSheet();toast(id?"✏️ Saved":"✅ Order created");render()}catch(e){$("jsub").disabled=false;$("jerr").textContent="Could not save – are you logged in as owner?"}};
+}
+function openSchedule(type,id){const isJob=type==="job";const o=isJob?PRIV.jobs[id]:PRIV.complaints[id];if(!o)return;
+  const ready=isJob?MAT.every(([k])=>(o.mat||{})[k]):true;
+  // team load for next 7 days
+  const days=[...Array(7)].map((_,i)=>addDays(TODAY,i));const load=d=>CFG.execs.filter(e=>e.kind==="install").map(e=>{const r=ROUTES[d+"-"+e.slug];return (r&&r.stops||[]).filter(s=>!s.cancelled&&!s.movedTo).length}).reduce((a,b)=>a+b,0);
+  $("sheet").innerHTML=`<h2>📅 ${isJob?"Schedule installation":"Schedule complaint visit"}</h2><div class="hint"><b>${esc(o.name)}</b> · ${esc(o.mob)}</div>
+  ${isJob&&!ready?`<div class="banner warn">🧰 Material is not marked ready yet – tick the checklist before the install day.</div>`:""}
+  <div class="fld"><label>Team load (sites already booked)</label><div class="dayload">${days.map(d=>{const n=load(d),mon=new Date(d+"T00:00:00").getDay()===1;return `<button class="dl ${n>=6?"full":n>=4?"busy":""}" data-dd="${d}"><b>${new Date(d+"T00:00:00").toLocaleDateString("en-IN",{weekday:"short"})}</b><span>${new Date(d+"T00:00:00").getDate()}</span><i>${mon?"OFF":n+"/6"}</i></button>`}).join("")}</div></div>
+  <div class="fld two"><div><label>Team *</label><select id="sx">${teamOpts("install",o.team)}</select></div><div><label>Date *</label><input id="sd" type="date" value="${o.date||(isJob?o.due:TOMORROW)||TOMORROW}"></div></div>
+  <div class="fld"><label>Time</label><input id="st2" value="${esc(o.time||"")}" placeholder="e.g. 11 AM – 1 PM"></div>
+  ${isJob?`<div class="fld"><label>Amount to collect on site ₹</label><input id="sc" inputmode="numeric" value="${Math.max(0,(o.total||0)-(o.adv||0)-(o.collected||0))||""}"><div class="sub">For Nexora / Aerova orders keep 0 – payment is confirmed by call.</div></div>`:""}
+  <div class="err" id="serr"></div><button class="sbtn" id="ssub" style="background:#0f172a">Assign ✓</button><button class="cbtn" id="scan">Cancel</button>`;
+  $("mask").classList.add("on");$("scan").onclick=closeSheet;document.querySelectorAll("[data-dd]").forEach(b=>b.onclick=()=>{$("sd").value=b.dataset.dd});
+  $("ssub").onclick=async()=>{const slug=$("sx").value,date=$("sd").value;if(!date||date<TODAY){$("serr").textContent="Pick a valid date";return}
+    if(new Date(date+"T00:00:00").getDay()===1&&!confirm("Monday is the installation off day. Assign anyway?"))return;
+    const s=stopBase({name:isJob?o.name:"COMPLAINT – "+o.name,mob:o.mob,addr:o.addr,link:o.link,ll:o.ll,date,time:$("st2").value.trim()});
+    if(isJob){s.product=o.product;s.work=(o.product||"Installation")+" – installation";s.items=o.items||"";const c=+($("sc").value.replace(/\D/g,"")||0);if(c)s.collect=c;s.src="job:"+id;if(o.note)s.note=o.note}
+    else{s.work="COMPLAINT / Service – "+(o.issue||"");s.src="comp:"+id;s.priority=true}
+    $("ssub").disabled=true;try{
+      if(o.stopId&&o.team&&o.date){const r=ROUTES[o.date+"-"+o.team];if(r){const ref=db.doc("routes/"+o.date+"-"+o.team);await ref.update({stops:(r.stops||[]).map(x=>x.id===o.stopId?Object.assign({},x,{movedTo:date,movedWhy:"Re-scheduled by owner"}):x)})}}
+      await addStop(slug,date,s);await privUpd((isJob?"jobs/":"complaints/")+id,{team:slug,date,time:s.time,stopId:s.id,status:isJob?"scheduled":"scheduled"});
+      toast(`✅ Assigned to ${execBy(slug).name} – ${niceDay(date)}`);sendSheet(slug,date,s,isJob?"Installation scheduled":"Complaint assigned")}catch(e){$("ssub").disabled=false;$("serr").textContent="Could not save"}};
+}
+function compCard(id,c){const age=Math.floor((Date.now()-(c.created||Date.now()))/3600e3);const res=c.status==="resolved";const over=!res&&age>72;const tm=c.team&&execBy(c.team);
+  return `<div class="card anim jc ${over?"warnb":""}"><div class="jtop"><div><b class="jn">${esc(c.name)}</b><div class="sub">📞 ${esc(c.mob)} · ${esc(c.addr||"").slice(0,60)}</div></div><span class="stat ${res?"g":over?"r":"y"}">${res?"Resolved":age<24?age+"h open":Math.floor(age/24)+"d open"}</span></div>
+  <div class="items">⚠️ ${esc(c.issue||"")}</div><div class="jmeta">${c.date?`<span>🔧 ${esc(niceDay(c.date))}${tm?" · "+esc(tm.name):""}</span>`:"<span class='r'>Not assigned</span>"}${res?`<span>✅ ${new Date(c.resolvedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short"})} – ${esc(c.resNote||"")}</span>`:""}</div>
+  ${res?"":`<div class="acts"><button class="abtn" style="background:#0f172a" data-csch="${id}">${c.date?"📅 Re-assign":"📅 Assign team"}</button><button class="abtn" style="background:#16a34a" data-cres="${id}">✓ Close</button><button class="abtn" style="background:#fff;color:#0f172a;border:1px solid var(--line);box-shadow:none" data-cedit="${id}">✏️</button></div>`}</div>`}
+function openComplaint(id){const c=id?Object.assign({},PRIV.complaints[id]):{};const J=Object.entries(PRIV.jobs||{}).filter(([,j])=>j.status==="installed");
+  $("sheet").innerHTML=`<h2>${id?"✏️ Edit complaint":"🛠️ New complaint"}</h2><div class="hint">Target: close within 72 hours.</div>
+  ${J.length&&!id?`<div class="fld"><label>Existing customer (auto-fill)</label><select id="cj"><option value="">— select —</option>${J.map(([k,j])=>`<option value="${k}">${esc(j.name)} · ${esc(j.mob)}</option>`).join("")}</select></div>`:""}
+  <div class="fld two"><div><label>Customer name *</label><input id="cn" value="${esc(c.name||"")}"></div><div><label>Mobile *</label><input id="cm" inputmode="tel" value="${esc(c.mob||"")}"></div></div>
+  <div class="fld"><label>Address *</label><textarea id="ca" rows="2">${esc(c.addr||"")}</textarea></div><div class="fld"><label>Maps link</label><input id="cl" value="${esc(c.link||"")}"></div>
+  <div class="fld"><label>Problem *</label><textarea id="ci" rows="2" placeholder="Thread broken, door not sliding…">${esc(c.issue||"")}</textarea></div>
+  <div class="err" id="cerr2"></div><button class="sbtn" id="csub2" style="background:#0f172a">Save ✓</button><button class="cbtn" id="ccan2">Cancel</button>`;
+  $("mask").classList.add("on");$("ccan2").onclick=closeSheet;
+  const cj=$("cj");if(cj)cj.onchange=()=>{const j=PRIV.jobs[cj.value];if(!j)return;$("cn").value=j.name;$("cm").value=j.mob;$("ca").value=j.addr;$("cl").value=j.link||(j.ll?j.ll.join(","):"")};
+  $("csub2").onclick=async()=>{const name=$("cn").value.trim(),mob=$("cm").value.replace(/\D/g,"").slice(-10),addr=$("ca").value.trim(),issue=$("ci").value.trim();if(!name||mob.length<10||!addr||!issue){$("cerr2").textContent="All fields with * are required";return}
+    const lk=$("cl").value.trim(),m=lk.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);const o=Object.assign(c,{name,mob,addr,issue});if(m)o.ll=[+m[1],+m[2]];if(/^https:\/\//.test(lk))o.link=lk;if(!id){o.status="open";o.created=Date.now();if(cj&&cj.value)o.job=cj.value}
+    try{await privSet("complaints/"+(id||uid6()),o);closeSheet();toast("✅ Complaint saved");JOBTAB="comp";render()}catch(e){$("cerr2").textContent="Could not save"}};
+}
+
+// ---------- LEADS ----------
+let LEADTAB="due";const LST={new:["New","b"],followup:["Follow-up","y"],visit:["Visit booked","g"],quote:["Quotation","b"],won:["Won","g"],lost:["Lost","n"]};
+function renderLeads(){if(ownerOnly())return;syncFromField();const L=Object.entries(PRIV.leads||{});
+  const tabs=[["due","Due today",l=>!["won","lost"].includes(l.status)&&(!l.next||l.next<=TODAY)],["visit","Visits",l=>l.status==="visit"],["quote","Quotation",l=>l.status==="quote"],["open","All open",l=>!["won","lost"].includes(l.status)],["won","Won",l=>l.status==="won"],["lost","Lost",l=>l.status==="lost"]];
+  const T=tabs.find(t=>t[0]===LEADTAB)||tabs[0];const list=L.filter(([,l])=>T[2](l)).sort((a,b)=>(a[1].next||"")<(b[1].next||"")?-1:1);
+  const won=L.filter(([,l])=>l.status==="won"&&(l.updated||0)>Date.now()-30*864e5).length,vis=L.filter(([,l])=>l.stopId&&(l.created||0)>Date.now()-30*864e5).length;
+  let h=pageHead("Leads",`${L.filter(([,l])=>!["won","lost"].includes(l.status)).length} open · ${vis} visits & ${won} orders in 30 days`,`<button class="gbtn" id="lAdd">＋ Lead</button>`);
+  h+=`<div class="seg scroll anim">${tabs.map(([k,l,f])=>`<button class="${LEADTAB===k?"on":""}" data-lt="${k}">${l} <b>${L.filter(([,x])=>f(x)).length}</b></button>`).join("")}</div>`;
+  h+=list.length?list.map(([id,l])=>{const st=LST[l.status]||LST.new;const od=l.next&&l.next<TODAY;return `<div class="card anim jc"><div class="jtop"><div><b class="jn">${esc(l.name||"Lead")}</b> <span class="src">${esc(l.product||"")}</span><div class="sub">📞 ${esc(l.mob)} · ${esc(l.area||"")}</div></div><span class="stat ${st[1]}">${st[0]}</span></div>
+    ${l.lastNote||l.note?`<div class="items">📝 ${esc(l.lastNote||l.note)}</div>`:""}<div class="jmeta">${l.next?`<span class="${od?"r":""}">⏰ Follow-up ${esc(niceDay(l.next))}</span>`:""}${l.amt?`<span>💰 ${rup(l.amt)}</span>`:""}${l.exec?`<span>👔 ${esc((execBy(l.exec)||{}).name||"")}</span>`:""}</div>
+    <div class="btns"><a class="call" href="tel:+91${esc(l.mob)}">📞 Call</a><a class="wa" target="_blank" href="${wa(l.mob,leadMsg(l))}">💬 WhatsApp</a><a class="nav" style="background:#0f172a" href="#" data-lvis="${id}">📅 Book visit</a></div>
+    <div class="acts" style="margin-top:6px"><button class="abtn" style="background:#fff;color:#0f172a;border:1px solid var(--line);box-shadow:none;padding:9px" data-lupd="${id}">✏️ Update</button><button class="abtn" style="background:#fff;color:#15803d;border:2px solid #bbf7d0;box-shadow:none;padding:9px" data-lwon="${id}">✓ Won</button><button class="abtn" style="background:#fff;color:#dc2626;border:2px solid #fecaca;box-shadow:none;padding:9px" data-llost="${id}">✕ Lost</button></div></div>`}).join(""):`<div class="card empty anim">Nothing here. ${LEADTAB==="due"?"All follow-ups done for today ✅":""}</div>`;
+  $("view").innerHTML=h;
+  document.querySelectorAll("[data-lt]").forEach(b=>b.onclick=()=>{LEADTAB=b.dataset.lt;render()});$("lAdd").onclick=()=>openLead();
+  document.querySelectorAll("[data-lupd]").forEach(b=>b.onclick=()=>openLead(b.dataset.lupd));
+  document.querySelectorAll("[data-lvis]").forEach(b=>b.onclick=e=>{e.preventDefault();openLeadVisit(b.dataset.lvis)});
+  document.querySelectorAll("[data-lwon]").forEach(b=>b.onclick=async()=>{await privUpd("leads/"+b.dataset.lwon,{status:"won",updated:Date.now()});toast("🎉 Marked won – add it in Jobs as a new order");});
+  document.querySelectorAll("[data-llost]").forEach(b=>b.onclick=async()=>{const r=prompt("Why lost? (rate, competitor, not interested…)")||"";await privUpd("leads/"+b.dataset.llost,{status:"lost",lostWhy:r,lastNote:r?"Lost – "+r:"Lost",updated:Date.now()})});
+}
+function leadMsg(l){const g=l.name?l.name:"Sir/Ma'am";if(l.status==="quote")return `Namaste ${g}\nSV Screens se. Aapko ${l.product||"quotation"} share ki thi – koi sawaal ho toh bataiye.\n\nOrder confirm karein toh production aaj se start kar dete hain.`;return `Namaste ${g}\nSV Screens se. Aapki ${l.product||"requirement"} ke liye follow-up kar rahe hain.\n\nHome visit kab rakh dein? Measurement aur samples ek hi visit mein.`}
+function openLead(id){const l=id?Object.assign({},PRIV.leads[id]):{status:"new",next:TODAY};
+  $("sheet").innerHTML=`<h2>${id?"✏️ Update lead":"➕ New lead"}</h2>
+  <div class="fld two"><div><label>Name</label><input id="ln" value="${esc(l.name||"")}"></div><div><label>Mobile *</label><input id="lm" inputmode="tel" value="${esc(l.mob||"")}"></div></div>
+  <div class="fld two"><div><label>Area / location</label><input id="la" value="${esc(l.area||"")}"></div><div><label>Product</label><select id="lp">${["Pleated Mosquito Mesh","Honeycomb Partition","Duet System","Security Mesh Door","Crystal Folding Door","Frosted Panel Door","Invisible Grill","Blinds & Curtains"].map(x=>`<option ${l.product===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+  <div class="fld two"><div><label>Status</label><select id="ls">${Object.entries(LST).map(([k,[n]])=>`<option value="${k}" ${l.status===k?"selected":""}>${n}</option>`).join("")}</select></div><div><label>Next follow-up</label><input id="lx" type="date" value="${l.next||""}"></div></div>
+  <div style="display:flex;gap:6px;margin:-4px 0 10px">${[["Tomorrow",1],["+3 days",3],["+7 days",7],["+15 days",15]].map(([t,n])=>`<button class="mini" data-ln="${n}">${t}</button>`).join("")}</div>
+  <div class="fld"><label>Latest discussion</label><textarea id="lnote" rows="2" placeholder="Ghar mein kaam chal raha hai, next week call…">${esc(l.lastNote||"")}</textarea></div>
+  <div class="err" id="lerr"></div><button class="sbtn" id="lsub" style="background:#0f172a">Save ✓</button><button class="cbtn" id="lcan">Cancel</button>`;
+  $("mask").classList.add("on");$("lcan").onclick=closeSheet;document.querySelectorAll("[data-ln]").forEach(b=>b.onclick=()=>{$("lx").value=addDays(TODAY,+b.dataset.ln)});
+  $("lsub").onclick=async()=>{const mob=$("lm").value.replace(/\D/g,"").slice(-10);if(mob.length<10){$("lerr").textContent="10-digit mobile required";return}
+    const o=Object.assign(l,{name:$("ln").value.trim(),mob,area:$("la").value.trim(),product:$("lp").value,status:$("ls").value,next:$("lx").value||"",lastNote:$("lnote").value.trim(),updated:Date.now()});if(!id)o.created=Date.now();
+    try{await privSet("leads/"+(id||uid6()),o);closeSheet();toast("✅ Lead saved");render()}catch(e){$("lerr").textContent="Could not save"}};
+}
+function openLeadVisit(id){const l=PRIV.leads[id];if(!l)return;
+  $("sheet").innerHTML=`<h2>📅 Book home visit</h2><div class="hint"><b>${esc(l.name||"Lead")}</b> · ${esc(l.mob)} · ${esc(l.product||"")}</div>
+  <div class="fld two"><div><label>Executive *</label><select id="vx">${teamOpts("sales",l.exec)}</select></div><div><label>Date *</label><input id="vd" type="date" value="${TOMORROW}"></div></div>
+  <div class="fld"><label>Time window</label><input id="vt" placeholder="e.g. 11 AM – 1 PM"></div>
+  <div class="fld"><label>Address *</label><textarea id="va" rows="2">${esc(l.addr||l.area||"")}</textarea></div><div class="fld"><label>Location pin (Maps link)</label><input id="vl" value="${esc(l.link||"")}"></div>
+  <div class="fld"><label>Visit charge ₹ (blank = auto by distance)</label><input id="vc2" inputmode="numeric"></div>
+  <div class="err" id="verr"></div><button class="sbtn" id="vsub" style="background:#0f172a">Book visit ✓</button><button class="cbtn" id="vcan">Cancel</button>`;
+  $("mask").classList.add("on");$("vcan").onclick=closeSheet;
+  $("vsub").onclick=async()=>{const slug=$("vx").value,date=$("vd").value,addr=$("va").value.trim();if(!date||date<TODAY||!addr){$("verr").textContent="Date and address required";return}
+    const s=stopBase({name:l.name,mob:l.mob,addr,link:$("vl").value.trim(),date,time:$("vt").value.trim()});s.product=/Honeycomb/.test(l.product)?"Honeycomb Partition Door":/Duet/.test(l.product)?"Duet System":/Mesh$/.test(l.product)?"Pleated Mosquito Mesh Door":l.product;s.work="Site inspection + measurement + samples";s.src="lead:"+id;s.wa=true;const cv=$("vc2").value.replace(/\D/g,"");if(cv)s.charge=+cv;
+    $("vsub").disabled=true;try{await addStop(slug,date,s);await privUpd("leads/"+id,{status:"visit",exec:slug,stopId:s.id,visitDate:date,next:date,addr,updated:Date.now()});sendSheet(slug,date,s,"Visit booked")}catch(e){$("vsub").disabled=false;$("verr").textContent="Could not save"}};
+}
+
+// ---------- QUOTATION CALCULATOR (team + owner) ----------
+let QROWS=[{w:"",h:"",u:"cm"}],QPROD="pm_poly",QINST=null;
+function chargeableSqft(w,h,u){let wi=+w,hi=+h;if(!wi||!hi)return 0;if(u==="cm"){wi/=2.54;hi/=2.54}else if(u==="ft"){wi*=12;hi*=12}
+  const up6=x=>Math.ceil(x/6-1e-9)*6;return up6(wi)*up6(hi)/144}
+function renderQuote(){const R=rates(),P=R.find(r=>r.k===QPROD)||R[0];const back=isOwner?"more":"exec";
+  let rows=QROWS.map((r,i)=>{const a=chargeableSqft(r.w,r.h,r.u);const ca=a?Math.max(a,P.min||0):0;return {r,i,a,ca}});
+  const area=rows.reduce((s,x)=>s+x.ca,0),n=rows.filter(x=>x.ca).length;const sub=Math.round(area*P.r);
+  const instAuto=!n?0:P.g==="door"?(n===1?1000:500*n):P.g==="mesh"?(n<=2?500:200*n):0;const inst=QINST==null?instAuto:QINST;const tot=sub+inst;
+  let h=`<div class="live anim"><div class="who"><span>🧮 QUOTATION CALCULATOR</span><button id="back">← Back</button></div><div class="nx">6-inch slab rounding · minimum area per piece applied automatically</div></div>`;
+  h+=`<div class="card anim"><div class="fld"><label>Product</label><select id="qp">${R.map(r=>`<option value="${r.k}" ${r.k===QPROD?"selected":""}>${esc(r.n)} – ₹${r.r}/sq ft</option>`).join("")}</select></div>
+   ${rows.map(({r,i,a,ca})=>`<div class="qrow"><div class="qn">${i+1}</div><input inputmode="decimal" placeholder="Width" value="${esc(r.w)}" data-qw="${i}"><span>×</span><input inputmode="decimal" placeholder="Height" value="${esc(r.h)}" data-qh="${i}"><select data-qu="${i}">${["cm","in","ft"].map(u=>`<option ${r.u===u?"selected":""}>${u}</option>`).join("")}</select><button class="mini red" data-qx="${i}">✕</button></div><div class="qa">${a?`${a.toFixed(2)} sq ft${ca>a?` → <b>${ca} sq ft (min)</b>`:""} · ${rup(Math.round(ca*P.r))}`:"&nbsp;"}</div>`).join("")}
+   <button class="obtn ghost" id="qadd" style="width:100%">＋ Add piece</button></div>`;
+  h+=`<div class="card anim qsum"><div><span>Chargeable area</span><b>${area.toFixed(2)} sq ft</b></div><div><span>${esc(P.n)} @ ₹${P.r}</span><b>${rup(sub)}</b></div><div><span>Installation <button class="mini" id="qfree">${inst?"Make FREE":"Auto"}</button></span><b>${inst?rup(inst):"FREE"}</b></div><div class="qt"><span>Total</span><b>${rup(tot)}</b></div><div class="sub">GST extra if bill required · Transport at actual</div>
+  <a class="sbtn" id="qwa" style="display:block;text-align:center;text-decoration:none;background:#16a34a;margin-top:10px" target="_blank" href="#">💬 Send estimate on WhatsApp</a><div class="fld" style="margin-top:8px"><input id="qmob" inputmode="tel" placeholder="Customer mobile (for WhatsApp)"></div></div>`;
+  $("view").innerHTML=h;
+  $("back").onclick=()=>{view=back;render()};$("qp").onchange=e=>{QPROD=e.target.value;QINST=null;renderQuote()};
+  const upd=(i,k,v)=>{QROWS[i][k]=v};document.querySelectorAll("[data-qw]").forEach(x=>x.onchange=()=>{upd(+x.dataset.qw,"w",x.value);renderQuote()});document.querySelectorAll("[data-qh]").forEach(x=>x.onchange=()=>{upd(+x.dataset.qh,"h",x.value);renderQuote()});document.querySelectorAll("[data-qu]").forEach(x=>x.onchange=()=>{upd(+x.dataset.qu,"u",x.value);renderQuote()});
+  document.querySelectorAll("[data-qx]").forEach(b=>b.onclick=()=>{QROWS.splice(+b.dataset.qx,1);if(!QROWS.length)QROWS=[{w:"",h:"",u:"cm"}];renderQuote()});
+  $("qadd").onclick=()=>{QROWS.push({w:"",h:"",u:(QROWS[QROWS.length-1]||{}).u||"cm"});renderQuote()};$("qfree").onclick=()=>{QINST=inst?0:null;renderQuote()};
+  const msg=()=>`SV Screens – Estimate\n\n*${P.n}*\n${rows.filter(x=>x.ca).map(x=>`${x.i+1}. ${x.r.w} x ${x.r.h} ${x.r.u} – ${x.ca} sq ft`).join("\n")}\n\nTotal area: ${area.toFixed(2)} sq ft\nRate: Rs ${P.r}/sq ft\nInstallation: ${inst?"Rs "+inst:"FREE"}\n*Estimate: Rs ${tot.toLocaleString("en-IN")}*\n\nGST extra if bill required. Delivery approx 7 days after confirmation.`;
+  $("qwa").onclick=e=>{const m=$("qmob").value.replace(/\D/g,"");if(m.length<10){e.preventDefault();toast("Enter customer mobile first");return}$("qwa").href=wa(m,msg())};
+}
+
+// ---------- COLLECTIONS ----------
+function collOutstanding(){const o={};Object.values(PRIV.collections||{}).forEach(c=>{if(!c.handed)o[c.by]=(o[c.by]||0)+(+c.amt||0)});return o}
+function renderColl(){if(ownerOnly())return;const C=Object.entries(PRIV.collections||{}).sort((a,b)=>(b[1].at||0)-(a[1].at||0));const out=collOutstanding();
+  let h=pageHead("Collections","Money your team collected on site · only you can see this");
+  h+=`<div class="card anim"><h3>With team (not handed over)</h3>${Object.keys(out).length?Object.entries(out).map(([k,v])=>`<div class="srow"><b style="color:${(execBy(k)||{}).color||"#000"}">${esc((execBy(k)||{name:k}).name)}</b><span><b>${rup(v)}</b> <button class="mini" data-hall="${k}">Received all ✓</button></span></div>`).join(""):`<div class="sub">Nothing pending ✅</div>`}</div>`;
+  h+=`<div class="card anim"><h3>All entries</h3>${C.length?`<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>By</th><th>Customer</th><th>Type</th><th>Mode</th><th>Amount</th><th></th></tr></thead><tbody>${C.slice(0,200).map(([id,c])=>`<tr style="${c.handed?"opacity:.55":""}"><td>${new Date(c.at).toLocaleDateString("en-IN",{day:"numeric",month:"short"})}</td><td>${esc((execBy(c.by)||{name:c.by}).name)}</td><td>${esc(c.cust||"")}</td><td>${esc(c.type||"")}</td><td>${esc(c.mode||"")}</td><td><b>${rup(c.amt||0)}</b></td><td>${c.handed?"✓":`<button class="mini" data-h1="${id}">Received</button>`}</td></tr>`).join("")}</tbody></table></div>`:`<div class="sub">No entries yet. When the team records a visit charge, advance or site payment, it appears here.</div>`}</div>`;
+  $("view").innerHTML=h;
+  document.querySelectorAll("[data-h1]").forEach(b=>b.onclick=()=>privUpd("collections/"+b.dataset.h1,{handed:Date.now()}));
+  document.querySelectorAll("[data-hall]").forEach(b=>b.onclick=async()=>{const u={};C.forEach(([id,c])=>{if(!c.handed&&c.by===b.dataset.hall)u[id+"/handed"]=Date.now()});await privRef("collections").update(u);toast("✅ Marked received")});
+}
+async function pushCollection(slug,ev,s){const items=[];if(ev.vc)items.push(["Visit charge",ev.vc]);if(ev.adv)items.push(["Advance",ev.adv]);if(ev.col)items.push(["Site payment",ev.col]);
+  for(const [type,amt] of items){try{await RDB.ref("private/collections").push({at:Date.now(),by:slug,cust:(s&&s.name)||"",mob:(s&&s.mob)||"",stop:(s&&s.id)||"",type,amt:+amt,mode:ev.mode||"Cash"})}catch(e){}}}
+
+// ---------- SALARY (inside attendance) ----------
+function salaryCalc(slug,month){const sal=+((PRIV.salary||{})[slug]||0);const [y,m]=month.split("-").map(Number);const dim=new Date(y,m,0).getDate();let mondays=0;for(let d=1;d<=dim;d++)if(new Date(y,m-1,d).getDay()===1)mondays++;
+  const work=dim-mondays,perDay=sal?sal/work:0,perHr=perDay/9;const R=attRows(slug,month);let days=0,mon=0,half=0,ot=0;
+  R.forEach(x=>{const isMon=new Date(x.date+"T00:00:00").getDay()===1;const h=x.hrs||0;const hd=x.outM!=null&&h<4.5;if(isMon)mon++;else if(hd)half++;else days++;if(x.outM!=null&&x.outM>19*60)ot+=Math.floor((x.outM-19*60)/15)*15});
+  const pay=Math.round(perDay*(days+half*0.5)+perDay*2*mon+perHr*(ot/60));return {sal,work,days,half,mon,ot,pay,perDay}}
+
+// ---------- MORE ----------
+function renderMore(){if(ownerOnly())return;const u=firebase.auth().currentUser;
+  const it=(id,ic,t,s)=>`<button class="mitem anim" id="${id}"><i>${ic}</i><div><b>${t}</b><span>${s}</span></div><em>›</em></button>`;
+  let h=pageHead("More",`Signed in as ${esc(u&&u.email||"")}`);
+  h+=it("mUpd","📬","Customer updates",`${pendCount()} pending messages`)+it("mAtt","📅","Attendance & salary","IN/OUT, late, overtime, Monday duty, salary")+it("mColl","💰","Collections","Cash/UPI collected by team on site")+it("mQuote","🧮","Quotation calculator","6-inch slab, minimum area, WhatsApp estimate")+it("mSet","⚙️","Team, PINs & numbers","Login PINs and WhatsApp numbers")+it("mRates","🏷️","Rates, salary & review link","Customer rate card, monthly salary, Google review link")+it("mApk","📲","Install app on team phones","APK link to share on WhatsApp")+it("mOut","🚪","Sign out","");
+  $("view").innerHTML=h;
+  $("mUpd").onclick=()=>{view="updates";render()};$("mAtt").onclick=()=>{view="att";render()};$("mColl").onclick=()=>{view="coll";render()};$("mQuote").onclick=()=>{view="quote";render()};$("mSet").onclick=openPins;$("mRates").onclick=openRates;$("mOut").onclick=ownerLogout;
+  $("mApk").onclick=()=>{const link="https://github.com/006sagarsingh-code/svscreens/releases/latest/download/SV-Screens.apk";$("sheet").innerHTML=`<h2>📲 Team app</h2><div class="hint">Send this to the team. They install it once, then log in with their name + PIN.</div><div class="card" style="word-break:break-all;font-size:13px">${link}</div><a class="sbtn" style="display:block;text-align:center;text-decoration:none;background:#16a34a" target="_blank" href="https://wa.me/?text=${encodeURIComponent("SV Screens team app – install karo:\n"+link+"\n\nInstall ke baad apna naam chuno aur PIN daalo. Location 'Allow all the time' aur battery 'Unrestricted' rakhna.")}">💬 Share on WhatsApp</a><button class="cbtn" id="ac0">Close</button>`;$("mask").classList.add("on");$("ac0").onclick=closeSheet};
+}
+function openRates(){const R=rates();
+  $("sheet").innerHTML=`<h2>🏷️ Rates, salary & review</h2><div class="hint">Customer rates show in the team's quotation calculator. Salaries are private.</div>
+  <h3 style="margin:8px 0">Customer rate card (₹/sq ft · min sq ft)</h3>${R.map((r,i)=>`<div class="two" style="margin-bottom:6px;grid-template-columns:2fr 1fr 1fr;display:grid;gap:6px;align-items:center"><span style="font-size:13px;font-weight:700">${esc(r.n)}</span><input inputmode="numeric" data-rr="${i}" value="${r.r}"><input inputmode="numeric" data-rm="${i}" value="${r.min||0}"></div>`).join("")}
+  <h3 style="margin:14px 0 8px">Monthly salary (₹)</h3>${CFG.execs.map(e=>`<div class="two" style="margin-bottom:6px;align-items:center"><span style="font-weight:700">${esc(e.name)}</span><input inputmode="numeric" data-sal="${e.slug}" value="${(PRIV.salary||{})[e.slug]||""}"></div>`).join("")}<div class="sub">Per day = salary ÷ working days (Mondays off) · OT after 7 PM in 15-min blocks · Monday duty paid 2× · under 4.5 h = half day</div>
+  <h3 style="margin:14px 0 8px">Google review link</h3><div class="fld"><input id="rvw" value="${esc(BRAND.review||"")}" placeholder="https://g.page/r/…/review"></div>
+  <div class="err" id="rerr"></div><button class="sbtn" id="rsub" style="background:#0f172a">Save ✓</button><button class="cbtn" id="rcan">Cancel</button>`;
+  $("mask").classList.add("on");$("rcan").onclick=closeSheet;
+  $("rsub").onclick=async()=>{const nr=R.map((r,i)=>Object.assign({},r,{r:+($(`[data-rr="${i}"]`)||{}).value||r.r,min:+(document.querySelector(`[data-rm="${i}"]`).value||0)}));document.querySelectorAll("[data-rr]").forEach(x=>{nr[+x.dataset.rr].r=+x.value||nr[+x.dataset.rr].r});
+    const sal={};document.querySelectorAll("[data-sal]").forEach(x=>{const v=+x.value.replace(/\D/g,"");if(v)sal[x.dataset.sal]=v});
+    try{await RDB.ref("config/rates").set(nr);await RDB.ref("config/brand").update({review:$("rvw").value.trim()});await privSet("salary",sal);closeSheet();toast("✅ Saved")}catch(e){$("rerr").textContent="Could not save – owner login needed"}};
+}
+
 // ---------- INIT ----------
 $("dt").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
 render();
@@ -780,6 +1130,7 @@ render();
   try{db=await claude.use("db")}catch(e){}
   try{assets=await claude.use("assets")}catch(e){}
   if(!db){$("banner").innerHTML=`<div class="banner warn">Could not connect – check internet.</div>`;render();return}
+  pubSubscribe();if(isOwner)privSubscribe();
   RDB.ref("live").on("value",s=>{LIVE=s.val()||{};if(view==="map")mapUpdate();else if(view==="owner"&&!$("mask").classList.contains("on"))render()});
   if("serviceWorker" in navigator&&!isNative())navigator.serviceWorker.register("sw.js").catch(()=>{});
   const s=loadSession();if(s&&execBy(s.slug)){session=s;view="exec"}else if(isOwner)view="owner";
