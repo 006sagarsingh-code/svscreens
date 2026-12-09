@@ -1,0 +1,3 @@
+{"appId":"in.svscreens.field","appName":"SV Screens","webDir":"www",
+ "server":{"url":"__PAGES_URL__","androidScheme":"https","cleartext":false},
+ "android":{"allowMixedContent":false}}
