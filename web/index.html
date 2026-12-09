@@ -1898,6 +1898,25 @@ function pubSync(){try{if(typeof ROUTES!=="object"||!window.RDB)return;const me=
   for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date<from)continue;if(!isOwner&&x.exec!==me)continue;
     for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).set(d).catch(()=>{delete PUB_LAST[s.id]})}}}catch(e){console.warn("pub",e)}}
 const PUB_ON=false;/* turns on together with the new Firebase rules */setInterval(()=>{if(PUB_ON&&typeof DATA_ON!=="undefined"&&DATA_ON)pubSync()},20000);
+/* ===== 🔗 One chain: Lekha order (approved) → field app order → schedule → installed → Lekha "Complete" approval ===== */
+let LKJ_BUSY=false,LKJ_LAST=0;
+async function lkJobsImport(){if(LKJ_BUSY||!isOwner||!PRIV_ON||!window.RDB)return;if(Date.now()-LKJ_LAST<90000)return;LKJ_BUSY=true;LKJ_LAST=Date.now();
+  try{const [js,rs,ms]=await Promise.all([RDB.ref("lk/jobs").get(),RDB.ref("lk/receipts").get(),RDB.ref("lkt/jobs").get()]);const J=js.val()||{},R=rs.val()||{},M=ms.val()||{};
+    const dec=v=>{try{return JSON.parse(v&&v.j||"null")}catch(_){return null}};const rows={};for(const k in R){const r=dec(R[k]);if(r&&r.jobId&&r.type==="order"&&!r.void)rows[r.jobId]=r}
+    const F=PRIV.jobs||{};const byLk={},byMob={};for(const id in F){const f=F[id];if(!f)continue;if(f.lkId)byLk[f.lkId]=id;else if(f.mob&&!["installed","cancelled"].includes(f.status))byMob[f.mob]=id}
+    for(const lid in J){const j=dec(J[lid]);if(!j||j.kind!=="order")continue;const fid=byLk[lid];
+      if(j.status==="cancelled"||j.status==="removed"){if(fid&&!["installed","cancelled"].includes(F[fid].status))await privUpd("jobs/"+fid,{status:"cancelled",lkNote:"Lekha me cancel"});continue}
+      if(j.status!=="open"||fid)continue;
+      const mob=String(j.phone||"").replace(/\D/g,"").slice(-10);if(mob.length<10)continue;
+      if(byMob[mob]){await privUpd("jobs/"+byMob[mob],{lkId:lid});continue}
+      const rc=rows[lid];const items=rc&&rc.rows?rc.rows.map(x=>[x.loc,`${x.w} x ${x.h} cm`,x.d,x.col,Number(x.q)>1?x.q+" PCS":""].filter(Boolean).join(" – ")).join("\n"):(j.details||j.product||"");
+      const m=(M[lid]||{})._m||{};const mats=j.materials||[];const ready=mats.length&&mats.every(x=>x.ok);
+      const o={name:String(j.customer||"").toUpperCase(),mob,addr:j.address||"",items:items.toUpperCase(),source:j.source==="Dealer"?(j.dealer||"Dealer"):"Direct",product:j.product||"Pleated Mosquito Mesh Door",
+        total:Math.round((m.val||0)/100),adv:Math.round((m.got||0)/100),orderDate:j.orderDate||TODAY,due:j.dueDate||addDays(TODAY,7),note:["LEKHA",j.ordNo?"ORDER "+j.ordNo:"",j.dealer||""].filter(Boolean).join(" · "),
+        status:"production",created:Date.now(),mat:ready?Object.fromEntries(MAT.map(([k])=>[k,true])):{},lkId:lid};
+      await privSet("jobs/lk_"+lid.replace(/[.#$\[\]\/]/g,"_"),o)}}
+  catch(e){console.warn("lk→field",e)}finally{LKJ_BUSY=false}}
+setInterval(()=>{if(!document.hidden)lkJobsImport()},30000);setTimeout(lkJobsImport,6000);
 </script>
 </body>
 </html>
