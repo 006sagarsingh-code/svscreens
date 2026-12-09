@@ -108,3 +108,7 @@ body{padding-bottom:30px!important}main.wrap{max-width:640px}
 i0 = t.index("</head>"); t = t[:i0] + CSS + t[i0+len("</head>"):]
 (R / "web/lekha/team.html").write_text(t, encoding="utf-8")
 print("ok: index.html", len(s), "· team.html", len(t))
+
+# LUXE design layer on every page
+import subprocess, sys as _sys
+subprocess.run([_sys.executable, str(pathlib.Path(__file__).resolve().parent / "apply_lux.py")], check=True)

@@ -211,6 +211,113 @@ body.hasnav .wrap{padding-bottom:96px}
 .attc{position:relative;overflow:hidden}.attc::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.08),transparent);animation:shine 4.5s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@keyframes breathe{0%,100%{opacity:.6;transform:translate(-50%,-50%) scale(.9)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}@keyframes rot{to{transform:rotate(360deg)}}@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}@keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}@keyframes shine{0%,70%{left:-60%}100%{left:130%}}
 </style>
+<style id="svlux">/* ===== SV Screens · LUXE design layer (v3) — champagne gold, warm ivory, charcoal; soft 3D depth, glass, glow ===== */
+:root{
+  --bg:#f4efe6;--card:#fffdf9;--ink:#17140f;--mute:#7a7264;--line:#e6dccb;
+  --gold:#b8923a;--gold2:#ecd9a6;--goldd:#8a6a24;--char:#141210;--char2:#24201a;
+  --lx-gold:linear-gradient(135deg,#f6e7b8 0%,#d9b35c 38%,#b8923a 62%,#efd89a 100%);
+  --lx-char:linear-gradient(145deg,#1b1813 0%,#0d0c0a 55%,#231e15 100%);
+  --lx-glass:rgba(255,253,249,.72);
+  --lx-sh1:0 1px 0 rgba(255,255,255,.9) inset,0 1px 2px rgba(40,30,10,.06),0 8px 24px -10px rgba(60,44,12,.22);
+  --lx-sh2:0 1px 0 rgba(255,255,255,.95) inset,0 2px 4px rgba(40,30,10,.06),0 18px 40px -16px rgba(60,44,12,.35);
+  --lx-glow:0 0 0 1px rgba(216,180,92,.55),0 0 22px rgba(216,180,92,.35);
+  --lx-r:20px;--lx-ease:cubic-bezier(.2,.8,.2,1)
+}
+html,body{background:var(--bg)!important}
+body{font-family:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;color:var(--ink);letter-spacing:.1px;
+  background-image:radial-gradient(1200px 600px at 85% -10%,rgba(236,217,166,.55),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(216,180,92,.18),transparent 60%)!important;background-attachment:fixed!important}
+h1,h2,.sheet h2,.login h1,.card h3{font-family:"Cormorant Garamond",Georgia,serif!important;letter-spacing:.3px;font-weight:700!important}
+.sheet h2,.login h1{font-size:25px!important}.card h3{font-size:20px!important}
+::selection{background:rgba(216,180,92,.35)}
+
+/* ---------- brand bar / hero ---------- */
+.wrap .brand,.live{position:relative;overflow:hidden;background:var(--lx-char)!important;border:1px solid rgba(216,180,92,.35)!important;border-radius:24px!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 22px 44px -18px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.4)!important}
+.wrap .brand::after,.live::after{content:"";position:absolute;inset:-60% -30%;background:linear-gradient(115deg,transparent 42%,rgba(246,231,184,.16) 50%,transparent 58%);animation:lxShine 7s ease-in-out infinite;pointer-events:none}
+.wrap .brand b{background:var(--lx-gold);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-family:"Cormorant Garamond",serif;font-size:21px!important;letter-spacing:4px!important}
+.live .who{color:#e9d49a!important;letter-spacing:1.4px!important}
+.clk{font-family:Manrope,sans-serif!important;font-weight:800!important;font-size:42px!important;letter-spacing:-.5px!important;font-variant-numeric:tabular-nums lining-nums;background:linear-gradient(180deg,#fffaf0 10%,#ecd9a6 55%,#c9a24a);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 2px 10px rgba(216,180,92,.25))}
+@keyframes lxShine{0%,62%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+
+/* ---------- surfaces: cards, stops, tiles ---------- */
+.card,.jcard,.stop,.kpi,.pstep,.tile,.person{background:linear-gradient(180deg,#fffefb,#fbf6ec)!important;border:1px solid var(--line)!important;border-radius:var(--lx-r)!important;box-shadow:var(--lx-sh1)!important;
+  transition:transform .35s var(--lx-ease),box-shadow .35s var(--lx-ease),border-color .3s!important}
+.jcard:hover,.stop:hover,.tile:hover,.person:hover{transform:translateY(-2px);box-shadow:var(--lx-sh2)!important;border-color:#dcc792!important}
+.jcard:active,.tile:active,.person:active,.stop:active{transform:translateY(1px) scale(.985)!important;box-shadow:var(--lx-sh1)!important}
+.jcard.big,.tile.on,.stop.cur{border-color:#d9b35c!important;box-shadow:var(--lx-glow),var(--lx-sh2)!important}
+.kpi b{font-family:Manrope,sans-serif!important;font-weight:800;font-size:27px!important;font-variant-numeric:lining-nums tabular-nums;background:linear-gradient(180deg,#3a3122,#0f0d0a);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.kpi{position:relative}.kpi::before{content:"";position:absolute;left:22%;right:22%;top:0;height:2px;border-radius:2px;background:var(--lx-gold)}
+.sec{color:var(--goldd)!important;letter-spacing:2px!important;font-size:11.5px!important;display:flex;align-items:center;gap:10px}
+.sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(184,146,58,.55),transparent)}
+
+/* ---------- buttons: 3D gold, charcoal, ghost ---------- */
+.sbtn,.bigbtn,.gbtn,.btn:not(.ghost):not(.sm.ghost){position:relative;overflow:hidden;background:var(--lx-gold)!important;background-size:200% 200%!important;color:#1d1608!important;border:0!important;
+  border-radius:16px!important;font-weight:800!important;letter-spacing:.3px;text-shadow:0 1px 0 rgba(255,255,255,.45);
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -2px 0 rgba(120,88,20,.35) inset,0 10px 22px -8px rgba(150,110,30,.6)!important;transition:transform .15s,box-shadow .2s,background-position .6s!important}
+.sbtn:hover,.bigbtn:hover,.gbtn:hover,.btn:not(.ghost):hover{background-position:100% 0!important}
+.sbtn:active,.bigbtn:active,.gbtn:active,.btn:not(.ghost):active{transform:translateY(2px) scale(.99)!important;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 4px 10px -6px rgba(150,110,30,.6)!important}
+.sbtn:disabled,.bigbtn:disabled{filter:grayscale(.6) brightness(1.05);opacity:.7}
+.obtn{background:var(--lx-char)!important;color:#f3e3b5!important;border-radius:14px!important;box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 8px 18px -8px rgba(0,0,0,.55)!important;transition:transform .15s!important}
+.obtn:active{transform:translateY(1px) scale(.98)}
+.obtn.ghost,.btn.ghost{background:rgba(255,253,249,.8)!important;color:var(--char)!important;border:1px solid #dccfb3!important;box-shadow:var(--lx-sh1)!important}
+.chip{border-color:#ddd0b4!important;background:rgba(255,253,249,.85)!important;transition:all .2s var(--lx-ease)!important}
+.chip.on,.chip[aria-pressed=true]{background:var(--lx-char)!important;color:#f0dda6!important;border-color:#3a3122!important;box-shadow:0 6px 14px -6px rgba(0,0,0,.5)!important}
+.lx-rip{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.55);animation:lxRip .6s ease-out forwards;pointer-events:none}
+@keyframes lxRip{to{transform:scale(4);opacity:0}}
+
+/* ---------- inputs ---------- */
+input,select,textarea{font-family:inherit!important;border-radius:14px!important;border:1px solid #dccfb3!important;background:#fffdf8!important;transition:border-color .2s,box-shadow .2s!important}
+input:focus,select:focus,textarea:focus{outline:none!important;border-color:#c9a24a!important;box-shadow:0 0 0 4px rgba(216,180,92,.22)!important}
+
+/* ---------- sheets / popups ---------- */
+.mask{background:rgba(14,12,9,.55)!important;backdrop-filter:blur(8px) saturate(1.1)!important;-webkit-backdrop-filter:blur(8px)}
+.sheet{background:linear-gradient(180deg,#fffdf9,#f8f2e6)!important;border-radius:28px 28px 0 0!important;border-top:1px solid rgba(216,180,92,.5);
+  box-shadow:0 -20px 50px -10px rgba(0,0,0,.35)!important;animation:lxSheet .45s var(--lx-ease) both!important}
+@keyframes lxSheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- bottom nav: floating glass dock ---------- */
+.bnav{background:rgba(20,18,15,.82)!important;backdrop-filter:blur(18px) saturate(1.3)!important;-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(216,180,92,.35)!important;border-radius:26px!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 20px 40px -12px rgba(0,0,0,.6)!important}
+.bnav button{color:#a89d86!important;transition:color .25s,transform .25s var(--lx-ease)!important}
+.bnav button.on,.bnav button[aria-current],.bnav button.act{color:#f3e2ae!important;background:radial-gradient(60% 80% at 50% 0%,rgba(216,180,92,.28),transparent)!important;transform:translateY(-2px)}
+.bnav i{filter:none!important}
+
+/* ---------- alerts, toasts, pills ---------- */
+.banner,.al{border-radius:18px!important;box-shadow:var(--lx-sh1)!important}
+.al{position:relative;background:linear-gradient(180deg,#fffefb,#f9f2e3)!important;color:var(--char)!important;border:1px solid #e3d5b6!important;padding-left:18px!important;overflow:hidden;transition:transform .3s var(--lx-ease),box-shadow .3s!important}
+.al::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--lx-gold)}
+.al.r::before{background:linear-gradient(180deg,#e0574a,#a3261b)}.al.y::before{background:linear-gradient(180deg,#f0c35a,#b9861e)}
+.al.r{color:#7d1d15!important}.al:active{transform:scale(.985)}
+.toast>*{border-radius:18px!important;background:rgba(20,18,15,.9)!important;color:#f3e3b5!important;backdrop-filter:blur(12px);border:1px solid rgba(216,180,92,.45)!important;box-shadow:0 18px 40px -12px rgba(0,0,0,.55)!important}
+.pill,.stat,.badge{border-radius:999px!important;font-weight:800}
+.dot{background:#38d27a!important;box-shadow:0 0 10px #38d27a}
+
+/* ---------- entrance motion ---------- */
+.lx-in{animation:lxIn .55s var(--lx-ease) both}
+@keyframes lxIn{from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- Lekha / team page tokens ---------- */
+:root{--panel:#fffdf9;--line2:#dccfb3;--goldsoft:#f7edd3;--muted:#7a7264}
+.vhi,.pdrow{border-radius:16px}
+html:root{--num:Manrope,-apple-system,"Segoe UI",sans-serif}
+.amt,.num,.bigamt{font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.2px}
+/* ---------- floating action buttons: one consistent glass style ---------- */
+#svnBell,#svBack,#spBtn,#vhBtn{background:rgba(20,18,15,.86)!important;color:#f3e2ae!important;border:1px solid rgba(216,180,92,.55)!important;backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 14px 30px -10px rgba(0,0,0,.55)!important;font-family:Manrope,sans-serif!important;font-weight:800!important;transition:transform .2s var(--lx-ease)!important}
+#spBtn,#vhBtn,#svBack{padding:9px 14px!important;font-size:13px!important;border-radius:999px!important}
+#svnBell:active,#svBack:active,#spBtn:active,#vhBtn:active{transform:scale(.95)}
+#lktBar{background:var(--lx-gold)!important;color:#1d1608!important;border:0!important;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 14px 30px -10px rgba(150,110,30,.7)!important;animation:lxPulse 2.6s ease-in-out infinite}
+@keyframes lxPulse{0%,100%{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 14px 30px -10px rgba(150,110,30,.7)}50%{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 14px 30px -10px rgba(150,110,30,.7),0 0 0 8px rgba(216,180,92,.18)}}
+/* ---------- Lekha / team page surfaces ---------- */
+.infobox,.warnbox{border-radius:16px!important}
+.infobox{background:linear-gradient(180deg,#fbf5e8,#f5ecda)!important;border:1px solid #e6d8b8!important;color:#4a4130!important}
+.hero{background:linear-gradient(160deg,#fffdf8,#f6ecd6)!important;border:1px solid #e3d3ae!important;box-shadow:var(--lx-sh2)!important;border-radius:26px!important}
+.plus{background:var(--lx-gold)!important;color:#1d1608!important;border:3px solid #fffaf0!important;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 12px 26px -8px rgba(150,110,30,.75)!important}
+.plus:active{transform:scale(.94)}
+.brand b,.brand strong{font-family:"Cormorant Garamond",serif}
+.hchip,.hchips .chip{box-shadow:var(--lx-sh1)}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1985,6 +2092,24 @@ const _openJobLk=openJob;
 openJob=function(id){const f=id&&PRIV.jobs[id];if(!id){toast("Naya order Lekha me banta hai · wahi se yahan apne aap aayega");setTimeout(()=>{location.href="lekha/#newjob"},500);return}
   if(f&&f.lkId){location.href="lekha/#job="+encodeURIComponent(f.lkId);return}return _openJobLk(id)};
 setInterval(()=>{if(!document.hidden)lkSync()},30000);setTimeout(()=>lkSync(true),6000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>lkSync(true),1500)});
+</script>
+<script id="svluxjs">/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
+(function(){if(window.SVLux)return;window.SVLux=1;document.documentElement.classList.add("lux");
+  {const base=/\/lekha\//.test(location.pathname)?"../fonts/":"fonts/";const f=(n,file,w)=>`@font-face{font-family:"${n}";src:url(${base}${file}) format("woff2");font-weight:${w};font-display:swap}`;
+   const st=document.createElement("style");st.textContent=[f("Cormorant Garamond","cormorant-garamond-latin-600-normal.woff2",600),f("Cormorant Garamond","cormorant-garamond-latin-700-normal.woff2",700),
+     f("Manrope","manrope-latin-400-normal.woff2","300 500"),f("Manrope","manrope-latin-600-normal.woff2","600 700"),f("Manrope","manrope-latin-800-normal.woff2","800 900")].join("");document.head.appendChild(st)}
+  const SEL=".sbtn,.bigbtn,.gbtn,.obtn,.btn,.chip,.tile,.person,.jcard";
+  document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(SEL);if(!b)return;const r=b.getBoundingClientRect();const d=Math.max(r.width,r.height);
+    const s=document.createElement("span");s.className="lx-rip";s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+    if(getComputedStyle(b).position==="static")b.style.position="relative";b.style.overflow="hidden";b.appendChild(s);setTimeout(()=>s.remove(),650);
+    try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}},{passive:true});
+  const IN=".card,.jcard,.stop,.kpi,.tile,.pstep,.al,.vhi";let seen=new WeakSet();
+  /* animate only right after opening a screen (not on every background refresh) */
+  let armed=Date.now()+1800;document.addEventListener("click",()=>{armed=Date.now()+900},true);window.addEventListener("hashchange",()=>{armed=Date.now()+900});
+  function mark(){let i=0;const on=Date.now()<armed;document.querySelectorAll(IN).forEach(el=>{if(seen.has(el))return;seen.add(el);if(!on)return;el.classList.add("lx-in");el.style.animationDelay=Math.min(i++,8)*45+"ms"})}
+  new MutationObserver(()=>requestAnimationFrame(mark)).observe(document.documentElement,{childList:true,subtree:true});
+  if(document.readyState!=="loading")mark();else document.addEventListener("DOMContentLoaded",mark);
+})();
 </script>
 </body>
 </html>

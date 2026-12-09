@@ -78,3 +78,9 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - server-sync.yml (every 10 min): headless owner app via custom token (from FIREBASE_SA) → field app + hidden Lekha sync run in the cloud. Writes lkt/config/serverSync.
 - tools/outbox.js (in field app, Lekha, team page): every write kept in localStorage until Firebase confirms; replayed when online / next open; badge "⏳ N entry phone me safe hai". Not for live/path/ptok/pub. Quotation numbers still need net (transaction).
 - Vihaan alert memory moved to lkt/config/vhSeen (so cloud runs don't repeat alerts).
+
+## 10 Dec 2026 – LUXE design (light)
+- tools/lux.css + tools/lux.js → applied by tools/apply_lux.py (called from build_team.py) to web/index.html, lekha/index.html, lekha/team.html. Inserted at the FIRST </head> (Lekha has </head> inside JS templates – never use the last one).
+- Fonts self-hosted in web/fonts (Cormorant Garamond headings, Manrope text; OFL).
+- Customer tracking page t.html restyled directly (gold steps, ETA tiles, happy-code ticket, executive card, rating).
+- Motion: tap ripple + haptic, gold shine on headers, cards animate only right after opening a screen.
