@@ -5989,9 +5989,9 @@ function bkRestoreSheet(o){if(!o||o.app!=="sv-lekha-jokha"||!o.data)return toast
       try{btn.textContent="Pehle abhi ka backup…";if(assets){try{await bkCloud(await bkCollect(),false)}catch(_){}}else{const D=await window.claude.use("downloads");if(D)try{const cur=await bkCollect();await D.save({filename:bkName(cur),data:bkBlob(cur)})}catch(_){}}
         let n=0,skip=0;const all=[];for(const [col,docs] of Object.entries(o.data)){if(col==="config"){for(const [k,v] of Object.entries(docs))all.push(["config",k,v]);continue}for(const [id,v] of Object.entries(docs))all.push([col,id,v])}
         for(const [col,id,v] of all){btn.textContent=`Restore… ${n+skip}/${all.length}`;const ref=col==="config"?db.doc("config/"+id):db.collection(col).doc(id);
-          if(mode==="missing"){const sn=await ref.get();if(sn.exists){skip++;continue}}await ref.set(v);n++}
+          try{if(mode==="missing"){const sn=await ref.get();if(sn.exists){skip++;continue}}await ref.set(v);n++}catch(er){(window.__rsErr=window.__rsErr||[]).push(col+"/"+id+": "+(er&&(er.code||er.message)||er))}}if(window.__rsErr&&window.__rsErr.length){btn.disabled=false;btn.textContent="Dobara try karo";alert("Restore: "+n+" ho gaye, "+window.__rsErr.length+" fail.\n\nPehla error: "+window.__rsErr[0]);window.__rsErr=[];return}
         toast(`Restore ho gaya ✓ ${n} cheezein wapas, ${skip} pehle se thi. App dobara khul raha hai…`);setTimeout(()=>location.reload(),1800)}
-      catch(_){btn.disabled=false;btn.textContent="Dobara try karo";toast("Restore beech me ruk gaya, net check karke dobara karo (jo ho gaya wo safe hai)",true)}};
+      catch(_){alert("Restore error: "+String(_&&(_.code||_.message)||_));btn.disabled=false;btn.textContent="Dobara try karo";toast("Restore beech me ruk gaya, net check karke dobara karo (jo ho gaya wo safe hai)",true)}};
   }});
 }
 document.addEventListener("click",e=>{if(e.target.closest("[data-backup]"))openBackup()});
