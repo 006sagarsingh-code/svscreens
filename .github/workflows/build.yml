@@ -70,7 +70,9 @@ jobs:
           cp ../gen/icon-1024.png assets/splash.png
           npm install --no-audit --no-fund
           npx cap add android
-          npx @capacitor/assets generate --android --iconBackgroundColor '#0b6b5c' --splashBackgroundColor '#0b1f1c' || echo "icon generation skipped"
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do n=${d%%:*}; px=${d##*:}; mkdir -p $RES/mipmap-$n; convert ../gen/icon-1024.png -resize ${px}x${px} $RES/mipmap-$n/ic_launcher.png; cp $RES/mipmap-$n/ic_launcher.png $RES/mipmap-$n/ic_launcher_round.png; rm -f $RES/mipmap-$n/ic_launcher_foreground.png; done
           npx cap sync android
           cd android
           chmod +x gradlew
