@@ -1888,6 +1888,16 @@ const _addStopN=addStop;addStop=async function(slug,date,s){const r=await _addSt
 function svHashGo(){const m=location.hash.match(/#t=(home|jobs|att|me)/);if(m&&session&&!isOwner){TTAB=m[1];JOPEN=null;view="exec";render();history.replaceState(null,"",location.pathname)}
   const o=location.hash.match(/#v=(owner|map|jobs|leads|more|updates|att|coll|perf|access)/);if(o&&isOwner){view=o[1];render();history.replaceState(null,"",location.pathname)}}
 window.addEventListener("hashchange",svHashGo);setInterval(()=>{if(/#[tv]=/.test(location.hash))svHashGo()},1500);
+/* ===== 🔒 customer tracking: public per-visit copy (pub/<stopId>) so customers never see other customers' data ===== */
+const PUB_LAST={};function pubDoc(x,t,s){const T=t||{};const ts=T.stops||{};const st={};const all=(x.stops||[]).filter(Boolean);
+  for(const y of all){const e=ts[y.id]||{};st[y.id]={arr:e.arr||0,dep:e.dep||0}}
+  return {d:x.date,e:x.exec,at:Date.now(),me:{id:s.id,time:s.time||"",ll:s.ll||null,name:String(s.name||"").split(" ")[0],ord:s.ord??99,cancelled:!!s.cancelled,movedTo:s.movedTo||""},
+    others:all.filter(y=>y.id!==s.id).map(y=>({id:y.id,ord:y.ord??99,cancelled:!!y.cancelled,movedTo:y.movedTo?1:0})),tr:{start:T.start?1:0,finish:T.finish?1:0,stops:st}}}
+function pubSync(){try{if(typeof ROUTES!=="object"||!window.RDB)return;const me=(typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.slug)||"";if(!isOwner&&!me)return;
+  const from=new Date(Date.now()-864e5).toLocaleDateString("en-CA");
+  for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date<from)continue;if(!isOwner&&x.exec!==me)continue;
+    for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).set(d).catch(()=>{delete PUB_LAST[s.id]})}}}catch(e){console.warn("pub",e)}}
+const PUB_ON=false;/* turns on together with the new Firebase rules */setInterval(()=>{if(PUB_ON&&typeof DATA_ON!=="undefined"&&DATA_ON)pubSync()},20000);
 </script>
 </body>
 </html>

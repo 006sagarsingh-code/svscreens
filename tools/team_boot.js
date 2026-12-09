@@ -76,7 +76,8 @@ function tmQForm(){const E=TM.qEdit,d=E.d;const C=rcCalc(d);const worth=rcInstWo
   main.innerHTML=`<div class="tmhd"><button type="button" class="tmback" data-tmqcancel="1">‹ Back</button><div><b>${E.id?"Edit quotation "+esc(E.no||""):"New quotation"}</b><span>${E.id?"Same number stays":"Number is given when you save"}</span></div></div>
   <div class="card tmform">${fld("Customer name",`<input data-tmq="customer" value="${esc(d.customer)}" autocomplete="off">`,"full")}${fld("Mobile",`<input data-tmq="phone" inputmode="tel" value="${esc(d.phone)}">`,"full")}${fld("Site address",`<textarea data-tmq="addr" rows="2">${esc(d.addr)}</textarea>`,"full")}
    ${fld("Product / series",`<select data-tmq="band">${TM_BANDS.map(b=>`<option value="${esc(b[0])}" ${b[0]===d.band?"selected":""}>${esc(b[0].split("  -")[0])} · ₹${b[1]}</option>`).join("")}</select>`,"full")}
-   ${fld("I measured in",`<div class="chips">${TM_UNITS.map(x=>`<button type="button" class="chip" data-tmunit="${x[0]}" aria-pressed="${u===x[0]}">${x[1]}</button>`).join("")}</div>`,"full","Sizes go into the quotation in CM automatically.")}</div>
+   ${fld("I measured in",`<div class="chips">${TM_UNITS.map(x=>`<button type="button" class="chip" data-tmunit="${x[0]}" aria-pressed="${u===x[0]}">${x[1]}</button>`).join("")}</div>`,"full","Sizes go into the quotation in CM automatically.")}
+   <label class="btn ghost" style="width:100%;margin-top:10px;display:flex;justify-content:center;gap:8px;cursor:pointer">📷 Screenshot / photo se sizes bharo<input type="file" accept="image/*" id="tmOcr" style="display:none"></label><div class="sub" id="tmOcrMsg" style="margin-top:6px">WhatsApp chat, likhi hui parchi ya naap ki photo daalo · sizes, mobile apne aap bhar jayenge · check karke save karo.</div></div>
   ${d.rows.map(rowH).join("")}<button type="button" class="btn ghost" style="width:100%;margin-bottom:12px" data-tmqadd="1">＋ Add piece</button>
   <div class="card tmform">${fld("Installation",`<div class="chips"><button type="button" class="chip" data-tminst="free" aria-pressed="${d.inst==="FREE"}">FREE${worth?` (worth ${fmt(worth)})`:""}</button><button type="button" class="chip" data-tminst="chg" aria-pressed="${d.inst!=="FREE"}">Charge ${fmt(worth)}</button></div>`,"full","Rule: mesh/honeycomb ₹500 up to 2 pcs, ₹200 per pc for 3+ · security/crystal ₹1,000 single, ₹500 per pc for 2+")}
    <div class="fgrid">${fld("Visit charge paid (₹)",`<input data-tmq="visit" inputmode="numeric" value="${esc(d.visit)}" placeholder="0">`)}${fld("Paid by",`<div class="chips">${["Cash","UPI"].map(m=>`<button type="button" class="chip" data-tmmode="${m}" aria-pressed="${(d.vMode||"Cash")===m}">${m}</button>`).join("")}</div>`)}</div></div>
@@ -278,3 +279,22 @@ main.addEventListener("change",async e=>{const t=e.target;
   if(TM.pref&&TM.pref.mode==="exp"){const go=()=>{if(!TM.ready.jobs)return setTimeout(go,300);tmXOpen(TM.pref)};go()}
   if(TM.pref&&TM.pref.mode==="wc"&&tmCanWc()){const tryOpen=()=>{if(!TM.ready.jobs||!TM.ready.rc)return setTimeout(tryOpen,300);const m=[...jobs.values()].filter(j=>tmPh(j.phone)&&tmPh(j.phone)===tmPh(TM.pref.mob));if(m.length===1){TM.prefDone=true;openWarranty(m[0].id)}else{TM.search=m.length?tmPh(TM.pref.mob):"";tmRender()}try{sessionStorage.removeItem("svs-tpref")}catch(_){}};tryOpen()}
 })();
+
+/* ===== 📷 Screenshot / photo → quotation sizes (free OCR on the phone, nothing leaves the app except the OCR model download) ===== */
+let tmTess=null;function tmLoadTess(){if(window.Tesseract)return Promise.resolve();if(tmTess)return tmTess;tmTess=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=ok;s.onerror=()=>{tmTess=null;no(new Error("net"))};document.head.appendChild(s)});return tmTess}
+function tmOcrParse(t){const T=String(t||"").replace(/[×✕✖]/g,"x").replace(/\r/g,"");const out=[];let unit="";const U={cm:0,in:0,ft:0,mm:0};
+  const re=/(\d{1,4}(?:[.,]\d{1,2})?)\s*(cm|mm|inch|inches|in|"|''|ft|feet|foot|')?\s*(?:x|\*|by|X)\s*(\d{1,4}(?:[.,]\d{1,2})?)\s*(cm|mm|inch|inches|in|"|''|ft|feet|foot|')?/gi;
+  for(const line of T.split(/\n/)){let m;re.lastIndex=0;while((m=re.exec(line))){const a=Number(m[1].replace(",",".")),b=Number(m[3].replace(",","."));if(!(a>0&&b>0))continue;const uu=(m[2]||m[4]||"").toLowerCase();
+      const k=/^(cm)$/.test(uu)?"cm":/^mm$/.test(uu)?"mm":/^(ft|feet|foot|')$/.test(uu)?"ft":/^(inch|inches|in|"|'')$/.test(uu)?"in":"";if(k)U[k]++;
+      const loc=line.slice(0,m.index).replace(/[^A-Za-z ]/g," ").replace(/\s+/g," ").trim().split(" ").slice(-3).join(" ");const q=(line.slice(m.index+m[0].length).match(/(\d{1,2})\s*(?:pcs?|nos?|pieces?|qty)\b/i)||line.slice(m.index+m[0].length).match(/^\s*[-=:(]*\s*(\d{1,2})\s*\)?\s*$/)||[])[1];
+      out.push({w:a,h:b,loc:loc.toUpperCase(),q:q||"1"})}}
+  unit=Object.entries(U).sort((x,y)=>y[1]-x[1])[0];unit=unit&&unit[1]?unit[0]:"";
+  if(!unit&&out.length){const mx=Math.max(...out.map(r=>Math.max(r.w,r.h)));unit=mx>400?"mm":mx>130?"cm":mx<=12?"ft":"in"}
+  const ph=(T.replace(/[\s-]/g,"").match(/(?:\+?91)?([6-9]\d{9})/)||[])[1]||"";return {rows:out.slice(0,30),unit,phone:ph}}
+document.addEventListener("change",async ev=>{const t=ev.target;if(!t||t.id!=="tmOcr"||!t.files||!t.files[0]||!TM.qEdit)return;const msg=document.getElementById("tmOcrMsg");const say=h=>{if(msg)msg.innerHTML=h};
+  say("⏳ Photo padh raha hoon… (pehli baar 10-20 sec)");try{await tmLoadTess();const r=await Tesseract.recognize(t.files[0],"eng");const P=tmOcrParse(r&&r.data&&r.data.text);
+    if(!P.rows.length){say("Is photo me size nahi mila (jaise 84 x 36). Saaf photo daalo ya haath se bharo.");return}
+    const d=TM.qEdit.d;if(P.unit&&TM_UNITS.some(x=>x[0]===P.unit))d._unit=P.unit;if(P.phone&&!d.phone)d.phone=P.phone;
+    d.rows=d.rows.filter(r=>r._uw||r._uh);for(const x of P.rows){const r=tmQRow(d);r._uw=String(x.w);r._uh=String(x.h);r.loc=x.loc;r.q=x.q;d.rows.push(r)}
+    tmQRecalc();tmQForm();const m2=document.getElementById("tmOcrMsg");if(m2)m2.innerHTML=`✓ ${P.rows.length} size mile (${esc(P.unit||"")})${P.phone?" · mobile "+esc(P.phone):""} · <b>ek baar check karke save karo</b>`}
+  catch(e){say("Photo nahi padh paya – internet check karo ya haath se bharo.")}finally{t.value=""}});
