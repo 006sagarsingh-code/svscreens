@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Builds the SV Screens team features into Lekha.
+
+  python3 tools/build_team.py
+
+1. web/lekha/index.html (owner Lekha): inserts/refreshes the owner sync block (tools/owner_sync.js),
+   starts it after boot, and hooks quotation approval into the normal Save.
+2. web/lekha/team.html: the SAME Lekha code with
+     - a team shim (no access to lk/, only downloads),
+     - the owner login/back overlay removed,
+     - the team boot (tools/team_boot.js) instead of the owner boot,
+     - Lekha chrome hidden.
+Safe to run again (idempotent)."""
+import pathlib, re, sys
+R = pathlib.Path(__file__).resolve().parent.parent
+T = R / "tools"
+LK = R / "web/lekha/index.html"
+
+def one(s, old, new, what):
+    n = s.count(old)
+    if n != 1:
+        sys.exit(f"build_team: expected 1 match for {what}, found {n}")
+    return s.replace(old, new)
+
+s = LK.read_text(encoding="utf-8")
+sync = (T / "owner_sync.js").read_text(encoding="utf-8").strip()
+BOOT = "/* ================= Boot ================= */"
+# 1) owner sync block
+s = re.sub(r"/\* LKT-SYNC START.*?/\* LKT-SYNC END \*/\n?", "", s, flags=re.S)
+s = one(s, BOOT, sync + "\n" + BOOT, "boot marker")
+START = "subscribeLeads();renderMain();setTimeout(bkAuto,8000);"
+if START + "try{lktStart()}" not in s:
+    s = one(s, START, START + "try{lktStart()}catch(e){console.warn('lkt',e)}", "boot subscribe line")
+HOOK = "rcRecs.set(ref.id,{...doc,id:ref.id});if(doc.type===\"quote\")visitFromQuote({...doc,id:ref.id});"
+if "lktApproved(doc,ref.id)" not in s:
+    s = one(s, HOOK, HOOK + "if(doc._qreq&&typeof lktApproved===\"function\")lktApproved(doc,ref.id);", "rcSave hook")
+LK.write_text(s, encoding="utf-8")
+
+# 2) team page
+t = s
+t = re.sub(r"<script>// ===== Lekha Jokha: Firestore-style API.*?</script>",
+           lambda m: "<script>" + (T / "team_shim.js").read_text(encoding="utf-8") + "</script>", t, count=1, flags=re.S)
+if "Team page: no access" not in t:
+    sys.exit("build_team: shim not replaced")
+t, n = re.subn(r'<script>\n\(function\(\)\{const b=document\.createElement\("a"\);b\.href="\.\./";b\.id="svBack".*?</script>', "", t, count=1, flags=re.S)
+if n != 1:
+    sys.exit("build_team: owner overlay not removed")
+MODES = '.filter(Boolean))];\n  const fy=jobFy(j);const n=j.ordNo||ordNoOf(j.id);'
+t = one(t, MODES, '.filter(Boolean))];if(j._m&&Array.isArray(j._m.modes))modes.splice(0,modes.length,...j._m.modes);\n  const fy=jobFy(j);const n=j.ordNo||ordNoOf(j.id);', "wcFromJob modes")
+i = t.index(BOOT); k = t.index("\nfunction askWho", i)
+boot = (T / "team_boot.js").read_text(encoding="utf-8")
+boot += "\nfunction queueRender(){if(!sheetOpen)tmRender()}\n"
+t = t[:i] + boot + t[k:]
+t = re.sub(r"<title>.*?</title>", "<title>SV Screens · Team</title>", t, count=1, flags=re.S)
+CSS = """<style id="teamcss">
+header.top .iconbtn,header.top .tnav,header.top .topadd,header.top .sync,nav.bnav,#svBack,[data-wcset],.linkbtn[data-wcset]{display:none!important}
+body{padding-bottom:30px!important}main.wrap{max-width:640px}
+.tmhd{display:flex;align-items:center;gap:12px;margin:6px 0 12px}.tmhd b{display:block;font-size:19px}.tmhd span{font-size:13px;color:var(--muted)}
+.tmback{flex:none;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--fg);font:700 15px inherit;text-decoration:none;cursor:pointer}
+.tmtabs{display:flex;gap:6px;margin-bottom:12px}.tmtabs button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);font:700 15px inherit;color:var(--fg)}.tmtabs button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.tminfo{font-size:13px;color:var(--muted);background:var(--goldsoft);border-radius:12px;padding:10px 12px;margin:0 0 12px;line-height:1.45}
+.tmsearch{width:100%;min-height:48px;font-size:16px;margin-bottom:6px}
+.tmsec{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:16px 2px 8px}
+.tmcard,.tmpc{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:var(--sh1)}
+.tmrow{display:flex;justify-content:space-between;align-items:center;gap:10px}.tmrow b{font-size:16px}
+.tmpill{flex:none;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}.tmpill.ok{color:var(--pos)}.tmpill.no{color:var(--neg)}.tmpill.wait{color:var(--warn)}
+.tmnew,.tmsave{width:100%;min-height:52px;font-size:16px;margin-bottom:12px}
+.tmpc select,.tmpc input{width:100%;min-height:46px;font-size:16px;margin-top:8px}
+.tmg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tmg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.tmg3 label{font-size:12px;font-weight:700;color:var(--muted)}
+.tmcalc{margin-top:8px;font-size:13.5px;background:var(--bg);border-radius:10px;padding:8px 10px}
+.tmform input,.tmform select,.tmform textarea{font-size:16px}
+.tmsum .tmrow{padding:6px 0;border-top:1px solid var(--line)}.tmsum .tmrow:first-child{border-top:0}.tmtot b{font-size:20px}
+.sfoot{flex-wrap:wrap}.sfoot .btn{flex:1 1 40%;min-height:48px}
+@media (max-width:380px){.tmg3{grid-template-columns:1fr 1fr}}
+</style>
+</head>"""
+i0 = t.index("</head>"); t = t[:i0] + CSS + t[i0+len("</head>"):]
+(R / "web/lekha/team.html").write_text(t, encoding="utf-8")
+print("ok: index.html", len(s), "· team.html", len(t))

@@ -1,0 +1,23 @@
+// ================= TEAM TOOLS (warranty certificate · quotation) – see tools/build_team.py =================
+// Installation team: warranty certificate (only direct SV Screens orders, from Lekha's team mirror).
+// Sales team: quotation for their own customer → owner approves in Lekha → number + PDF.
+function teamTool(mode,s){try{sessionStorage.setItem("svs-tpref",JSON.stringify(s?{mode,name:s.name||"",mob:s.mob||s.tel||"",addr:s.addr||"",stop:s.id||"",work:s.work||""}:{mode}))}catch(e){}location.href="lekha/team.html#"+mode}
+(()=>{const st=document.createElement("style");st.textContent=".ttool{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1.5px solid #c9a227;background:#fffbef;border-radius:16px;padding:14px;margin-bottom:12px;font:inherit;color:inherit;cursor:pointer}.ttool i{font-style:normal;font-size:26px}.ttool b{display:block;font-size:15px}.ttool span{font-size:12.5px;color:var(--mute)}.ttool em{margin-left:auto;font-style:normal;font-size:20px;color:#9c7a2c}";document.head.appendChild(st)})();
+const _renderJobT=renderJob;renderJob=function(slug,id){_renderJobT(slug,id);const f=stopById(id);const s=f&&f.s;if(!s||!$("jBack"))return;
+  const card=isInst(slug)?(isComp(s)?"":`<button class="ttool anim" id="jWC"><i>🛡</i><div><b>Warranty certificate</b><span>After installation – direct SV Screens customers only</span></div><em>›</em></button>`)
+    :isComp(s)?"":`<button class="ttool anim" id="jQT"><i>🧮</i><div><b>Make quotation</b><span>Name, mobile & address filled in · owner approves</span></div><em>›</em></button>`;
+  if(card){const c=document.querySelector("#view .card:nth-of-type(2)");if(c)c.insertAdjacentHTML("afterend",card)}
+  if($("jWC"))$("jWC").onclick=()=>teamTool("wc",s);if($("jQT"))$("jQT").onclick=()=>teamTool("q",s);if($("jQ"))$("jQ").onclick=()=>teamTool("q",s)};
+const _renderExecT=renderExec;renderExec=function(slug){_renderExecT(slug);if(JOPEN||TTAB!=="home"||!execBy(slug)||isFactory(slug))return;
+  if($("tQuote"))$("tQuote").onclick=()=>teamTool("q");
+  const v=$("view");if(!v||$("tTool"))return;const nxt=v.querySelector(".sec")||v.querySelector(".tstats");
+  const h=isInst(slug)?`<button class="ttool anim" id="tTool"><i>🛡</i><div><b>Warranty certificates</b><span>Make & send after installation</span></div><em>›</em></button>`:`<button class="ttool anim" id="tTool"><i>🧮</i><div><b>My quotations</b><span>Make new · see approved · download PDF</span></div><em>›</em></button>`;
+  if(nxt)nxt.insertAdjacentHTML("beforebegin",h);else v.insertAdjacentHTML("beforeend",h);$("tTool").onclick=()=>teamTool(isInst(slug)?"wc":"q")};
+const _renderQuoteT=renderQuote;renderQuote=function(){if(!isOwner){view="exec";teamTool("q");return}return _renderQuoteT()};
+// team can only open its own screens – everything else is owner-only
+const _renderT=render;render=function(){if(!isOwner&&session&&!["exec","quote","auth","splash","verify","profile","pending","perm"].includes(view))view="exec";return _renderT.apply(this,arguments)};
+// owner: team quotations waiting for approval
+let TQ_N=0,TQ_ON=false;
+function tqSubscribe(){if(TQ_ON||!isOwner)return;TQ_ON=true;RDB.ref("lkt/qreq").on("value",s=>{const v=s.val()||{};let n=0;for(const u in v)for(const id in v[u])if(v[u][id]&&v[u][id].status==="pending")n++;const ch=n!==TQ_N;TQ_N=n;if(ch&&view==="owner"&&!$("mask").classList.contains("on"))render()},()=>{})}
+const _ownerAlertsT=ownerAlerts;ownerAlerts=function(){tqSubscribe();const A=_ownerAlertsT();if(TQ_N)A.unshift({c:"y",t:`📝 ${TQ_N} team quotation(s) waiting for your approval`,go:"lekhaq"});return A};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-go="lekhaq"]');if(b){e.stopPropagation();e.preventDefault();location.href="lekha/#qappr"}},true);

@@ -14,3 +14,13 @@
 2. **Sales executive – quotation**: from their own route stop/lead, customer name/mobile/address prefilled; enter W×H in inch/feet/mm/cm → CM; Lekha rules (6-inch slab, min 11 sq ft; Security/Crystal/combo min 21 sq ft; installation 500 for 1–2 pcs / 200×pcs for 3+, security/crystal 1000 single / 500×pcs); Save → status "pending approval" → owner approves in owner panel → quotation number assigned at approval (avoid number clashes) → Lekha-format PDF (rcPdf with rcpt/template.pdf).
 3. **Team visibility**: team sees only schedule, route, warranty, quotation, amount to collect on site. Everything else owner-only.
 4. Test every flow on the real phone before calling it done.
+
+## Built 9 Dec 2026 (session 2)
+Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha` build folders were not available):
+- `tools/build_team.py` – run after any Lekha change. Refreshes the owner sync block in `web/lekha/index.html` and regenerates `web/lekha/team.html` (same Lekha code, team shim on `lkt/`, owner boot replaced by `tools/team_boot.js`).
+- `tools/owner_sync.js` – owner Lekha mirrors direct jobs (no dealer: Aerova/Nexora/Living), item rows of their receipts and warranty settings into `lkt/`; copies installer warranty records `lkt/wc/{job}` back into `lk/jobs/{job}.wc`; shows "N team quotations waiting" → Review opens Lekha's own receipt editor prefilled, number is given on Save (`rcNextNo`), then `lkt/qreq/{uid}/{id}` gets `status:approved, no, fin`.
+- `tools/team_boot.js` – team UI: 🛡 Warranty (installers, opens original `openWarranty` → `wcPdf`) and 🧮 Quotations (sales: inch/feet/mm/cm → CM, Lekha `rcCalc`/`rcUnitArea`/`rcInstWorth`, approved → original `rcPdf`).
+- `tools/field_team.js` – injected into `web/index.html` as `<script id="teamtools">`: job-detail + home buttons, owner alert, team view guard.
+- `firebase/lkt.rules.json` – RTDB rules block for `lkt/` (must be in the live rules).
+- Mirror refreshes only while the owner has Lekha open (every change + every 60 s).
+- Tested end-to-end in a 390×844 mobile browser with a local Firebase fake (owner mirror → installer certificate PDF → sales quotation → owner approve → sales PDF). Real-phone test with real accounts still to do.

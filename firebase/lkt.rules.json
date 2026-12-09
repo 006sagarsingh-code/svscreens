@@ -1,0 +1,30 @@
+{
+  "//": "Paste the \"lkt\" block inside \"rules\" in Firebase console → Realtime Database → Rules, next to the existing blocks. Read is given per child on purpose: in RTDB a parent .read can't be taken back by a child, so team members can never read each other's quotations.",
+  "lkt": {
+    ".read": "auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true",
+    ".write": "auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true",
+    "jobs": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active'"
+    },
+    "receipts": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active'"
+    },
+    "config": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active'"
+    },
+    "wc": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active'",
+      "$job": {
+        ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && root.child('lkt/jobs/' + $job).exists()"
+      }
+    },
+    "qreq": {
+      "$uid": {
+        ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid",
+        "$id": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && auth.uid == $uid && (!data.exists() || data.child('status').val() != 'approved')"
+        }
+      }
+    }
+  }
+}
