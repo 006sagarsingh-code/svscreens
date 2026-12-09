@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="en" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>SV Screens – Live Tracking</title><meta name="theme-color" content="#0b6b5c"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#eef2f5}
+#map{position:fixed;inset:0;z-index:1}
+.top{position:fixed;top:0;left:0;right:0;z-index:5;padding:12px 14px;background:linear-gradient(#0b1f1c,#0b1f1ccc 70%,transparent);color:#fff;display:flex;justify-content:space-between;align-items:center}
+.top b{letter-spacing:3px;color:#d4af37;font-size:15px}.top small{opacity:.85;font-size:12px}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding:10px 18px 18px;max-width:640px;margin:0 auto}
+.grab{width:42px;height:5px;border-radius:9px;background:#cbd5e1;margin:0 auto 10px}
+.st{font-size:20px;font-weight:800;margin:2px 0 4px}.sub{color:#64748b;font-size:14px}
+.eta{display:flex;gap:10px;margin:14px 0}.eta div{flex:1;background:#f1f5f9;border-radius:14px;padding:10px 12px}.eta b{display:block;font-size:22px}.eta span{font-size:12px;color:#64748b}
+.ex{display:flex;align-items:center;gap:12px;border-top:1px solid #e2e8f0;padding-top:14px;margin-top:6px}
+.av{width:46px;height:46px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px}
+.call{margin-left:auto;background:#16a34a;color:#fff;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:14px;font-size:15px}
+.steps{display:flex;gap:4px;margin:12px 0 2px}.steps i{flex:1;height:5px;border-radius:9px;background:#e2e8f0}.steps i.on{background:#0b6b5c}
+.pulse{width:12px;height:12px;border-radius:50%;background:#16a34a;display:inline-block;margin-right:6px;box-shadow:0 0 0 0 #16a34a88;animation:p 1.6s infinite}@keyframes p{70%{box-shadow:0 0 0 12px #16a34a00}100%{box-shadow:0 0 0 0 #16a34a00}}
+.bike{font-size:30px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}.home{font-size:30px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.ft{text-align:center;font-size:11px;color:#94a3b8;margin-top:12px}
+</style></head><body>
+<div id="map"></div>
+<div class="top"><b>SV SCREENS</b><small id="clk"></small></div>
+<div class="sheet"><div class="grab"></div><div id="box"><div class="st">Loading live status…</div></div><div class="ft">Live tracking by SV Screens · Delhi NCR</div></div>
+<script>
+window.FB_CONFIG={"apiKey": "AIzaSyCWCWBiv4OyzHyZ9EhunA9YWq-P9GnLLYI", "authDomain": "sv-screens-field.firebaseapp.com", "databaseURL": "https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "sv-screens-field", "storageBucket": "sv-screens-field.firebasestorage.app", "messagingSenderId": "832003128246", "appId": "1:832003128246:web:b19243e424a47cf7c55f17"};
+const Q=new URLSearchParams(location.search),E=Q.get("e"),S=Q.get("s"),D=Q.get("d");
+const NAMES={"govind": "Govind", "pawan": "Pawan Rajan", "vikas": "Vicky", "kuldeep": "Team Kuldeep", "abhishek": "Team Abhishek", "bobby": "Team Bobby", "rohit": "Team Rohit"};
+firebase.initializeApp(window.FB_CONFIG);const rdb=firebase.database();
+const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let R=null,T=null,LV=null,PH=null,map=null,mb=null,mh=null,line=null,fitted=false;
+function dist(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 2*6371*Math.asin(Math.sqrt(x))}
+const f2=n=>String(n).padStart(2,"0"),tm=d=>{const h=d.getHours();return (h%12||12)+":"+f2(d.getMinutes())+(h<12?" AM":" PM")};
+setInterval(()=>{$("clk").textContent=tm(new Date())},1000);
+function initMap(){if(map||!window.L)return;map=L.map("map",{zoomControl:false,attributionControl:false}).setView([28.6,77.2],11);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(map)}
+function draw(){
+  initMap();if(!E||!S){$("box").innerHTML=`<div class="st">Tracking link not valid</div><div class="sub">Please use the link shared by SV Screens on WhatsApp.</div>`;return}
+  if(!R)return;const stops=(R.stops||[]).filter(Boolean),s=stops.find(x=>x.id===S);
+  if(!s){$("box").innerHTML=`<div class="st">Visit not found</div><div class="sub">This visit may have been rescheduled. SV Screens will share an updated link.</div>`;return}
+  const name=NAMES[E]||"SV Screens team",inst=/^(kuldeep|abhishek|bobby|rohit)$/.test(E);
+  const ev=((T||{}).stops||{})[S]||{};const today=D===new Date().toLocaleDateString("en-CA");
+  const pend=stops.filter(x=>!x.cancelled&&!x.movedTo&&!(((T||{}).stops||{})[x.id]||{}).dep).sort((a,b)=>(a.ord??99)-(b.ord??99));
+  const mine=pend.length&&pend[0].id===S,started=!!(T&&T.start),closed=!!(T&&T.finish);
+  const fresh=LV&&LV.date===D&&(Date.now()-LV.at)<15*60000;
+  let st,sub,stepN=1,showLive=false,eta="",km="";
+  if(s.cancelled){st="Visit cancelled";sub="Please contact SV Screens for a new slot."}
+  else if(s.movedTo){st="Visit rescheduled";sub="SV Screens will share the new time with you."}
+  else if(ev.dep){st="✅ Visit completed";sub="Thank you for choosing SV Screens.";stepN=4}
+  else if(ev.arr){st=`📍 ${inst?"Team has":name+" has"} arrived`;sub="At your location now.";stepN=3}
+  else if(!today){st="📅 Visit scheduled";sub=`${D} · ${esc(s.time||"")}`}
+  else if(!started){st="📅 Today's visit confirmed";sub=`Expected: ${esc(s.time||"as scheduled")}. Live tracking starts once ${inst?"the team leaves":name+" leaves"}.`}
+  else if(!mine){st=`🛠️ ${inst?"Team is":name+" is"} at an earlier site`;sub=`You are next soon · ${esc(s.time||"")}. The live map starts when ${inst?"they head":"he heads"} to you.`;stepN=1}
+  else{showLive=true;stepN=2;st=`<span class="pulse"></span>${inst?"Team is":name+" is"} on the way`;sub=fresh?"Live location – updates automatically":"Waiting for live location…";
+    if(fresh&&s.ll){const d=dist([LV.lat,LV.lng],s.ll)*1.3;const sp=d>=20?25:18;const m=Math.max(3,Math.round(d/sp*60));km=d.toFixed(1)+" km";const at=new Date(Date.now()+m*60000);eta=m+" min";sub=`Arriving around <b>${tm(at)}</b>`}}
+  const ph=String((PH||{})[E]||"").replace(/\D/g,"").slice(-10);
+  $("box").innerHTML=`<div class="st">${st}</div><div class="sub">${sub}</div>
+   <div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=stepN?"on":""}"></i>`).join("")}</div><div class="sub" style="display:flex;justify-content:space-between;font-size:11px"><span>Confirmed</span><span>On the way</span><span>Arrived</span><span>Done</span></div>
+   ${showLive&&eta?`<div class="eta"><div><b>${eta}</b><span>ETA</span></div><div><b>${km}</b><span>Distance</span></div></div>`:""}
+   <div class="ex"><div class="av" style="background:#0b6b5c">${esc(name.replace(/^Team /,"")[0])}</div><div><b>${esc(name)}</b><div class="sub">${inst?"SV Screens Installation Team":"SV Screens Field Executive"}</div></div>${ph?`<a class="call" href="tel:+91${ph}">📞 Call</a>`:""}</div>`;
+  if(!map)return;
+  if(s.ll){if(!mh)mh=L.marker(s.ll,{icon:L.divIcon({className:"",html:'<div class="home">🏠</div>',iconSize:[34,34],iconAnchor:[17,30]})}).addTo(map)}
+  if(showLive&&fresh){const p=[LV.lat,LV.lng];const ic=L.divIcon({className:"",html:'<div class="bike">🛵</div>',iconSize:[36,36],iconAnchor:[18,24]});
+    if(mb)mb.setLatLng(p);else mb=L.marker(p,{icon:ic,zIndexOffset:999}).addTo(map);
+    if(s.ll){if(line)line.setLatLngs([p,s.ll]);else line=L.polyline([p,s.ll],{color:"#0b6b5c",weight:4,dashArray:"8 8",opacity:.8}).addTo(map)}
+    if(!fitted&&s.ll){fitted=true;map.fitBounds([p,s.ll],{paddingTopLeft:[50,80],paddingBottomRight:[50,330],maxZoom:16})}}
+  else{if(mb){map.removeLayer(mb);mb=null}if(line){map.removeLayer(line);line=null}if(s.ll&&!fitted){fitted=true;map.setView(s.ll,15);map.panBy([0,140])}}
+}
+firebase.auth().signInAnonymously().then(()=>{
+  if(!E||!S||!D){draw();return}
+  rdb.ref("routes/"+D+"-"+E).on("value",x=>{R=x.val()||{stops:[]};draw()});
+  rdb.ref("trips/"+D+"-"+E).on("value",x=>{T=x.val();draw()});
+  rdb.ref("live/"+E).on("value",x=>{LV=x.val();draw()});
+  rdb.ref("config/app/phones").once("value",x=>{PH=x.val();draw()});
+}).catch(()=>{$("box").innerHTML=`<div class="st">Could not connect</div><div class="sub">Check your internet and refresh.</div>`});
+setInterval(draw,30000);
+</script></body></html>
