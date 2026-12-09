@@ -6741,6 +6741,8 @@ async function lktExpDone(ref,vno,eid){try{await LKT.rdb.ref(`lkt/exp/${ref.uid}
    a 100-point score and data-based suggestions. Opens from the 🤖 button or lekha/#vihaan. */
 const VH_OWN=/^(sagar|vikas)$/i;
 function vhIssues(){const td=today(),out=[];const add=(g,sev,ic,t,s,act)=>out.push({g,sev,ic,t,s,act});
+  try{if(LKT.on&&LKT.db!==undefined){const D=LKT.db;const age=D&&D.at?(Date.now()-D.at)/36e5:999;if(age>50)add("Safety",3,"💾",D?`Backup ${Math.floor(age/24)} din se nahi hua`:"Backup abhi tak nahi hua","Raat 2 baje apne aap hota hai · GitHub → Actions → Nightly backup check karo",null);
+    const mb=D&&D.bytes?D.bytes/1048576:0;if(mb>600)add("Safety",mb>800?3:2,"🗄",`Database ${Math.round(mb)} MB / 1024 MB bhar gaya`,"Photos zyada ho gayi hain · Firebase Storage (paid plan) par shift karna hoga",null)}}catch(_){}
   try{for(const x of healthIssues())out.push({g:"Hisaab",sev:x.sev,ic:x.ic,t:x.t,s:x.s,act:{hlo:x.id}})}catch(e){console.warn("vh health",e)}
   try{const B=balances();for(const h of holders()){if(VH_OWN.test(h))continue;const c=B.by[h+"|Cash"]||0;if(c<=0)continue;
       const last=[...entries.values()].filter(e=>e.status==="active"&&e.type==="transfer"&&key(hOf(e,"fromH"))===key(h)).map(e=>e.date).sort().pop()||"";
@@ -7024,7 +7026,7 @@ function smsOpen(){const F=[...SMS.feed.values()].sort((a,b)=>b.at-a.at);const p
       r.querySelectorAll("[data-smsmap]").forEach(b=>b.onclick=async()=>{const [l4,h,m]=b.dataset.smsmap.split("|");if(h==="skip"){for(const x of SMS.feed.values())if(x.last4===l4&&x.status==="map"){x.status="ignored";await smsSave(x)}}else{await smsSetMap(l4,h+"|"+m);await smsRecheckMap()}smsOpen()});
       r.querySelectorAll("[data-smsign]").forEach(b=>b.onclick=async()=>{const x=SMS.feed.get(b.dataset.smsign);if(x){x.status="ignored";await smsSave(x)}smsOpen()});
       r.querySelectorAll("[data-smsadd]").forEach(b=>b.onclick=()=>{const x=SMS.feed.get(b.dataset.smsadd);if(!x)return;const [h,m]=String(x.hk||"|").split("|");x.status="added";smsSave(x);vhBook(smsRow(x),null,h||me(),m||"UPI",false)})}})}
-function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()}catch(_){return}try{LKT.rdb.ref("private/jobs").on("value",x=>{LKT.fj=x.val()||{};try{if(!LK_SYNC)lktBadge()}catch(_){}},()=>{})}catch(_){}
+function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()}catch(_){return}try{LKT.rdb.ref("lkt/config/db").on("value",x=>{LKT.db=x.val()||null},()=>{})}catch(_){}try{LKT.rdb.ref("private/jobs").on("value",x=>{LKT.fj=x.val()||{};try{if(!LK_SYNC)lktBadge()}catch(_){}},()=>{})}catch(_){}
   LKT.rdb.ref("lkt/wc").on("value",lktApplyWc,e=>console.warn("lkt wc",e&&e.code));
   LKT.rdb.ref("lkt/qreq").on("value",s=>{LKT.qreq=s.val()||{};lktBadge();lktSchedule()},e=>console.warn("lkt qreq",e&&e.code));
   LKT.rdb.ref("lkt/exp").on("value",s=>{LKT.exp=s.val()||{};lktBadge()},e=>console.warn("lkt exp",e&&e.code));

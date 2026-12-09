@@ -6722,6 +6722,8 @@ async function lktExpDone(ref,vno,eid){try{await LKT.rdb.ref(`lkt/exp/${ref.uid}
    a 100-point score and data-based suggestions. Opens from the 🤖 button or lekha/#vihaan. */
 const VH_OWN=/^(sagar|vikas)$/i;
 function vhIssues(){const td=today(),out=[];const add=(g,sev,ic,t,s,act)=>out.push({g,sev,ic,t,s,act});
+  try{if(LKT.on&&LKT.db!==undefined){const D=LKT.db;const age=D&&D.at?(Date.now()-D.at)/36e5:999;if(age>50)add("Safety",3,"💾",D?`Backup ${Math.floor(age/24)} din se nahi hua`:"Backup abhi tak nahi hua","Raat 2 baje apne aap hota hai · GitHub → Actions → Nightly backup check karo",null);
+    const mb=D&&D.bytes?D.bytes/1048576:0;if(mb>600)add("Safety",mb>800?3:2,"🗄",`Database ${Math.round(mb)} MB / 1024 MB bhar gaya`,"Photos zyada ho gayi hain · Firebase Storage (paid plan) par shift karna hoga",null)}}catch(_){}
   try{for(const x of healthIssues())out.push({g:"Hisaab",sev:x.sev,ic:x.ic,t:x.t,s:x.s,act:{hlo:x.id}})}catch(e){console.warn("vh health",e)}
   try{const B=balances();for(const h of holders()){if(VH_OWN.test(h))continue;const c=B.by[h+"|Cash"]||0;if(c<=0)continue;
       const last=[...entries.values()].filter(e=>e.status==="active"&&e.type==="transfer"&&key(hOf(e,"fromH"))===key(h)).map(e=>e.date).sort().pop()||"";
@@ -7005,7 +7007,7 @@ function smsOpen(){const F=[...SMS.feed.values()].sort((a,b)=>b.at-a.at);const p
       r.querySelectorAll("[data-smsmap]").forEach(b=>b.onclick=async()=>{const [l4,h,m]=b.dataset.smsmap.split("|");if(h==="skip"){for(const x of SMS.feed.values())if(x.last4===l4&&x.status==="map"){x.status="ignored";await smsSave(x)}}else{await smsSetMap(l4,h+"|"+m);await smsRecheckMap()}smsOpen()});
       r.querySelectorAll("[data-smsign]").forEach(b=>b.onclick=async()=>{const x=SMS.feed.get(b.dataset.smsign);if(x){x.status="ignored";await smsSave(x)}smsOpen()});
       r.querySelectorAll("[data-smsadd]").forEach(b=>b.onclick=()=>{const x=SMS.feed.get(b.dataset.smsadd);if(!x)return;const [h,m]=String(x.hk||"|").split("|");x.status="added";smsSave(x);vhBook(smsRow(x),null,h||me(),m||"UPI",false)})}})}
-function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()}catch(_){return}try{LKT.rdb.ref("private/jobs").on("value",x=>{LKT.fj=x.val()||{};try{if(!LK_SYNC)lktBadge()}catch(_){}},()=>{})}catch(_){}
+function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()}catch(_){return}try{LKT.rdb.ref("lkt/config/db").on("value",x=>{LKT.db=x.val()||null},()=>{})}catch(_){}try{LKT.rdb.ref("private/jobs").on("value",x=>{LKT.fj=x.val()||{};try{if(!LK_SYNC)lktBadge()}catch(_){}},()=>{})}catch(_){}
   LKT.rdb.ref("lkt/wc").on("value",lktApplyWc,e=>console.warn("lkt wc",e&&e.code));
   LKT.rdb.ref("lkt/qreq").on("value",s=>{LKT.qreq=s.val()||{};lktBadge();lktSchedule()},e=>console.warn("lkt qreq",e&&e.code));
   LKT.rdb.ref("lkt/exp").on("value",s=>{LKT.exp=s.val()||{};lktBadge()},e=>console.warn("lkt exp",e&&e.code));
@@ -7229,7 +7231,7 @@ function tmXForm(){const X=TM.xEdit;
    ${fld("Note (optional)",`<input data-tmx="note" value="${esc(X.note)}" placeholder="e.g. 2 silicone for balcony">`,"full")}
    <div class="tmg2">${["bill","item"].map(k=>`<label class="tmphoto">${X.ph[k]?`<img src="${X.ph[k]}" alt="">`:`<i>${k==="bill"?"🧾":"📦"}</i>`}<b>${k==="bill"?"Bill photo":"Item photo"}</b><span>${X.ph[k]?"Tap to change":k==="bill"?"Recommended":"Optional"}</span><input type="file" accept="image/*" capture="environment" data-tmxph="${k}" hidden></label>`).join("")}</div></div>
   <button type="button" class="btn tmsave" data-tmxsave="1">Save · send to owner</button>`}
-function tmShrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const s=Math.min(1,1100/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.62))};im.src=fr.result};fr.readAsDataURL(file)})}
+function tmShrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const s=Math.min(1,960/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.56))};im.src=fr.result};fr.readAsDataURL(file)})}
 async function tmXSave(btn){const X=TM.xEdit;const amt=Number(String(X.amount).replace(/[^\d.]/g,""))||0;if(!(amt>0))return toast("Enter the amount",true);if(amt>50000)return toast("Amount looks too high – check it",true);
   btn.disabled=true;btn.textContent="Saving…";
   try{const uid=TM.u.uid;const ref=TM.rdb.ref(`lkt/exp/${uid}`).push();const site=X.site||(X.siteTxt.trim()?{name:X.siteTxt.trim()}:null);

@@ -11,7 +11,35 @@ concurrency:
   group: build
   cancel-in-progress: true
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q playwright==1.63.0
+      - run: cd tests/lib && npm ci --no-audit --no-fund
+      - name: Run all app tests (site goes live only if these pass)
+        env:
+          SV_WEB: ${{ github.workspace }}/web
+          SV_LIB: ${{ github.workspace }}/tests/lib
+          SV_FIX: ${{ github.workspace }}/tests/fixtures
+          SV_OUT: /tmp/shots
+          SV_VERBOSE: "1"
+        run: python3 tests/run.py || (echo "retry once"; python3 tests/run.py)
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-screens
+          path: /tmp/shots
+          retention-days: 7
   web:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages

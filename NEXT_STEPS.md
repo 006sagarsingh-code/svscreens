@@ -59,3 +59,10 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - Lekha orders flow into field app orders automatically (lk_<id>), install complete → Lekha Complete approval (sale booked).
 - Vihaan: notifications for new serious issues (deep link lekha/#vihaan=<key>), "Theek karo" opens the exact place, "Skip" saved in settings.vhSkip.
 - Rules published: routes/trips/msgs/flags/path/live readable only by owner + active team; customers read pub/<stopId> (own visit only) and live/<exec>.
+
+## 10 Dec 2026 (night) – safety layer
+- Nightly encrypted backup (backup.yml, 2:07 AM IST, 90 days) + restore.yml (check / apply, keeps a copy of what it overwrites). Key = derived from FIREBASE_SA; if that key is ever rotated, old backups need the old key.
+- Vihaan warns: backup > 50 h old, DB > 600 / 800 MB.
+- Photos smaller (960 px, q 0.56).
+- tests/ = full app test suite (python3 tests/run.py). build.yml: site deploys only after all tests pass (one retry).
+- Pending (paid, tomorrow): repo private (GitHub Pro), Firebase Blaze → photos to Storage, real server-side OTP.

@@ -1,0 +1,37 @@
+"""Runs every app test and fails if anything breaks. Used by GitHub Actions before each deploy, and by Claude locally.
+Usage: python3 tests/run.py [name ...]"""
+import subprocess, sys, os, ast, pathlib, time
+HERE = pathlib.Path(__file__).resolve().parent
+EXPECT = {  # test file -> strings that must appear in its output
+  "e2e5.py": ["saved SVS/26-27/1600", "PDF ok right after save", "RECEIPT PDF saved", "pay after: [('pay', 'approved')", "bankOk: [True]"],
+  "e2e6.py": ["AFTER AUTO:", "VOUCHER: [('V-0001'"],
+  "field.py": ["govind -> ", "kuldeep -> "],
+  "sms.py": ["('added', 'scan', 30000)", "('added', 'rule', 1770)", "('matched', None, 200000)"],
+  "mail.py": ["('pending', None, 118000)"],
+  "appr.py": ["BANK SMS / E-MAIL SE APNE AAP (2)", "(30000, 'cancelled', 0)"],
+  "chain.py": ["FIELD JOBS: {'lk_J3'", "INSTALLATION HO GAYA (1)", "LEKHA J3: done"],
+  "vh.py": ["FOCUS: ", "SKIPS: {'"],
+  "pub.py": ['"me": {"id": "s1"'],
+  "notif.py": [],
+  "native.py": [],
+}
+IGNORE = ("Failed to load resource", "favicon", "vibrate", "net::ERR")
+def run(name):
+    t = time.time()
+    p = subprocess.run([sys.executable, str(HERE / name)], cwd=str(HERE), capture_output=True, text=True, timeout=400)
+    out = p.stdout + p.stderr; bad = []
+    if "Traceback" in out: bad.append("crash: " + out[out.find("Traceback"):][-600:])
+    for s in EXPECT.get(name, []):
+        if s not in out: bad.append("missing: " + s)
+    for line in out.splitlines():
+        if line.startswith("ERRORS:"):
+            try: errs = ast.literal_eval(line[7:].strip())
+            except Exception: errs = [line]
+            errs = [e for e in errs if not any(i in e for i in IGNORE)]
+            if errs: bad.append("page errors: " + "; ".join(e[:200] for e in errs[:5]))
+    print(f"{'✅' if not bad else '❌'} {name} ({time.time()-t:.0f}s)" + ("".join("\n    " + b for b in bad) if bad else ""), flush=True)
+    if bad and os.environ.get("SV_VERBOSE"): print(out[-3000:])
+    return not bad
+names = sys.argv[1:] or list(EXPECT)
+ok = [run(n) for n in names]
+print(f"\n{sum(ok)}/{len(ok)} passed"); sys.exit(0 if all(ok) else 1)
