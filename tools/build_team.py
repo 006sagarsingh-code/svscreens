@@ -46,6 +46,10 @@ if "LK_SYNC)setTimeout(bkAuto" not in s:
 AW = "if(!LS.get(\"me\",\"\")&&canWrite)setTimeout(askWho,600);"
 if "LK_SYNC&&!LS.get" not in s:
     s = one(s, AW, "if(!LK_SYNC&&!LS.get(\"me\",\"\")&&canWrite)setTimeout(askWho,600);", "askWho skip")
+DL = "  const dlApi={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);"
+if "svNativeShare(b,filename" not in s:
+    nat = (T / "native_share.js").read_text(encoding="utf-8")
+    s = one(s, DL, nat + "  const dlApi={save:async({filename,data,text})=>{const b=data instanceof Blob?data:new Blob([data]);try{if(await svNativeShare(b,filename,text))return}catch(e){console.warn(\"native share\",e)}", "owner dlApi native")
 NX = "function rcNextNo(){let n=rcCfg.next||1587;"
 if "LKT.qnext>n" not in s:
     s = one(s, NX, NX + "try{if(LKT.qnext>n)n=LKT.qnext}catch(_){}", "rcNextNo")
