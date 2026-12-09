@@ -260,8 +260,10 @@ function gDist(a,b){const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r
 function gpsPush(slug,lat,lng,acc,spd){
   const now=Date.now(),ll=[lat,lng];const moved=GPS.lastLL?gDist(GPS.lastLL,ll):1;
   GPS.state="on";
-  if(now-GPS.last<15000&&moved<0.1)return;GPS.last=now;GPS.lastLL=ll;
+  if(now-GPS.last<15000&&moved<0.1)return;const pLL=GPS.lastLL,pT=GPS.last;GPS.last=now;GPS.lastLL=ll;
   const v={lat,lng,acc:Math.round(acc||0),spd:spd!=null?Math.round(spd*3.6):null,at:now,date:TODAY};
+  if(GPS.fake&&now-GPS.fake<10*60000)v.fake=1;if(pLL&&pT&&now-pT<30*60000){const kmh=gDist(pLL,ll)/((now-pT)/3600000);if(kmh>180&&gDist(pLL,ll)>2)v.jump=Math.round(kmh)}
+  if(v.fake||v.jump)RDB.ref("flags/gps-"+TODAY+"-"+slug).set({slug,date:TODAY,fake:v.fake||0,jump:v.jump||0,at:now}).catch(()=>{});
   RDB.ref("live/"+slug).set(v).catch(()=>{});try{geoSites(slug,ll)}catch(e){}
   if(now-GPS.lastPath>60000){GPS.lastPath=now;RDB.ref("path/"+TODAY+"-"+slug).push([+lat.toFixed(5),+lng.toFixed(5),now]).catch(()=>{})}
 }
@@ -270,7 +272,7 @@ async function gpsStart(slug){
   if(isNative()){try{const BG=Capacitor.registerPlugin("BackgroundGeolocation");GPS.native=true;
     GPS.id=await BG.addWatcher({backgroundTitle:"SV Screens – Live tracking ON",backgroundMessage:"Your location is shared with SV Screens until you tap FINISH.",requestPermissions:true,stale:false,distanceFilter:25},
       (loc,err)=>{if(err){GPS.state="denied";GPS.err=err.code==="NOT_AUTHORIZED"?"Location permission denied – tap to open settings":String(err.message||err);if(typeof render==="function")render();return}
-        if(loc)gpsPush(slug,loc.latitude,loc.longitude,loc.accuracy,loc.speed)})}catch(e){GPS.state="error";GPS.err=String(e&&e.message||e)}}
+        if(loc){if(loc.simulated)GPS.fake=Date.now();gpsPush(slug,loc.latitude,loc.longitude,loc.accuracy,loc.speed)}})}catch(e){GPS.state="error";GPS.err=String(e&&e.message||e)}}
   else if(navigator.geolocation){GPS.native=false;GPS.id=navigator.geolocation.watchPosition(p=>gpsPush(slug,p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed),e=>{GPS.state="denied";GPS.err=e.message},{enableHighAccuracy:true,maximumAge:15000,timeout:60000})}
 }
 async function gpsStop(){if(GPS.id==null)return;try{if(GPS.native){const BG=Capacitor.registerPlugin("BackgroundGeolocation");await BG.removeWatcher({id:GPS.id})}else navigator.geolocation.clearWatch(GPS.id)}catch(e){}GPS.id=null;GPS.state="off"}
@@ -1670,6 +1672,9 @@ function selfieKey(slug,type){return "att_"+TODAY+"-"+slug+"_"+(type==="start"?"
 async function selfieCheckAndUpload(slug,type){const i=$("sfIn");const f=i&&i.files&&i.files[0];if(!f)return "Take a selfie first";const d=await shrink(f);if(!d)return "Could not read photo – retake";
   try{await RDB.ref("photos/"+safeId(selfieKey(slug,type))).push({at:Date.now(),by:slug,d,selfie:1})}catch(e){return "Selfie upload failed – check internet"}return ""}
 (()=>{const st=document.createElement("style");st.textContent=".fld label.sfbox{display:flex!important;flex-direction:row;font-size:14px;margin:0;align-items:center;gap:12px;border:2px dashed #c9a24a;background:#fffbef;border-radius:16px;padding:10px 14px;cursor:pointer}.sfbox span{width:56px;height:56px;border-radius:50%;background:#f3ecda;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;flex:none}.sfbox img{width:100%;height:100%;object-fit:cover}";document.head.appendChild(st)})();
+// ================= FAKE GPS / TELEPORT DETECTION =================
+const _ownerAlerts=ownerAlerts;ownerAlerts=function(){const A=_ownerAlerts();Object.entries(FLAGS||{}).forEach(([id,f])=>{if(!/^gps-/.test(id)||!f||f.date!==TODAY)return;const E=execBy(f.slug);if(!E)return;A.unshift({c:"r",t:f.fake?`🚨 Fake GPS app detected – ${E.name}`:`🚨 Location jumped ${f.jump} km/h – ${E.name} (possible fake GPS)`,go:"map"})});return A};
+const _geoCheck=geoCheck;geoCheck=function(slug,type){if(GPS.fake&&Date.now()-GPS.fake<10*60000)return {err:"Fake GPS / mock location app detected. Uninstall it and try again."};return _geoCheck(slug,type)};
 
 // ---------- INIT ----------
 $("dt").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
