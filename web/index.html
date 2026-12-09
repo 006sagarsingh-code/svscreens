@@ -279,6 +279,7 @@ async function gpsStop(){if(GPS.id==null)return;try{if(GPS.native){const BG=Capa
 function gpsSettings(){try{Capacitor.registerPlugin("BackgroundGeolocation").openSettings()}catch(e){}}
 
 
+const START_REASONS=["🚦 Traffic jam / road block","🌧️ Heavy rain / waterlogging","🔧 Vehicle breakdown / puncture","🚇 Metro / bus delay","🏥 Medical / health issue","👪 Family emergency","📦 Material pickup / vendor visit (assigned)","✅ Late start approved by owner","✏️ Other (explain)"];
 const REASONS=["🌧️ Rain","🚦 Heavy traffic","🍽️ Lunch break","⏳ Customer kept us waiting","🛠️ Extra work at previous site","🗺️ Address hard to find","🔧 Vehicle problem","⛽ Fuel / CNG","☎️ Customer not answering","✏️ Other"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -484,7 +485,7 @@ function openForm(slug,type,i){
   F.needReason=late>LATE&&type!=="finish";F.maps=maps&&type!=="finish";F.needShot=false;
   let h=`<h2>${esc(title)}</h2><div class="hint">${hint}</div>`;
   if(F.needReason)h+=`<div class="banner warn">⏱ You are <b>${dur(late)}</b> behind plan – select a reason (required)</div>`;
-  h+=`<div class="fld"><label>${F.needReason?"Reason for delay *":"Any reason / update? (optional)"}</label><div class="chips">${REASONS.map(r=>`<button class="chip" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div></div><div class="fld" id="ob" style="display:none"><input id="other" placeholder="Type the reason..."></div>`;
+  h+=`<div class="fld"><label>${F.needReason?"Reason for delay *":"Any reason / update? (optional)"}</label><div class="chips">${(F.type==="start"?START_REASONS:REASONS).map(r=>`<button class="chip" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div></div><div class="fld" id="ob" style="display:none"><input id="other" placeholder="Type the reason..."></div>`;
   if(type==="arr"||type==="dep"||type==="start"||type==="finish"){h+=`<div class="fld"><label>📍 ${type==="start"||type==="finish"?"Your GPS location (required – checked against factory)":"Your current location "+(type==="arr"?"*":"(optional)")}</label><div id="gpsBox" class="sub" style="margin-bottom:6px">📡 Getting phone location…</div><input id="loc" ${type==="start"||type==="finish"?"style=\"display:none\"":""} placeholder="Paste Google Maps link (maps.app.goo.gl/…)"><div class="sub" style="margin-top:5px;${type==="start"||type==="finish"?"display:none":""}">Google Maps → tap the blue dot → <b>Share</b> → <b>Copy link</b> → paste here</div></div>`}
   if(F.maps){const ev0=eventsOf(slug);let a=FACT.ll,b=null;if(type==="start"){const f=list.find(x=>!(ev0[x.id]&&ev0[x.id].dep));b=f&&f.ll}else{a=list[i].ll;const nn2=list.find((x,k)=>k!==i&&!(ev0[x.id]&&ev0[x.id].dep));b=nn2?nn2.ll:FACT.ll}F.est=(a&&b)?leg(a,b):null;if(F.est)h+=`<div class="banner info">🚗 Next leg (auto): <b>${F.est.km} km · ~${dur(F.est.min)}</b> – calculated automatically, nothing to fill.</div>`}
 
