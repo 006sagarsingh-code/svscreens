@@ -1,7 +1,7 @@
 // GitHub Action: reads bank alert e-mails (Gmail, IMAP) and drops them into Lekha (lk/bankmail) for automatic hisaab.
 // Needs repo secrets GMAIL_USER (e.g. 006sagarsingh@gmail.com) and GMAIL_APP_PASS (Google Account → Security → App passwords) + FIREBASE_SA.
 const admin=require("firebase-admin");const {ImapFlow}=require("imapflow");const {simpleParser}=require("mailparser");const crypto=require("crypto");
-const sa=JSON.parse(process.env.FIREBASE_SA||"{}"),U=process.env.GMAIL_USER,P=process.env.GMAIL_APP_PASS;
+const sa=JSON.parse(process.env.FIREBASE_SA||"{}"),U=String(process.env.GMAIL_USER||"").trim(),P=String(process.env.GMAIL_APP_PASS||"").replace(/\s+/g,"");
 if(!sa.private_key||!U||!P){console.log("FIREBASE_SA / GMAIL_USER / GMAIL_APP_PASS not set – skipping bank e-mail");process.exit(0)}
 admin.initializeApp({credential:admin.credential.cert(sa),databaseURL:"https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app"});const db=admin.database();
 const BANK=/hdfcbank|icicibank|axisbank|axis\.bank|sbi\.co\.in|onlinesbi|kotak|yesbank|idfcfirst|indusind|pnb|bankofbaroda|bobibanking|aubank|federalbank|canarabank|unionbank|idbibank|rblbank|paytmbank|airtelbank|bandhan|dbs\.com|sc\.com|citi|hsbc|jkbank|iob\.in|centralbank|ucobank|bankofindia|indianbank|equitas|ujjivan|slice|jupiter|fi\.money/i;
@@ -18,4 +18,4 @@ function snip(t){const i=t.search(/(?:rs\.?|inr)\s*[\d,]+/i);if(i<0)return t.sli
       await ref.set({j:JSON.stringify(d),m:null,t:Date.now()});n++}}
   finally{lock.release()}await c.logout();
   const old=(await db.ref("lk/bankmail").get()).val()||{};for(const k in old){if((old[k].t||0)<Date.now()-30*864e5)await db.ref("lk/bankmail/"+k).remove()}
-  console.log(`bank mails added ${n}, already had ${seen}`);process.exit(0)})().catch(e=>{console.error("bankmail",e.message);process.exit(0)});
+  console.log(`bank mails added ${n}, already had ${seen}`);process.exit(0)})().catch(e=>{console.error("bankmail",e.message,e.authenticationFailed?"(Gmail login failed – app password galat)":"",e.responseText||"");process.exit(0)});
