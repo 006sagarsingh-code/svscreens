@@ -1,0 +1,23 @@
+name: Nightly backup
+on:
+  schedule:
+    - cron: "37 20 * * *"   # 2:07 AM IST
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund --no-save firebase-admin@12
+      - run: node tools/backup.js
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: svs-backup-${{ github.run_number }}
+          path: backup/*.bin
+          retention-days: 90

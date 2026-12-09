@@ -1,0 +1,36 @@
+name: Restore from backup (owner only)
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Backup run id (Actions → Nightly backup → open a run → number in the URL)"
+        required: true
+      mode:
+        description: "check = sirf dekho, apply = wapas daalo"
+        default: check
+      paths:
+        description: "apply ke liye: kaunse hisse (jaise lk  ya  lk,private)"
+        default: ""
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund --no-save firebase-admin@12
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: restore
+          merge-multiple: true
+      - run: node tools/restore.js
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          MODE: ${{ inputs.mode }}
+          PATHS: ${{ inputs.paths }}
