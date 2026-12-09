@@ -50,6 +50,12 @@
 .rate textarea{width:100%;border:1px solid #dccfb3;border-radius:14px;padding:10px;font-family:inherit;font-size:14px;margin-bottom:10px;background:#fffdf8}.rate textarea:focus{outline:none;border-color:#c9a24a;box-shadow:0 0 0 4px rgba(216,180,92,.22)}
 .gbtn2{display:block;width:100%;padding:14px;border:0;border-radius:16px;background:var(--gg);color:#1d1608;font-weight:800;font-size:15.5px;text-decoration:none;font-family:inherit;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -2px 0 rgba(120,88,20,.35) inset,0 10px 22px -8px rgba(150,110,30,.6)}
 .ft{text-align:center;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#a99d84;margin-top:14px}.ft::before{content:"✦ ";color:#c9a24a}.ft::after{content:" ✦";color:#c9a24a}
+.lx-tilt{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s ease-out}
+.lx-rip{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.55);animation:lxRip .6s ease-out forwards;pointer-events:none}@keyframes lxRip{to{transform:scale(4);opacity:0}}
+.lx-ico{display:inline-grid;place-items:center;width:1.7em;height:1.7em;margin-right:.35em;border-radius:50%;font-size:.8em;background:radial-gradient(circle at 35% 30%,#fffdf6,#f3e6c6 70%);border:1.5px solid #d9b35c;box-shadow:0 4px 10px -4px rgba(120,88,20,.45)}
+.lx-in{animation:lxIn .55s cubic-bezier(.2,.8,.2,1) both}@keyframes lxIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.call,.gbtn2{position:relative;overflow:hidden;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.75) inset,0 4px 0 #9a7428,0 5px 0 #7d5d1d,0 14px 24px -6px rgba(120,88,20,.55)!important}
+.call:active,.gbtn2:active{transform:translateY(4px);box-shadow:0 0 0 #9a7428,0 4px 10px -4px rgba(120,88,20,.5)!important}
 </style></head><body>
 <div id="map"></div>
 <div class="top"><div class="bw"><img src="logo.png" alt=""><div><b>SV SCREENS</b><em>LUXURY CRAFTED PROTECTION</em></div></div><small id="clk"></small></div>
@@ -114,4 +120,38 @@ function rateHTML(){if(RATED||RATED===0){const g=(RATED.stars||0)>=4&&BR.review;
 function bindRate(name){document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{STAR=+b.dataset.st;const c=$("rc")?$("rc").value:"";draw();if($("rc"))$("rc").value=c});const rs=$("rs");if(rs)rs.onclick=async()=>{if(!STAR){alertLess("Tap the stars first");return}rs.disabled=true;const v={stars:STAR,comment:($("rc").value||"").slice(0,300),exec:E,date:D,name:(R&&(R.stops||[]).find(x=>x&&x.id===S)||{}).name||"",at:Date.now()};try{await rdb.ref("ratings/"+S).set(v);RATED=v}catch(e){RATED=v}draw()}}
 function alertLess(t){const b=$("rs");if(b){b.textContent=t;setTimeout(()=>{b.textContent="Submit rating"},1500)}}
 setInterval(draw,30000);
-</script></body></html>
+</script><script id="svluxjs">/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
+(function(){if(window.SVLux)return;window.SVLux=1;document.documentElement.classList.add("lux");
+  {const base=/\/lekha\//.test(location.pathname)?"../fonts/":"fonts/";const f=(n,file,w)=>`@font-face{font-family:"${n}";src:url(${base}${file}) format("woff2");font-weight:${w};font-display:swap}`;
+   const st=document.createElement("style");st.textContent=[f("Cormorant Garamond","cormorant-garamond-latin-600-normal.woff2",600),f("Cormorant Garamond","cormorant-garamond-latin-700-normal.woff2",700),
+     f("Manrope","manrope-latin-400-normal.woff2","300 500"),f("Manrope","manrope-latin-600-normal.woff2","600 700"),f("Manrope","manrope-latin-800-normal.woff2","800 900")].join("");document.head.appendChild(st)}
+  const SEL=".sbtn,.bigbtn,.gbtn,.obtn,.btn,.chip,.tile,.person,.jcard";
+  document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(SEL);if(!b)return;const r=b.getBoundingClientRect();const d=Math.max(r.width,r.height);
+    const s=document.createElement("span");s.className="lx-rip";s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+    if(getComputedStyle(b).position==="static")b.style.position="relative";b.style.overflow="hidden";b.appendChild(s);setTimeout(()=>s.remove(),650);
+    try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}},{passive:true});
+  const IN=".card,.jcard,.stop,.kpi,.tile,.pstep,.al,.vhi";let seen=new WeakSet();
+  /* animate only right after opening a screen (not on every background refresh) */
+  let armed=Date.now()+1800;document.addEventListener("click",()=>{armed=Date.now()+900},true);window.addEventListener("hashchange",()=>{armed=Date.now()+900});
+  function mark(){let i=0;const on=Date.now()<armed;document.querySelectorAll(IN).forEach(el=>{if(seen.has(el))return;seen.add(el);if(!on)return;el.classList.add("lx-in");el.style.animationDelay=Math.min(i++,8)*45+"ms"})}
+  new MutationObserver(()=>requestAnimationFrame(mark)).observe(document.documentElement,{childList:true,subtree:true});
+  if(document.readyState!=="loading")mark();else document.addEventListener("DOMContentLoaded",mark);
+
+  /* ---- live 3D tilt on touch ---- */
+  const TILT=".jcard,.stop,.tile,.person,.kpi,.al,.ex,.eta>div";let tk=null;
+  const tiltMove=(el,x,y)=>{const r=el.getBoundingClientRect();const px=(x-r.left)/r.width,py=(y-r.top)/r.height;el.style.setProperty("--ry",((px-.5)*7).toFixed(2)+"deg");el.style.setProperty("--rx",((.5-py)*7).toFixed(2)+"deg");el.style.setProperty("--mx",(px*100).toFixed(0)+"%");el.style.setProperty("--my",(py*100).toFixed(0)+"%")};
+  document.addEventListener("pointerdown",e=>{const el=e.target.closest&&e.target.closest(TILT);if(!el)return;tk=el;if(getComputedStyle(el).position==="static")el.style.position="relative";el.classList.add("lx-tilt");tiltMove(el,e.clientX,e.clientY)},{passive:true});
+  document.addEventListener("pointermove",e=>{if(tk)tiltMove(tk,e.clientX,e.clientY)},{passive:true});
+  const tiltEnd=()=>{if(!tk)return;const el=tk;tk=null;el.style.setProperty("--rx","0deg");el.style.setProperty("--ry","0deg");setTimeout(()=>el.classList.remove("lx-tilt"),160)};
+  ["pointerup","pointercancel","pointerleave","scroll"].forEach(t=>document.addEventListener(t,tiltEnd,{passive:true,capture:true}));
+  /* ---- emoji → gold medallion icons ---- */
+  const ICO_IN=".al,.card h3,.tile,.sec,.infobox>b:first-child,.st,.vhic,.jcard .jn";const EMO=/^\s*((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍(?:\p{Extended_Pictographic}))*)\s*/u;
+  function ico(root){(root||document).querySelectorAll(ICO_IN).forEach(el=>{if(el.dataset.lxi)return;el.dataset.lxi=1;const n=el.firstChild;if(!n||n.nodeType!==3)return;const m=n.nodeValue.match(EMO);if(!m)return;
+    const sp=document.createElement("span");sp.className="lx-ico"+(el.closest(".live,.otp,.brand,.bnav")?" dk":"");sp.textContent=m[1];n.nodeValue=n.nodeValue.slice(m[0].length);el.insertBefore(sp,n)})}
+  /* ---- counters bump when value changes ---- */
+  const NUM=".kpi b,.clkx,.eta b,.amt.big,.hstat b";const last=new WeakMap();
+  function bump(){document.querySelectorAll(NUM).forEach(el=>{const v=el.textContent;const p=last.get(el);if(p!==undefined&&p!==v){el.classList.remove("lx-bump");void el.offsetWidth;el.classList.add("lx-bump")}last.set(el,v)})}
+  new MutationObserver(()=>requestAnimationFrame(()=>{ico();bump()})).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  setTimeout(()=>{ico();bump()},300);
+})();</script>
+</body></html>
