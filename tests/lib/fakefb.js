@@ -14,24 +14,28 @@
   function snap(p,v){return {key:parts(p).pop()||null,val:()=>v==null?null:JSON.parse(JSON.stringify(v)),exists:()=>v!=null,forEach:f=>{if(v&&typeof v==="object")for(const k of Object.keys(v).sort())f(snap(p+"/"+k,v[k]))}}}
   function fire(){for(const l of listeners)l.run()}
   window.addEventListener("storage",e=>{if(e.key===K)fire()});
-  function ref(p,q){p=parts(p).join("/");q=q||{};const val=()=>{let v=getAt(load(),p);if(v&&typeof v==="object"&&q.child){const o={};for(const k in v)if(v[k]&&v[k][q.child]===q.eq)o[k]=v[k];v=o}if(v&&typeof v==="object"&&q.sa){const o={};for(const k in v)if(v[k]&&v[k][q.sa.c]>=q.sa.v)o[k]=v[k];v=o}if(v&&typeof v==="object"&&q.startAt){const o={};for(const k in v)if(k>=q.startAt)o[k]=v[k];v=o}return v};
+  let offF=localStorage.getItem("__fakeoffline");setInterval(()=>{const v=localStorage.getItem("__fakeoffline");if(v!==offF){offF=v;fire()}},400);
+  function ref(p,q){p=parts(p).join("/");q=q||{};const val=()=>{if(p===".info/connected")return localStorage.getItem("__fakeoffline")!=="1";let v=getAt(load(),p);if(v&&typeof v==="object"&&q.child){const o={};for(const k in v)if(v[k]&&v[k][q.child]===q.eq)o[k]=v[k];v=o}if(v&&typeof v==="object"&&q.sa){const o={};for(const k in v)if(v[k]&&v[k][q.sa.c]>=q.sa.v)o[k]=v[k];v=o}if(v&&typeof v==="object"&&q.startAt){const o={};for(const k in v)if(k>=q.startAt)o[k]=v[k];v=o}return v};
     const r={key:parts(p).pop()||null,
       child:c=>ref(p+"/"+c),orderByChild:c=>({equalTo:v=>ref(p,{...q,child:c,eq:v}),startAt:v=>ref(p,{...q,sa:{c,v}})}),orderByKey:()=>({startAt:v=>ref(p,{...q,startAt:v})}),
       get:async()=>{if(!canRead(p))throw deny();return snap(p,val())},
-      set:async v=>{if(!canWrite(p))throw deny();save(setAt(load(),p,v));fire()},
-      update:async o=>{if(!canWrite(p))throw deny();const d=load();for(const k in o)setAt(d,p+"/"+k,o[k]);save(d);fire()},
+      _path:p,
+      _set:async v=>{if(localStorage.getItem("__fakeoffline")==="1")return new Promise(()=>{});if(!canWrite(p))throw deny();save(setAt(load(),p,v));fire()},
+      _upd:async o=>{if(localStorage.getItem("__fakeoffline")==="1")return new Promise(()=>{});if(!canWrite(p))throw deny();const d=load();for(const k in o)setAt(d,p+"/"+k,o[k]);save(d);fire()},
       remove:async()=>{if(!canWrite(p))throw deny();save(setAt(load(),p,null));fire()},
       transaction:async fn=>{if(!canWrite(p))throw deny();const d=load();const nv=fn(getAt(d,p));if(nv===undefined)return {committed:false,snapshot:snap(p,getAt(d,p))};save(setAt(d,p,nv));fire();return {committed:true,snapshot:snap(p,nv)}},
-      push:v=>{const id="-k"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);const c=ref(p+"/"+id);if(v!==undefined){const pr=c.set(v);c.then=(a,b)=>pr.then(a,b);c.catch=b=>pr.catch(b)}return c},
+
       on:(ev,cb,err)=>{if(!canRead(p)){setTimeout(()=>err&&err(deny()),0);return cb}
         if(ev==="child_added"||ev==="child_changed"){const seen={};const l={cb,run:()=>{const v=val()||{};for(const k of Object.keys(v)){const js=JSON.stringify(v[k]);if(!(k in seen)){seen[k]=js;if(ev==="child_added")try{cb(snap(p+"/"+k,v[k]))}catch(e){console.error(e)}}else if(seen[k]!==js){seen[k]=js;if(ev==="child_changed")try{cb(snap(p+"/"+k,v[k]))}catch(e){console.error(e)}}}}};listeners.push(l);setTimeout(l.run,0);return cb}
         let last;const l={cb,run:()=>{const v=val();const s=JSON.stringify(v);if(s===last)return;last=s;try{cb(snap(p,v))}catch(e){console.error(e)}}};listeners.push(l);setTimeout(l.run,0);return cb},
       off:(ev,cb)=>{for(let i=listeners.length-1;i>=0;i--)if(!cb||listeners[i].cb===cb)listeners.splice(i,1)}};
-    return r}
+    return Object.assign(Object.create(RP),r)}
+  const RP={set(v){return this._set(v)},update(o){return this._upd(o)},toString(){return "https://fake.firebaseio.test/"+this._path.split("/").map(encodeURIComponent).join("/")},
+    push(v){const id="-k"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);const c=ref(this._path+"/"+id);if(v!==undefined){const pr=c.set(v);c.then=(a,b)=>pr.then(a,b);c.catch=b=>pr.catch(b)}return c}};
   const dbo={ref:p=>ref(p||"")};
   const authCbs=[];
   const auth={get currentUser(){return user?{...user,reload:async()=>{},getIdToken:async()=>"t",sendEmailVerification:async()=>{}}:null},onAuthStateChanged:cb=>{setTimeout(()=>cb(auth.currentUser),0);authCbs.push(cb);return()=>{const i=authCbs.indexOf(cb);if(i>=0)authCbs.splice(i,1)}},
     getRedirectResult:async()=>null,signOut:async()=>{user=null;localStorage.removeItem("__fakeuser");authCbs.forEach(c=>c(null))},signInWithPopup:async()=>{},signInAnonymously:async()=>({user:{uid:"anon",isAnonymous:true}}),signInWithRedirect:async()=>{},signInWithEmailAndPassword:async()=>{}};
   const fa=()=>auth;fa.GoogleAuthProvider=function(){this.setCustomParameters=()=>{}};
-  window.firebase={apps:[],initializeApp(){this.apps.push({})},auth:fa,database:()=>dbo};
+  const fdb=()=>dbo;fdb.Reference=function(){};fdb.Reference.prototype=RP;window.firebase={apps:[],initializeApp(){this.apps.push({})},auth:fa,database:fdb};
 })();

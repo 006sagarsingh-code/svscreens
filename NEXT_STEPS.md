@@ -73,3 +73,8 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - Field assign → writes dueDate, teamDate, team index, history back to the Lekha order.
 - Lekha plan (team + date) for today/tomorrow → added to that team's route automatically (no duplicate if the customer's mobile is already on that route).
 - Lekha done → field installed; Lekha cancel → field cancelled; field installed → owner "Complete" approval in Lekha.
+
+## 10 Dec 2026 – server sync + offline-safe saving
+- server-sync.yml (every 10 min): headless owner app via custom token (from FIREBASE_SA) → field app + hidden Lekha sync run in the cloud. Writes lkt/config/serverSync.
+- tools/outbox.js (in field app, Lekha, team page): every write kept in localStorage until Firebase confirms; replayed when online / next open; badge "⏳ N entry phone me safe hai". Not for live/path/ptok/pub. Quotation numbers still need net (transaction).
+- Vihaan alert memory moved to lkt/config/vhSeen (so cloud runs don't repeat alerts).

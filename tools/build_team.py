@@ -29,7 +29,7 @@ BOOT = "/* ================= Boot ================= */"
 s = re.sub(r"/\* LKT-SYNC START.*?/\* LKT-SYNC END \*/\n?", "", s, flags=re.S)
 s = re.sub(r'<script id="svlock">.*?</script>\n?', "", s, flags=re.S)
 FBDB = '<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>'
-s = one(s, FBDB, FBDB + '\n<script id="svlock">' + (T / "applock.js").read_text(encoding="utf-8") + '</script>', "applock include")
+s = one(s, FBDB, FBDB + '\n<script id="svlock">' + (T / "applock.js").read_text(encoding="utf-8") + "\n" + (T / "outbox.js").read_text(encoding="utf-8") + '</script>', "applock include")
 s = re.sub(r'<script id="svnotify">.*?</script>\n?', "", s, flags=re.S)
 s = one(s, BOOT, sync + "\n" + BOOT, "boot marker")
 START = "subscribeLeads();renderMain();setTimeout(bkAuto,8000);"
