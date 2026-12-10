@@ -155,6 +155,9 @@
             ".validate": "newData.isString() && newData.val().length < 900000"
           }
         }
+      },
+      "fq": {
+        ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')"
       }
     },
     "notif": {
@@ -178,6 +181,27 @@
         ".read": "auth != null",
         ".write": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
         ".validate": "newData.child('me/id').val() == $sid"
+      }
+    },
+    "fac": {
+      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
+      "mat": {
+        "$job": {
+          "$k": {
+            ".write": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')"
+          }
+        }
+      },
+      "short": {
+        "$id": {
+          ".write": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active') && (newData.exists() || (auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true))"
+        }
+      },
+      "ready": {
+        "$job": {
+          ".write": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
+          ".validate": "newData.child('d').isString() && newData.child('d').val().length < 900000"
+        }
       }
     }
   }

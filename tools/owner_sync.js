@@ -35,11 +35,16 @@ function lktBuild(){const J={},ids=new Set();
     const o=JSON.parse(JSON.stringify(r));for(const k of ["id","byId","history","teamQ","_qreq","fu","lostWhy","visitId"])delete o[k];R[r.id]=o}
   return {J,R}}
 function lktOwnNext(){let n=rcCfg.next||1587;for(const r of rcRecs.values())if(!r.os&&Number(r.no)>=n)n=Number(r.no)+1;return n}
+/* factory production queue (no money): every open order, direct + dealer → lkt/fq (factory + owner read) */
+function svRowTxt(x){const w=String(x.w??"").trim(),h=String(x.h??"").trim();const size=w&&h&&Number(w)>0&&Number(h)>0?`${w} x ${h} cm`:"";return [x.loc,size,String(x.d||"").replace(/\s+-\s+/g," · "),x.col,Number(x.q)>1?x.q+" PCS":""].filter(Boolean).join(" · ").toUpperCase()}
+function lktFacBuild(){const rowsOf={};for(const r of rcRecs.values()){const jid=r.jobId||r.convertedJobId;if(jid&&r.type==="order"&&!r.void&&r.rows)rowsOf[jid]=r.rows}const F={};
+  for(const j of jobs.values()){if(!j||j.kind!=="order"||j.status!=="open")continue;F[j.id]={c:String(j.customer||"").toUpperCase(),bill:billNo(j.id),dealer:lktIsDirect(j)?"":(j.dealer||j.account||"Dealer"),due:j.dueDate||"",team:lktTeamName(j),prod:j.product||"",
+    rows:(rowsOf[j.id]||[]).map(svRowTxt).filter(Boolean).slice(0,40),det:rowsOf[j.id]?"":String(j.details||"").slice(0,300),lkMat:(j.materials||[]).map(m=>({n:m.n||m.name||"",ok:!!m.ok}))}}return F}
 async function lktPush(){if(!LKT.rdb||!jobsReady)return;await lktApplyWc();await lktImportQ();await lktNotPaid();
   const {J,R}=lktBuild();const up={};
   const put=(path,obj)=>{const s=JSON.stringify(obj);if(LKT.last[path]===s)return;LKT.last[path]=s;up[path]=obj};
   const enc=o=>{const x={};for(const k in o)x[k]=lktEnc(o[k]);return x};
-  put("jobs",enc(J));put("receipts",enc(R));put("config/warranty",lktEnc(wcCfg));
+  put("jobs",enc(J));put("receipts",enc(R));try{put("fq",lktFacBuild())}catch(e){console.warn("fq",e)}put("config/warranty",lktEnc(wcCfg));
   try{await LKT.rdb.ref("lkt/config/sync").set({at:Date.now(),by:LK_SYNC?"app":"lekha"})}catch(_){}
   for(const p in up){try{await LKT.rdb.ref("lkt/"+p).set(Object.keys(up[p]).length?up[p]:null)}catch(e){delete LKT.last[p];console.warn("lkt push",p,e&&e.code)}}
   /* shared quotation number line: team takes numbers from lkt/qseq, never below the owner's own next number */
