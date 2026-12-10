@@ -80,7 +80,7 @@ async function rcPdfLux(d){
   const thead=()=>{rect(pg,M,y-24,W-2*M,24,{color:K.ink});COL.forEach(([x,w,t,a])=>{const L=t.split("\n");L.forEach((l,i)=>{const yy=L.length>1?y-10-i*8:y-14.5;const xx=a==="c"?x+w/2:a==="r"?x+w-6:x+6;sp(pg,l,xx,yy,6,{c:K.goldL,sp:0.7,a:a==="l"?undefined:a})})});y-=24};
   thead();let pno=1;const ROWH=30;
   C.rows.forEach((r,i)=>{if(y-ROWH<150){pg=newPage();header(pg,true);y=Hh-140;thead()}
-    const hl=RC_HL[r.hl];rect(pg,M,y-ROWH,W-2*M,ROWH,{color:hl?P.rgb(...hl.rgb):(i%2?K.ivory:K.white)});ln(pg,M,y-ROWH,W-M,y-ROWH,0.5);
+    const hl=isQ?null:RC_HL[r.hl];rect(pg,M,y-ROWH,W-2*M,ROWH,{color:hl?P.rgb(...hl.rgb):(i%2?K.ivory:K.white)});ln(pg,M,y-ROWH,W-M,y-ROWH,0.5);
     const by=y-13;tx(pg,String(i+1).padStart(2,"0"),M+11,by-3,7.6,B,{a:"c",c:K.goldD});
     const desc=String(r.d||"").toUpperCase().replace(/[{}]/g,"");tx(pg,desc,M+28,by,7.6,B,{max:178});
     const sub=[r.loc?U(r.loc):"",r.w>0&&r.h>0?`${(r.w/2.54).toFixed(1)}" × ${(r.h/2.54).toFixed(1)}"  ·  SLAB ${rcSlab(r.w)}" × ${rcSlab(r.h)}"`:""].filter(Boolean).join("   ·   ");if(sub)tx(pg,sub,M+28,by-11,6.3,H,{c:K.mute,max:178});
@@ -134,30 +134,59 @@ async function rcPdfLux(d){
     ln(pg,M+cw/2,y-14,W-M-cw/2,y-14,0.8,K.gold);steps.forEach(([a,b],i)=>{const x=M+cw*i+cw/2;pg.drawCircle({x,y:y-14,size:9,color:K.ink,borderColor:K.gold,borderWidth:1});tx(pg,String(i+1),x,y-17.2,8.5,B,{a:"c",c:K.goldL});sp(pg,a,x,y-36,7,{sp:1.2,a:"c"});tx(pg,b,x,y-47,6.6,H,{a:"c",c:K.mute,max:cw-8})})}
   /* ---------- 4 · TECHNICAL DRAWINGS (2 per page) ---------- */
   const draws=[];C.rows.forEach((r,i)=>{if(r.w>0&&r.h>0)draws.push({r,i})});
-  const kindOf=r=>{const s=String(r.d||"").toUpperCase()+" "+String(d.band||"").toUpperCase();return /DOUBLE/.test(s)?"double":/WINDOW/.test(s)?"window":/HONEYCOMB|DUET/.test(s)?"honey":/SECURITY/.test(s)?"security":/CRYSTAL|FOLDING|ACRYLIC/.test(s)?"fold":"single"};
+  const JX={details:[d.notes,d.band].join(" "),product:d.band||""};
+  const tone=n=>{n=String(n||"").toUpperCase();return /WHITE|SAFED/.test(n)?rgb("#e9e6df"):/BLACK|KAALA|KALA/.test(n)?rgb("#24211c"):/BROWN|COFFEE/.test(n)?rgb("#6b4a2f"):/WOOD/.test(n)?rgb("#8a5a34"):/GR[AE]Y|SILVER/.test(n)?rgb("#8d9297"):/IVORY|CREAM|BEIGE|OFF/.test(n)?rgb("#e8dcc0"):/BLUE/.test(n)?rgb("#5577a0"):rgb("#3a342a")};
+  const info=r=>{const t=[r.d,r.loc,r.var,r.op].join(" ").toUpperCase();let f={};try{f=icRowFlags(r,JX)}catch(_){}const combo=(()=>{try{return icCombo(r)}catch(_){return false}})();
+    const kind=/SECURITY/.test(t)?"security":/CRYSTAL|ACRYLIC|FOLDING|FROST|FRUST/.test(t)?"fold":/DUET/.test(t)?"duet":combo?"combo":f.honey?"honey":/WINDOW/.test(t)?"window":"pleat";
+    const pm=t.match(/\b(\d|TWO|THREE|FOUR|FIVE|SIX)\s*-?\s*PANEL/);let panels=pm?({TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6}[pm[1]]||+pm[1]):f.dbl?2:1;if(kind==="fold")panels=pm?panels:Math.max(2,Math.round(r.w/75));
+    let op=String(r.op||"").toUpperCase();if(!op)op=/CENT(RE|ER)|MIDDLE|BEECH/.test(t)?"C":/R\s*-?\s*TO\s*-?\s*L|RIGHT\s*TO\s*LEFT|\bRTL\b/.test(t)?"RL":/L\s*-?\s*TO\s*-?\s*R|LEFT\s*TO\s*RIGHT|\bLTR\b/.test(t)?"LR":"";
+    const opAuto=!op;if(!op)op=kind==="security"?"HL":panels>=2&&kind!=="fold"?"C":"LR";if(op==="C"&&panels<2&&kind!=="security"&&kind!=="fold")panels=2;
+    const sleek=!!f.sleek||/SLEEK/.test(String(r.var||"").toUpperCase());const frosted=/FROST|FRUST/.test(t)||String(r.var||"").toUpperCase()==="FROSTED";
+    let pc="",mc="";try{[pc,mc]=icSplitCol(r.col,r,JX)}catch(_){const p=String(r.col||"").split("/");pc=p[0]||"";mc=p[1]||""}
+    let mt="";try{mt=icMeshType(r,JX)}catch(_){}if(/BAHAR|KAATO/i.test(mt))mt=kind==="fold"?"CRYSTAL FOLDING · ACRYLIC":kind==="security"?"SECURITY METAL MESH":"";
+    return {kind,panels,op,opAuto,sleek,frosted,tw:!!f.tw,dbl:!!f.dbl,pc:String(pc).trim(),mc:String(mc).trim(),mt,combo}};
   const svgArrow=(pg,x,y,dir,c)=>{const s=4.2;let p;if(dir==="l")p=[[x,y],[x+s,y+s/2],[x+s,y-s/2]];else if(dir==="r")p=[[x,y],[x-s,y+s/2],[x-s,y-s/2]];else if(dir==="u")p=[[x,y],[x-s/2,y-s],[x+s/2,y-s]];else p=[[x,y],[x-s/2,y+s],[x+s/2,y+s]];
     pg.drawSvgPath(`M ${p[0][0]} ${-p[0][1]} L ${p[1][0]} ${-p[1][1]} L ${p[2][0]} ${-p[2][1]} Z`,{x:0,y:0,color:c||K.ink,borderWidth:0})};
-  const drawPiece=(pg,top,{r,i})=>{const bh=314,x0=M,bw=W-2*M;rect(pg,x0,top-bh,bw,bh,{color:K.white,borderColor:K.line,borderWidth:0.8});
+  const bigArrow=(pg,x1,x2,y,c)=>{ln(pg,x1,y,x2,y,1.4,c);svgArrow(pg,x2,y,x2>x1?"r":"l",c)};
+  /* one pleated / honeycomb sliding panel, drawn closed. stack = side where it folds (l/r), handle on the other side */
+  const fabName=I=>String(I.mc||"").split(/\n|\//).map(x=>x.replace(/^\s*(FABRIC|MESH)\s*/i,"").trim()).filter(Boolean).pop()||"";const pleatPanel=(pg,x,y,w,h,stack,I,fab)=>{const meshC=fab?tone(fabName(I)):(/GR[AE]Y/i.test(I.mc)?rgb("#8a9096"):rgb("#4a4f55"));
+    rect(pg,x,y,w,h,{color:fab?tone(fabName(I)):rgb("#eef1f4"),opacity:fab?0.35:1});
+    const pitch=fab?Math.max(3.2,Math.min(6,w/24)):Math.max(2.2,Math.min(3.6,w/45));let k=0;for(let xx=x+pitch;xx<x+w-1;xx+=pitch,k++){ln(pg,xx,y,xx,y+h,fab?0.55:0.28,meshC,{op:fab?(k%2?0.55:0.9):0.85})}
+    if(fab)for(let yy=y+10;yy<y+h;yy+=10)ln(pg,x,yy,x+w,yy,0.15,meshC,{op:0.25});
+    const sx=stack==="l"?x:x+w-5;rect(pg,sx,y,5,h,{color:K.char2});
+    const hx=stack==="l"?x+w-5:x;rect(pg,hx,y,5,h,{color:tone(I.pc)});rect(pg,hx+1.2,y+h/2-14,2.6,28,{color:K.gold});};
+  const drawPiece=(pg,top,{r,i})=>{const bh=314,x0=M,bw=W-2*M;const I=info(r);rect(pg,x0,top-bh,bw,bh,{color:K.white,borderColor:K.line,borderWidth:0.8});
     rect(pg,x0,top-24,bw,24,{color:K.ink});sp(pg,`PC-${String(i+1).padStart(2,"0")}`,x0+12,top-16,9,{f:SF,c:K.goldL,sp:1.6});tx(pg,String(r.d||"").toUpperCase().replace(/[{}]/g,""),x0+62,top-16,8,B,{c:K.white,max:300});if(r.loc)tx(pg,U(r.loc),x0+bw-12,top-16,8,B,{a:"r",c:K.goldL,max:150});
-    const k=kindOf(r);const areaW=250,areaH=240,ax=x0+48,ay=top-bh+34;const sc=Math.min(areaW/r.w,areaH/r.h);const fw=r.w*sc,fh=r.h*sc;const fx=ax+(areaW-fw)/2,fy=ay+(areaH-fh)/2;
+    const badges=[I.kind==="duet"?"DUET · DUAL LAYER":"",I.combo?"HONEYCOMB + MESH":"",I.dbl&&I.kind!=="fold"?"DOUBLE DOOR":I.panels>2&&I.kind!=="fold"?I.panels+"-PANEL":"",I.sleek?"SLEEK BOTTOM":"",I.tw?"TWO-WAY":"",I.kind==="fold"?(I.frosted?"FROSTED ACRYLIC":"CLEAR ACRYLIC"):"",I.op==="C"&&I.kind!=="security"?"CENTRE OPENING":I.op==="LR"?"OPENS L → R":I.op==="RL"?"OPENS R → L":I.op==="HL"?"HINGED LEFT":I.op==="HR"?"HINGED RIGHT":""].filter(Boolean);
+    let bx=x0+12;badges.forEach(b=>{const w=B.widthOfTextAtSize(b,6.4)+12;rect(pg,bx,top-42,w,13,{color:K.cream,borderColor:K.gold,borderWidth:0.6});tx(pg,b,bx+6,top-38.2,6.4,B,{c:K.goldD});bx+=w+5});
+    const areaW=250,areaH=212,ax=x0+48,ay=top-bh+40;const sc=Math.min(areaW/r.w,areaH/r.h);const fw=r.w*sc,fh=r.h*sc;const fx=ax+(areaW-fw)/2,fy=ay+(areaH-fh)/2;
     for(let g=0;g<=10;g++){ln(pg,ax+areaW*g/10,ay,ax+areaW*g/10,ay+areaH,0.2,K.cream);ln(pg,ax,ay+areaH*g/10,ax+areaW,ay+areaH*g/10,0.2,K.cream)}
-    const prof=Math.max(4,Math.min(9,Math.min(fw,fh)*0.045));rect(pg,fx,fy,fw,fh,{color:K.char2});rect(pg,fx+prof,fy+prof,fw-2*prof,fh-2*prof,{color:P.rgb(0.93,0.95,0.97)});
-    const ix=fx+prof,iy=fy+prof,iw=fw-2*prof,ih=fh-2*prof;
-    if(k==="honey"){const ch=7;for(let yy=iy+ch;yy<iy+ih;yy+=ch)ln(pg,ix,yy,ix+iw,yy,0.35,rgb("#9aa7b4"))}
-    else if(k==="security"){const st=10;for(let s0=-ih;s0<iw;s0+=st){const xA=Math.max(ix,ix+s0),yA=iy+(xA-(ix+s0));const xB=Math.min(ix+iw,ix+s0+ih);const yB=iy+(xB-(ix+s0));if(xB>xA)ln(pg,xA,yA,xB,yB,0.3,rgb("#9aa7b4"))}for(let s0=0;s0<iw+ih;s0+=st){const xA=Math.max(ix,ix+s0-ih),yA=iy+ih-(xA-(ix+s0-ih));const xB=Math.min(ix+iw,ix+s0);const yB=iy+ih-(xB-(ix+s0-ih));if(xB>xA)ln(pg,xA,yA,xB,yB,0.3,rgb("#9aa7b4"))}}
-    else if(k==="fold"){const n=Math.max(2,Math.round(r.w/75));for(let j=1;j<n;j++){const xx=ix+iw*j/n;rect(pg,xx-1.2,iy,2.4,ih,{color:K.char2})}}
-    else{const pitch=Math.max(2.2,Math.min(4,iw/60));for(let xx=ix+pitch;xx<ix+iw;xx+=pitch)ln(pg,xx,iy,xx,iy+ih,0.28,rgb("#a3afbb"))}
-    if(k==="double"){rect(pg,ix+iw/2-2,iy,4,ih,{color:K.char2});[ix+iw/2-9,ix+iw/2+5].forEach(hx=>rect(pg,hx,iy+ih/2-10,4,20,{color:K.gold}));svgArrow(pg,ix+iw/2-14,iy+ih*0.78,"l",K.goldD);svgArrow(pg,ix+iw/2+14,iy+ih*0.78,"r",K.goldD)}
-    else if(k!=="honey"&&k!=="window"){rect(pg,ix+iw-7,iy+ih/2-12,4,24,{color:K.gold});if(k!=="security")svgArrow(pg,ix+iw-16,iy+ih*0.78,"r",K.goldD)}
+    const PC=tone(I.pc),prof=Math.max(4,Math.min(8,Math.min(fw,fh)*0.04));const botH=I.sleek?Math.max(2,prof*0.35):prof*1.25;
+    rect(pg,fx,fy,fw,fh,{color:PC,borderColor:K.ink,borderWidth:0.6});const ix=fx+prof,iy=fy+botH,iw=fw-2*prof,ih=fh-prof-botH;rect(pg,ix,iy,iw,ih,{color:K.white});
+    const n=Math.max(1,I.panels);
+    if(I.kind==="security"){rect(pg,ix,iy,iw,ih,{color:rgb("#d7dbdf")});const st=9;for(let s0=-ih;s0<iw;s0+=st){const xA=Math.max(ix,ix+s0),xB=Math.min(ix+iw,ix+s0+ih);if(xB>xA)ln(pg,xA,iy+(xA-(ix+s0)),xB,iy+(xB-(ix+s0)),0.3,rgb("#6d747b"))}for(let s0=0;s0<iw+ih;s0+=st){const xA=Math.max(ix,ix+s0-ih),xB=Math.min(ix+iw,ix+s0);if(xB>xA)ln(pg,xA,iy+ih-(xA-(ix+s0-ih)),xB,iy+ih-(xB-(ix+s0-ih)),0.3,rgb("#6d747b"))}
+      const hl=I.op!=="HR";[0.15,0.5,0.85].forEach(f=>rect(pg,hl?fx-2:fx+fw-1,iy+ih*f-6,3,12,{color:K.gold}));rect(pg,hl?ix+iw-9:ix+4,iy+ih/2-10,5,20,{color:K.char2});rect(pg,hl?ix+iw-8:ix+5,iy+ih/2+2,3,4,{color:K.gold});
+      tx(pg,hl?"HINGES · LEFT":"HINGES · RIGHT",fx+fw/2,fy+fh+6,6.4,B,{a:"c",c:K.goldD})}
+    else if(I.kind==="fold"){const pw=iw/n;for(let k=0;k<n;k++){const px=ix+k*pw;rect(pg,px+1,iy+1,pw-2,ih-2,{color:I.frosted?rgb("#dfe3e6"):rgb("#e6f1f7"),borderColor:PC,borderWidth:2});if(!I.frosted){ln(pg,px+pw*0.2,iy+ih*0.75,px+pw*0.45,iy+ih*0.9,0.7,K.white);ln(pg,px+pw*0.25,iy+ih*0.62,px+pw*0.6,iy+ih*0.84,0.5,K.white)}else for(let yy=iy+4;yy<iy+ih;yy+=3)ln(pg,px+2,yy,px+pw-2,yy,0.2,rgb("#c4c9cd"),{op:0.6})}
+      rect(pg,I.op==="RL"?ix+3:ix+iw-6,iy+ih/2-12,3,24,{color:K.gold});
+      const py=fy+fh+8,zz=[];for(let k=0;k<=n;k++)zz.push([fx+fw*k/n,py+(k%2?7:0)]);for(let k=0;k<n;k++)ln(pg,zz[k][0],zz[k][1],zz[k+1][0],zz[k+1][1],1,K.char2);tx(pg,`PLAN · ${n} FOLDING PANELS`,fx+fw/2,py+10,5.2,B,{a:"c",c:K.mute})}
+    else if(I.kind==="duet"||I.combo){const half=I.kind==="duet"?null:iw/2;
+      if(I.kind==="duet"){pleatPanel(pg,ix,iy,iw,ih,I.op==="RL"?"r":"l",I,true);tx(pg,"FRONT: HONEYCOMB FABRIC  ·  BACK: PLEATED MESH",fx+fw/2,fy+fh+6,6.2,B,{a:"c",c:K.goldD,max:fw+60})}
+      else{pleatPanel(pg,ix,iy,half,ih,"l",I,true);pleatPanel(pg,ix+half,iy,half,ih,"r",I,false);tx(pg,"HONEYCOMB",ix+half/2,fy+fh+6,6.2,B,{a:"c",c:K.goldD});tx(pg,"MESH",ix+half*1.5,fy+fh+6,6.2,B,{a:"c",c:K.goldD})}}
+    else{const fab=I.kind==="honey";if(I.op==="C"&&n>=2){const pw=iw/n;for(let k=0;k<n;k++){const stack=n===2?(k===0?"l":"r"):(k%2===0?"l":"r");pleatPanel(pg,ix+k*pw,iy,pw,ih,stack,I,fab)}}
+      else pleatPanel(pg,ix,iy,iw,ih,I.op==="RL"?"r":"l",I,fab)}
+    if(I.kind!=="security"&&I.kind!=="fold"){rect(pg,fx,fy,fw,botH,{color:I.sleek?K.gold:PC});if(I.sleek)tx(pg,"SLEEK BOTTOM TRACK",fx+fw/2,fy+botH+3,5.6,B,{a:"c",c:K.goldD})}
+    {const ay2=fy+fh+16,c=K.goldD;if(I.kind==="security"||I.kind==="fold"){}else if(I.op==="C"||I.kind==="fold"&&I.op==="C"){bigArrow(pg,fx+8,fx+fw/2-6,ay2,c);bigArrow(pg,fx+fw-8,fx+fw/2+6,ay2,c)}else if(I.op==="RL")bigArrow(pg,fx+fw-8,fx+16,ay2,c);else bigArrow(pg,fx+8,fx+fw-16,ay2,c)}
     const dc=K.goldD;const dy=fy-16;ln(pg,fx,fy-4,fx,dy-4,0.4,dc);ln(pg,fx+fw,fy-4,fx+fw,dy-4,0.4,dc);ln(pg,fx+5,dy,fx+fw-5,dy,0.7,dc);svgArrow(pg,fx+0.5,dy,"l",dc);svgArrow(pg,fx+fw-0.5,dy,"r",dc);
     const wl=`${r.w.toFixed(1)} cm  (${(r.w/2.54).toFixed(1)}")`;const ww=B.widthOfTextAtSize(wl,8)+8;rect(pg,fx+fw/2-ww/2,dy-6,ww,12,{color:K.white});tx(pg,wl,fx+fw/2,dy-3,8,B,{a:"c",c:K.ink});
     const dx=fx-16;ln(pg,fx-4,fy,dx-4,fy,0.4,dc);ln(pg,fx-4,fy+fh,dx-4,fy+fh,0.4,dc);ln(pg,dx,fy+5,dx,fy+fh-5,0.7,dc);svgArrow(pg,dx,fy+0.5,"d",dc);svgArrow(pg,dx,fy+fh-0.5,"u",dc);
     const hl=`${r.h.toFixed(1)} cm  (${(r.h/2.54).toFixed(1)}")`;const hw=B.widthOfTextAtSize(hl,8)+8;rect(pg,dx-6,fy+fh/2-hw/2,12,hw,{color:K.white});pg.drawText(san(hl),{x:dx+3,y:fy+fh/2-hw/2+4,size:8,font:B,color:K.ink,rotate:P.degrees(90)});
-    const sx=x0+bw-190,sw=176;let sy=top-44;const unitA=Math.round(rcUnitArea(r.w,r.h,r.min??rcMin(r.d))*100)/100;
-    const spec=[["WIDTH",`${r.w.toFixed(1)} cm · ${(r.w/2.54).toFixed(1)}"`],["HEIGHT",`${r.h.toFixed(1)} cm · ${(r.h/2.54).toFixed(1)}"`],["CHARGEABLE SLAB",`${rcSlab(r.w)}" × ${rcSlab(r.h)}"`],["AREA / UNIT",unitA.toFixed(2)+" sq.ft"],["QUANTITY",String(r.q||1)],["TOTAL AREA",(r.isA?r.area:0).toFixed(2)+" sq.ft"],["COLOUR",U(r.col)||"—"],["SYSTEM",{double:"Double door · centre meeting",single:"Single door · side opening",window:"Pleated window · side opening",honey:"Honeycomb cellular",security:"Security mesh panel",fold:"Folding panels"}[k]]];
-    sp(pg,"SPECIFICATION",sx,sy,6.6,{c:K.goldD,sp:1.6});sy-=12;spec.forEach(([a,b])=>{tx(pg,a,sx,sy,6.4,B,{c:K.mute});tx(pg,b,sx+sw,sy,7.8,B,{a:"r",max:110});ln(pg,sx,sy-4,sx+sw,sy-4,0.35,K.line,{dash:[1.4,1.4]});sy-=14.5});
-    sy-=6;rect(pg,sx,sy-46,sw,46,{color:K.ivory,borderColor:K.line,borderWidth:0.5});tx(pg,"Dimensions in cm, opening W × H.",sx+8,sy-13,6.6,H,{c:K.char2});tx(pg,"Final fabrication on site-verified size.",sx+8,sy-24,6.6,H,{c:K.char2});tx(pg,"Drawing not to scale (NTS).",sx+8,sy-35,6.6,IT,{c:K.mute});
-    const tb=top-bh;rect(pg,sx,tb+10,sw,48,{color:K.ink});sp(pg,"SV SCREENS",sx+10,tb+42,8,{f:SF,c:K.goldL,sp:1.6});tx(pg,`DWG ${label}/PC-${String(i+1).padStart(2,"0")}`,sx+10,tb+29,6.8,B,{c:K.white,max:sw-20});tx(pg,`${rcDate(d.date)}  ·  ${U(d.customer).slice(0,22)}`,sx+10,tb+17,6.4,H,{c:K.soft,max:sw-20})};
+    const sx=x0+bw-190,sw=176;let sy=top-56;const unitA=Math.round(rcUnitArea(r.w,r.h,r.min??rcMin(r.d))*100)/100;const fabric=/honey|duet|combo/.test(I.kind)||I.combo;
+    const opTxt={C:"Centre opening",LR:"Left → right",RL:"Right → left",HL:"Hinged · left",HR:"Hinged · right"}[I.op]+(I.opAuto?" (confirm on site)":"");
+    const spec=[["WIDTH",`${r.w.toFixed(1)} cm · ${(r.w/2.54).toFixed(1)}"`],["HEIGHT",`${r.h.toFixed(1)} cm · ${(r.h/2.54).toFixed(1)}"`],["CHARGEABLE SLAB",`${rcSlab(r.w)}" × ${rcSlab(r.h)}"`],["AREA / UNIT",unitA.toFixed(2)+" sq.ft"],["QTY · TOTAL AREA",`${r.q||1} · ${(r.isA?r.area:0).toFixed(2)} sq.ft`],["PROFILE COLOUR",U(I.pc)||"—"],[I.kind==="fold"?"PANEL":fabric?"MESH / FABRIC":"MESH COLOUR",I.kind==="fold"?(I.frosted?"FROSTED":"CLEAR"):U(I.mc.replace(/\n/g," · "))||"—"],["SYSTEM",U(I.mt)||U(bandName)||"—"],["OPENING",opTxt],["BOTTOM",I.kind==="security"||I.kind==="fold"?"Standard":I.sleek?"Sleek bottom track":"Standard track"]];
+    sp(pg,"SPECIFICATION",sx,sy,6.6,{c:K.goldD,sp:1.6});sy-=12;spec.forEach(([a,b])=>{tx(pg,a,sx,sy,6.2,B,{c:K.mute});tx(pg,b,sx+sw,sy,7.4,B,{a:"r",max:112});ln(pg,sx,sy-4,sx+sw,sy-4,0.35,K.line,{dash:[1.4,1.4]});sy-=13.2});
+    sy-=4;rect(pg,sx,sy-34,sw,34,{color:K.ivory,borderColor:K.line,borderWidth:0.5});tx(pg,"Dimensions in cm (W × H) · NTS.",sx+8,sy-12,6.4,H,{c:K.char2});tx(pg,"Fabricated on site-verified size.",sx+8,sy-23,6.4,IT,{c:K.mute});
+    const tb=top-bh;rect(pg,sx,tb+10,sw,44,{color:K.ink});sp(pg,"SV SCREENS",sx+10,tb+40,8,{f:SF,c:K.goldL,sp:1.6});tx(pg,`DWG ${label}/PC-${String(i+1).padStart(2,"0")}`,sx+10,tb+28,6.8,B,{c:K.white,max:sw-20});tx(pg,`${rcDate(d.date)}  ·  ${U(d.customer).slice(0,22)}`,sx+10,tb+17,6.4,H,{c:K.soft,max:sw-20})};
   for(let j=0;j<draws.length;j+=2){pg=newPage();header(pg,true);sp(pg,"TECHNICAL DRAWINGS  ·  MANUFACTURING SPECIFICATION",W/2,Hh-142,7,{c:K.goldD,sp:1.6,a:"c"});drawPiece(pg,Hh-152,draws[j]);if(draws[j+1])drawPiece(pg,Hh-152-326,draws[j+1])}
   /* ---------- 5 · BACK COVER (quotation) ---------- */
   if(isQ){pg=newPage();rect(pg,0,0,W,Hh,{color:K.ink});rect(pg,22,22,W-44,Hh-44,{borderColor:K.gold,borderWidth:1.2});

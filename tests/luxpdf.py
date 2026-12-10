@@ -7,6 +7,16 @@ rows=[{"d":"PLEATED MESH DOOR  -  SINGLE DOOR","loc":"MASTER BEDROOM","col":"WHI
  {"d":"PLEATED MESH WINDOW","loc":"KITCHEN","col":"WHITE / WHITE","w":"120","h":"110","q":"2","r":"220"},
  {"d":"HONEYCOMB PARTITION DOOR","loc":"LIVING ROOM","col":"GREY / BLACK","w":"150","h":"240","q":"1","r":"350"},
  {"d":'SUBFRAME 0.75" X 0.75"  -  265 CM',"loc":"","col":"WHITE","w":"","h":"","q":"4","r":"450"}]
+rows=rows[:2]+[
+ {"d":"PLEATED MESH DOOR  -  SINGLE DOOR","loc":"STUDY","col":"BLACK / BLACK","w":"95","h":"210","q":"1","r":"220","op":"RL","var":"SLEEK","hl":"gold"},
+ {"d":"PLEATED MESH DOOR (FOUR PANEL)","loc":"BALCONY FULL","col":"WHITE / GREY","w":"360","h":"240","q":"1","r":"220"},
+ {"d":"HONEYCOMB PARTITION DOOR","loc":"LIVING ROOM","col":"WHITE / IVORY","w":"150","h":"240","q":"1","r":"350","op":"C"},
+ {"d":"DUET SYSTEM DOOR","loc":"BEDROOM 2","col":"BROWN / BLACK / BEIGE","w":"100","h":"215","q":"1","r":"500"},
+ {"d":"HONEYCOMB + PLEATED MESH PANEL","loc":"DINING","col":"WHITE / BLACK / GREY","w":"180","h":"230","q":"1","r":"420"},
+ {"d":"CRYSTAL FOLDING DOOR (FROSTED)","loc":"BATH","col":"WHITE","w":"240","h":"230","q":"1","r":"900","var":"FROSTED"},
+ {"d":"SECURITY METAL MESH DOOR","loc":"MAIN ENTRY","col":"BLACK","w":"100","h":"215","q":"1","r":"650","op":"HL"},
+ {"d":"PLEATED MESH WINDOW","loc":"KITCHEN","col":"WHITE / WHITE","w":"120","h":"110","q":"2","r":"220"},
+ {"d":'SUBFRAME 0.75" X 0.75"  -  265 CM',"loc":"","col":"WHITE","w":"","h":"","q":"4","r":"450"}]
 D={"type":"quote","no":"1702","date":today,"customer":"MR. ROHAN MEHTA","phone":"9811122233","addr":"C-12, SECTOR 45, NEAR GALLERIA MARKET, GURUGRAM, HARYANA 122003","mBy":"GOVIND CHAUDHARY","mDate":today,"iDate":"","notes":"","band":"PPF+ PET MESH 85 GSM  -  JINDAL ALUMINIUM SECTIONS","rows":rows,"inst":"FREE","trans":"FREE","disc":"1500","recv":"","modes":[],"exec":"GOVIND CHAUDHARY","execPhone":"9811100000","stamp":True,"visit":"249"}
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);ctx=b.new_context(viewport={"width":390,"height":844})

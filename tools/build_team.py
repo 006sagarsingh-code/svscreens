@@ -65,6 +65,11 @@ s = s[:i_b] + '<script id="svnotify">' + (T / "notify.js").read_text(encoding="u
 LK.write_text(s, encoding="utf-8")
 
 # 2) team page
+# PRODUCTION: carry row highlight + opening + bottom/finish from the quotation into production (visual only, no money)
+s = one(s, 'q:Number(x.q)||1,a:rcRowCalc?rcRowCalc(x).area:0}));', 'q:Number(x.q)||1,a:rcRowCalc?rcRowCalc(x).area:0,hl:x.hl||"",op:x.op||"",var:x.var||""}));', "icRows passthrough")
+s = one(s, 'function icRowFlags(r,j){const t=[r.d,r.loc].join(" ");', 'function icRowFlags(r,j){const t=[r.d,r.loc,r.var].join(" ");', "icRowFlags var")
+s = one(s, 'if(r._tag){let tx=x+1.5,ty=by+nm.length*3.4+0.1;', 'if(r._tag){let tx=x+1.5,ty=by+nm.length*3.4+0.1;{const OPN={C:"CENTRE OPENING",LR:"L TO R",RL:"R TO L",HL:"HINGE LEFT",HR:"HINGE RIGHT"}[String(r.op||"").toUpperCase()];if(OPN)tx+=lab("» "+OPN,tx,ty,[0,60,160],7)+3;const HLC={gold:[150,105,0],blue:[0,60,160],green:[0,110,40],pink:[170,0,80],grey:[70,70,70]}[r.hl];if(HLC){tx+=lab("★ "+(RC_HL[r.hl]||{n:""}).n.toUpperCase()+" MARK",tx,ty,HLC,7)+3;doc.setFillColor(...HLC);doc.rect(M,y,1.6,rh,"F")}}', "production row marks")
+s = one(s, 'R.forEach((r,i)=>r._tag=fl[i].dbl||fl[i].sleek||fl[i].tw||(fl[i].honey&&mix)||fl[i].out||r.loc);', 'R.forEach((r,i)=>r._tag=fl[i].dbl||fl[i].sleek||fl[i].tw||(fl[i].honey&&mix)||fl[i].out||r.loc||r.hl||r.op);', "production tag on hl/op")
 t = s
 t = re.sub(r"<script>// ===== Lekha Jokha: Firestore-style API.*?</script>",
            lambda m: "<script>" + (T / "team_shim.js").read_text(encoding="utf-8") + "</script>", t, count=1, flags=re.S)
@@ -113,7 +118,7 @@ print("ok: index.html", len(s), "· team.html", len(t))
 LUXPDF = (T / "lux_pdf.js").read_text(encoding="utf-8")
 for f in [LK, R / "web/lekha/team.html"]:
     x = f.read_text(encoding="utf-8")
-    x = one(x, "async function rcPdf(d){\n", LUXPDF + '\ntry{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d)}}catch(_){}\nasync function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}\n', "rcPdf hook "+f.name)
+    x = one(x, "async function rcPdf(d){\n", LUXPDF + '\ntry{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs}}catch(_){}\nasync function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}\n', "rcPdf hook "+f.name)
     f.write_text(x, encoding="utf-8")
 print("signature pdf added")
 
