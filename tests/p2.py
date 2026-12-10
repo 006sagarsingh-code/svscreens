@@ -1,0 +1,25 @@
+import os,sys
+_d=os.path.dirname(os.path.abspath(sys.argv[0]))
+_s=open(os.path.join(_d,'p1.py')).read();exec(_s[:_s.find("with sync_playwright() as p:\n    b=p.chromium")])
+SEED["users"]["uK"]["sal"]=25000
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);ctx=b.new_context(viewport={"width":390,"height":844})
+    pg=mk(ctx);pg.goto(ORIGIN+"manifest.json");pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s));localStorage.setItem('svs-perm-v1','1')}",SEED)
+    as_user(pg,"owner");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(9000)
+    pg.evaluate("PRIV.salary=Object.assign(PRIV.salary||{},{kuldeep:25000});ATT_WHO='kuldeep';view='att';render()");pg.wait_for_timeout(1200)
+    print("EDIT BTNS:",pg.evaluate("document.querySelectorAll('[data-dedit]').length"),"CSV:",pg.evaluate("!!document.getElementById('payCsv')"))
+    pg.evaluate("openDayEdit('kuldeep',TODAY)");pg.wait_for_timeout(400)
+    pg.evaluate("$('deWl').checked=true;$('deR').value='traffic jam approved';$('deS').click()");pg.wait_for_timeout(2500)
+    db=json.loads(pg.evaluate("localStorage.getItem('__fakedb')"));t=db["trips"][f"{today}-kuldeep"]
+    print("ADJ:",t.get("adj",{}).get("wl"),"AUDIT:",len((db.get("private") or {}).get("audit") or {}),"NOTIF K:",[n["title"][:40] for n in ((db.get("notif") or {}).get("uK") or {}).values()])
+    print("LATE AFTER WAIVE:",pg.evaluate("salaryCalc('kuldeep',TODAY.slice(0,7)).lateMin"))
+    pg.evaluate("openDayEdit('kuldeep',TODAY)");pg.wait_for_timeout(400);pg.evaluate("$('deDel').checked=true;$('deR').value='test entry';$('deS').click()");pg.wait_for_timeout(2000)
+    print("ROWS AFTER DELETE:",pg.evaluate("attRows('kuldeep',TODAY.slice(0,7)).length"))
+    pg.evaluate("openDayEdit('kuldeep',TODAY)");pg.wait_for_timeout(400);pg.evaluate("$('deU').click()");pg.wait_for_timeout(2000)
+    print("ROWS AFTER UNDO:",pg.evaluate("attRows('kuldeep',TODAY.slice(0,7)).length"))
+    as_user(pg,"kuldeep");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(5000)
+    pg.evaluate("TTAB='me';render()");pg.wait_for_timeout(800);print("MY SAL BTN:",pg.evaluate("!!document.getElementById('mySalB')"))
+    pg.evaluate("openMySalary('kuldeep')");pg.wait_for_timeout(1500);print("MY SAL:",pg.inner_text("#sheet")[:700].replace("\n"," | "))
+    shot(pg,"p2_mysal")
+    b.close()
+print("ERRORS:",[e for e in errors if "404" not in e][:6])

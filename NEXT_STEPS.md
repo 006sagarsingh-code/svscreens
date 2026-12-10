@@ -91,3 +91,4 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - Late IN / early OUT: approval cards (owner push via apprNotify), approved = no cut; team can no longer pick "approved by owner".
 - Kamini: Factory Incharge (roster flag incharge or name), Factory section on home, factory metrics in Team performance.
 - Test: tests/p1.py.
+- Phase 2 (part): payroll transparency – owner ✏️ per attendance day (edit IN/OUT, waive late/early, remove day, undo) stored at trips/<key>/adj + private/audit; employee notified on every change/decision; owner mirrors each salary to users/<uid>/sal; team "My salary" (read-only, daily ledger, Raise request → owner notification); Payroll ledger CSV. Test: tests/p2.py.

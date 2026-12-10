@@ -151,3 +151,71 @@ async function apprNotify(){if(APN_BUSY||!isOwner||!window.SVN||typeof pendingAp
       await SVN.send(u.uid,{title:`🛂 ${E.name} · ${what}`,body:`${x.ev&&(x.ev.reason||x.ev.note||(x.ev.geo&&x.ev.geo.why))||"No reason given"} · Approve or reject`,url:"./#v=owner",kind:"att"});
       await RDB.ref("private/apprN/"+id).set(Date.now())}}catch(e){console.warn("apprNotify",e)}finally{APN_BUSY=false}}
 setInterval(()=>{if(typeof DATA_ON!=="undefined"&&DATA_ON)apprNotify()},60000);setTimeout(()=>{try{apprNotify()}catch(_){}},15000);
+/* ================= 💵 PAYROLL TRANSPARENCY · owner edit / waive / delete-day with audit · employee "My salary" · raise request ================= */
+// owner corrections live on the day itself (trips/<date-slug>/adj) so the employee sees them; full old/new history goes to private/audit
+if(typeof attRows==="function"){const _attRowsAdj=attRows;
+  attRows=function(slug,month){return _attRowsAdj(slug,month).map(x=>{const t=TRIPS[x.date+"-"+slug];const a=t&&t.adj;if(!a)return x;if(a.del)return null;const y={...x,adj:a};
+      if(a.inM!=null){y.inM=a.inM;y.late=a.inM-SHIFT_IN>GRACE?Math.round(a.inM-SHIFT_IN):0}if(a.outM!=null){y.outM=a.outM;y.ao="ok"}if(y.outM!=null)y.hrs=(y.outM-y.inM)/60;
+      if(a.wl)y.la="ok";if(a.we)y.ea="ok";return y}).filter(Boolean)}}
+const hm2m=v=>{const m=String(v||"").match(/^(\d{1,2}):(\d{2})$/);return m?(+m[1])*60+(+m[2]):null};
+const m2hm=m=>m==null?"":String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+async function notifySlug(slug,n){try{if(!window.SVN)return;const uid=await SVN.uidOfSlug(slug);if(uid)await SVN.send(uid,n)}catch(_){}}
+function openDayEdit(slug,date){const E=execBy(slug)||{name:slug};const key=date+"-"+slug,t=TRIPS[key];if(!t||!t.start)return toast("No attendance on this day");
+  const a=t.adj||{};const inM=a.inM!=null?a.inM:toMin(t.start.at),outM=a.outM!=null?a.outM:(t.finish?toMin(t.finish.at):null);
+  $("sheet").innerHTML=`<h2>✏️ ${esc(E.name)} · ${esc(nice(date))}</h2><div class="hint">Every change is saved with your reason and sent to ${esc(E.name)} as a notification. Original time stays in history.</div>
+   <div class="fld two"><div><label>IN time</label><input type="time" id="deIn" value="${m2hm(inM)}"></div><div><label>OUT time</label><input type="time" id="deOut" value="${m2hm(outM)}"></div></div>
+   <div class="fld"><label class="chk"><input type="checkbox" id="deWl" ${a.wl?"checked":""}> Waive late cut for this day</label><label class="chk"><input type="checkbox" id="deWe" ${a.we?"checked":""}> Waive early OUT cut for this day</label><label class="chk" style="color:#b3261e"><input type="checkbox" id="deDel" ${a.del?"checked":""}> Remove this whole day (e.g. test entry)</label></div>
+   <div class="fld"><label>Reason *</label><input id="deR" placeholder="e.g. traffic jam approved / test entry" value=""></div><div class="err" id="deE"></div>
+   <button class="sbtn" id="deS">Save change</button>${t.adj?`<button class="obtn ghost" id="deU" style="width:100%;margin-top:8px">↩︎ Undo all changes for this day</button>`:""}<button class="cbtn" id="deC">Close</button>`;
+  $("mask").classList.add("on");$("deC").onclick=closeSheet;
+  const save=async(adj,label)=>{const reason=$("deR").value.trim();if(!reason&&adj){$("deE").textContent="Write the reason.";return}
+    const old=t.adj||null;try{await RDB.ref("trips/"+key+"/adj").set(adj);await RDB.ref("private/audit").push({what:"attendance",key,slug,date,old,new:adj,reason:reason||"undo",at:((firebase.database.ServerValue||{}).TIMESTAMP||Date.now()),by:"owner"});
+      const parts=[];if(adj){if(adj.del)parts.push("day removed");if(adj.inM!=null&&adj.inM!==toMin(t.start.at))parts.push(`IN ${fmt(toMin(t.start.at))} → ${fmt(adj.inM)}`);if(adj.outM!=null&&(!t.finish||adj.outM!==toMin(t.finish.at)))parts.push(`OUT ${t.finish?fmt(toMin(t.finish.at)):"–"} → ${fmt(adj.outM)}`);if(adj.wl)parts.push("late cut waived");if(adj.we)parts.push("early OUT cut waived")}
+      await notifySlug(slug,{title:`✏️ Owner ${label} your attendance · ${nice(date)}`,body:`${parts.join(" · ")||"changes undone"}${reason?" · Reason: "+reason:""}`,url:"./#t=me",kind:"att"});
+      closeSheet();toast("✓ Saved · "+E.name+" notified");render()}catch(e){$("deE").textContent="Could not save: "+(e&&e.code||e)}};
+  $("deS").onclick=()=>{const i=hm2m($("deIn").value),o=hm2m($("deOut").value);const adj={};if(i!=null&&i!==toMin(t.start.at))adj.inM=i;if(o!=null&&(!t.finish||o!==toMin(t.finish.at)))adj.outM=o;
+    if($("deWl").checked)adj.wl=1;if($("deWe").checked)adj.we=1;if($("deDel").checked)adj.del=1;if(!Object.keys(adj).length){$("deE").textContent="Nothing changed.";return}adj.reason=$("deR").value.trim();adj.at=Date.now();save(adj,"edited")};
+  if($("deU"))$("deU").onclick=()=>save(null,"reset")}
+// owner: ✏️ on each day row + payroll ledger CSV
+if(typeof renderAtt==="function"){const _renderAttEd=renderAtt;renderAtt=function(){const r=_renderAttEd.apply(this,arguments);try{if(!isOwner||!ATT_WHO)return r;
+    const card=[...document.querySelectorAll("#view .card h3")].find(h=>/daily details/.test(h.textContent));const tb=card&&card.parentElement.querySelector("tbody");if(tb){const R=attRows(ATT_WHO,ATT_MONTH);
+      tb.querySelectorAll("tr").forEach((tr,i)=>{const x=R[i];if(!x)return;const td=document.createElement("td");td.innerHTML=`<button class="mini" data-dedit="${x.date}">✏️</button>${x.adj?`<div class="sub" title="${esc(x.adj.reason||"")}">edited</div>`:""}`;tr.appendChild(td)});
+      const th=card.parentElement.querySelector("thead tr");if(th){const c=document.createElement("th");c.textContent="Edit";th.appendChild(c)}
+      card.parentElement.querySelectorAll("[data-dedit]").forEach(b=>b.onclick=()=>openDayEdit(ATT_WHO,b.dataset.dedit));
+      // removed days are listed so they can be restored
+      const gone=Object.values(TRIPS).filter(t=>t.exec===ATT_WHO&&t.date&&t.date.slice(0,7)===ATT_MONTH&&t.adj&&t.adj.del);if(gone.length){const d=document.createElement("div");d.className="sub";d.style.marginTop="8px";d.innerHTML="Removed days: "+gone.map(t=>`<a style="cursor:pointer;font-weight:800" data-dedit="${t.date}">${esc(nice(t.date))} ↩︎</a>`).join(" · ");card.parentElement.appendChild(d);d.querySelectorAll("[data-dedit]").forEach(b=>b.onclick=()=>openDayEdit(ATT_WHO,b.dataset.dedit))}}
+    const csvB=document.getElementById("csv");if(csvB&&!document.getElementById("payCsv")){const b=document.createElement("button");b.className="obtn ghost";b.id="payCsv";b.style.cssText="width:100%;margin-top:8px";b.textContent="⬇️ Payroll ledger (CSV / Excel)";csvB.after(b);
+      b.onclick=async()=>{const L=[["Name","Role","Monthly salary","Per day","Present","Monday off","Paid leave","Holiday","Absent","Unpaid leave","Absent cut ₹","Late (min)","Late cut ₹","Early OUT (min)","Early cut ₹","OT (min)","OT added ₹","Extra duty ₹","Final payable ₹","Pending approvals"]];
+        CFG.execs.forEach(E=>{const c=salaryCalc(E.slug,ATT_MONTH);L.push([E.name,ROLE(E.slug),c.sal,Math.round(c.perDay),c.present,c.wo||0,c.pl,c.hol,c.abs,c.ul,Math.round((c.abs+c.ul)*c.perDay),c.lateMin,Math.round(c.lateMin*c.perMin),c.earlyMin,Math.round(c.earlyMin*c.perMin),c.ot,Math.round(c.otPay||0),Math.round(c.extra||0),c.pay,c.pend])});
+        const csv="﻿"+L.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");try{const dl=await claude.use("downloads");await dl.save({filename:`SV-Screens-Payroll-${ATT_MONTH}.csv`,data:csv})}catch(_){toast("Download cancelled")}}}}catch(e){console.warn("att edit",e)}return r}}
+// owner decisions notify the employee
+if(typeof decide==="function"){const _decideN=decide;decide=async function(key,k,v){const r=await _decideN.apply(this,arguments);try{const t=TRIPS[key];if(t){const lbl={in:"IN location",out:"OUT location",late:"Late IN",early:"Early OUT"}[k]||k;
+  await notifySlug(t.exec,{title:`${v==="ok"?"✅":"❌"} ${lbl} ${v==="ok"?"approved":"rejected"} · ${nice(t.date)}`,body:v==="ok"?(k==="late"||k==="early"?"No salary cut for this.":"Counted."):(k==="late"||k==="early"?"Salary cut as per rules.":"Not counted."),url:"./#t=me",kind:"att"})}}catch(_){}return r}}
+// owner keeps each person's own salary visible to that person only (users/<uid>/sal – readable by that user)
+async function salMirror(){if(!isOwner||!USERS_ON||!PRIV.salary)return;for(const uid in USERS){const u=USERS[uid];if(!u||u.status!=="active"||!u.slug)continue;const v=+(PRIV.salary[u.slug]||0);if(v&&u.sal!==v){try{await RDB.ref("users/"+uid+"/sal").set(v);u.sal=v}catch(_){}}}}
+setInterval(()=>{try{salMirror()}catch(_){}},60000);setTimeout(()=>{try{salMirror()}catch(_){}},20000);
+// employee: My salary & attendance (own data only, read-only) + Raise request
+let MYSAL=null;
+async function openMySalary(slug,month){month=month||TODAY.slice(0,7);try{if(MYSAL==null){const u=firebase.auth().currentUser;MYSAL=+((await RDB.ref("users/"+u.uid+"/sal").get()).val()||0)}}catch(_){MYSAL=0}
+  PRIV.salary=PRIV.salary||{};if(!isOwner)PRIV.salary[slug]=MYSAL;const c=salaryCalc(slug,month);const R=attRows(slug,month);const pm=c.perMin||0;
+  const st=x=>x==="ok"?`<span class="d g">Approved</span>`:x==="rej"?`<span class="d r">Rejected</span>`:`<span class="d">Pending</span>`;
+  const rows=R.map(x=>{const lb=x.late>(payRules().grace||0)?Math.ceil(x.late/15)*15:0;const eb=x.outM!=null&&x.outM<SHIFT_OUT?Math.ceil((SHIFT_OUT-x.outM)/15)*15:0;const ot=x.outM!=null&&x.outM>SHIFT_OUT?Math.floor((x.outM-SHIFT_OUT)/15)*15:0;
+    const cut=(lb&&x.la!=="ok"?lb:0)+(eb&&x.ea!=="ok"?eb:0);return `<tr><td>${esc(nice(x.date))}${x.adj?`<div class="sub">edited by owner</div>`:""}</td><td>${fmt(x.inM)}</td><td>${x.outM!=null?fmt(x.outM):"–"}</td><td>${lb?`${dur(lb)}<br>${st(x.la)}`:"–"}</td><td>${eb?`${dur(eb)}<br>${st(x.ea)}`:"–"}</td><td>${ot?dur(ot):"–"}</td><td class="${cut?"r":""}">${cut?"−"+rup(Math.round(cut*pm)):""}${ot?`<div class="g">+${rup(Math.round(ot*pm*payRules().ot))}</div>`:""}</td></tr>`}).join("");
+  $("sheet").innerHTML=`<h2>💵 My salary · ${esc(month)}</h2><div class="hint">Only you and the owner can see this. You cannot edit it – if something is wrong, tap Raise request.</div>
+   <div class="srow"><span>Monthly salary</span><b>${MYSAL?rup(MYSAL):"Not set yet"}</b></div><div class="srow"><span>Per day (÷ ${c.work} days)</span><b>${rup(Math.round(c.perDay))}</b></div>
+   <div class="srow"><span>Days paid</span><b>${c.present} present + ${c.wo||0} Monday + ${c.pl} leave + ${c.hol} holiday</b></div><div class="srow"><span>Absent / unpaid leave</span><b class="${c.abs?"r":""}">${c.abs} / ${c.ul}</b></div>
+   <div class="srow"><span>Late cut</span><b class="r">${c.lateMin?"− "+dur(c.lateMin)+" · −"+rup(Math.round(c.lateMin*pm)):"–"}</b></div><div class="srow"><span>Early OUT cut</span><b class="r">${c.earlyMin?"− "+dur(c.earlyMin)+" · −"+rup(Math.round(c.earlyMin*pm)):"–"}</b></div>
+   <div class="srow"><span>Overtime</span><b class="g">${c.ot?"+ "+dur(c.ot)+" · +"+rup(Math.round(c.otPay||0)):"–"}</b></div><div class="srow"><span>Monday / holiday duty</span><b class="g">${c.duty?"+"+rup(Math.round(c.extra||0)):"–"}</b></div>
+   ${c.pend?`<div class="banner warn">${c.pend} day(s) waiting for owner approval.</div>`:""}<div class="srow" style="font-size:18px"><span><b>Payable till today</b></span><b>${rup(c.pay)}</b></div>
+   <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Date</th><th>IN</th><th>OUT</th><th>Late</th><th>Early</th><th>OT</th><th>₹</th></tr></thead><tbody>${rows||`<tr><td colspan="7" class="sub">No attendance yet this month.</td></tr>`}</tbody></table></div>
+   <button class="obtn" id="msReq" style="width:100%;margin-top:12px">📝 Raise request (something is wrong)</button><button class="cbtn" id="msC">Close</button>`;
+  $("mask").classList.add("on");$("msC").onclick=closeSheet;$("msReq").onclick=()=>openRaiseReq(slug)}
+function openRaiseReq(slug){const E=execBy(slug)||{name:slug};
+  $("sheet").innerHTML=`<h2>📝 Raise request</h2><div class="hint">Goes to the owner. You will get a notification with the answer.</div>
+   <div class="fld"><label>Date</label><input type="date" id="rqD" value="${TODAY}" max="${TODAY}"></div><div class="fld"><label>What is wrong?</label><select id="rqW"><option>IN time</option><option>OUT time</option><option>Late cut</option><option>Early OUT cut</option><option>Overtime</option><option>Absent marked</option><option>Payment / cash</option><option>Other</option></select></div>
+   <div class="fld"><label>Correct value</label><input id="rqV" placeholder="e.g. IN was 10:05 AM"></div><div class="fld"><label>Reason *</label><input id="rqR" placeholder="e.g. GPS was off at factory gate"></div><div class="err" id="rqE"></div>
+   <button class="sbtn" id="rqS">Send to owner</button><button class="cbtn" id="rqC">Close</button>`;
+  $("mask").classList.add("on");$("rqC").onclick=closeSheet;$("rqS").onclick=async()=>{const r=$("rqR").value.trim();if(!r){$("rqE").textContent="Write the reason.";return}
+    try{const oid=window.SVN&&await SVN.ownerId();if(!oid)throw new Error("owner not found");await SVN.send(oid,{title:`📝 ${E.name} · request · ${nice($("rqD").value)}`,body:`${$("rqW").value}: ${$("rqV").value.trim()||"–"} · ${r}`,url:"./#v=att",kind:"req"});closeSheet();toast("✓ Sent to owner")}catch(e){$("rqE").textContent="Could not send: "+(e&&e.message||e)}}}
+if(typeof renderTMe==="function"){const _renderTMeSal=renderTMe;renderTMe=function(slug){const r=_renderTMeSal.apply(this,arguments);try{const v=$("view");if(v&&!$("mySalB")){const c=document.createElement("div");c.className="card anim";c.innerHTML=`<h3>💵 My salary & attendance</h3><div class="sub">Daily IN/OUT, late, overtime, cuts and payable till today.</div><button class="sbtn" id="mySalB" style="margin-top:10px">Open my salary</button>`;
+    const first=v.querySelector(".card:nth-of-type(2)");(first||v.firstChild)?v.insertBefore(c,first||v.firstChild.nextSibling):v.appendChild(c);$("mySalB").onclick=()=>openMySalary(slug)}}catch(_){}return r}}
