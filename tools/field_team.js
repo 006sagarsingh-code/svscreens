@@ -488,3 +488,42 @@ function l3StartTour(){const order=()=>Object.keys(L3.mk).filter(s=>l3State(s).k
   L3.spin=setInterval(()=>{if(L3.map&&!L3.map.isMoving())L3.map.easeTo({bearing:L3.map.getBearing()+8,duration:2000,easing:t=>t})},2100)}
 function l3StopTour(){clearInterval(L3.tour);clearInterval(L3.spin);L3.tour=L3.spin=null;const b=$("l3tour");if(b)b.classList.remove("on")}
 setInterval(()=>{if(L3.on&&view==="map")l3Update()},20000);
+/* ===== ☀️ MORNING BRIEF · 🛡️ CHOWKIDAR · 🌙 NIGHT PLAN ALERT — zero cost, rule-based, runs in owner app + 10-min server sync =====
+   08:30 IST → owner push "☀️ Aaj ka brief"  ·  21:30 IST → "🌙 Kal ke X leads – Auto plan approve karo"  ·  every run → new chowkidar alerts pushed once. */
+function istNow(){const d=new Date(Date.now()+5.5*3600e3);return {h:d.getUTCHours(),m:d.getUTCMinutes(),day:d.toISOString().slice(0,10)}}
+function chowkidar(){const A=[];const ex=CFG.execs||[];const nowM=(()=>{const t=istNow();return t.h*60+t.m})();
+  ex.forEach(E=>{const sl=E.slug,T=TRIPS[TODAY+"-"+sl]||{},r=ROUTES[TODAY+"-"+sl],stops=((r&&r.stops)||[]).filter(s=>s&&!s.cancelled&&!s.movedTo);
+    const fg=(typeof FLAGS==="object"&&FLAGS)?FLAGS["gps-"+TODAY+"-"+sl]:null;if(fg&&(fg.fake||fg.jump))A.push({id:"gps-"+sl,c:"r",t:`🛰️ ${E.name}: GPS me gadbad (${fg.fake?"fake location app":"location jump"})`});
+    if(stops.length&&!T.start&&nowM>=10*60+30&&!isFactory(sl))A.push({id:"noin-"+sl,c:"y",t:`⏰ ${E.name}: ${stops.length} visit aaj, abhi tak check-in nahi`});
+    stops.forEach(s=>{const e=((T.stops||{})[safeId(s.id)])||((T.stops||{})[s.id])||{};
+      if(e.arr&&s.ll&&Array.isArray(e.arr.gps)){const d=dpKm([e.arr.gps[0],e.arr.gps[1]],s.ll)/DP.road;if(d>0.5)A.push({id:"far-"+s.id,c:"r",t:`📍 ${E.name}: "${s.name}" pe Reached ${d.toFixed(1)} km door se dabaya`})}
+      if(e.dep&&!e.arr)A.push({id:"noarr-"+s.id,c:"y",t:`🚩 ${E.name}: "${s.name}" bina Reached ke close kiya`});
+      if(s.callFirst&&!e.call&&nowM>=11*60&&!e.arr)A.push({id:"nocall-"+s.id,c:"y",t:`📞 ${E.name}: "${s.name}" ko abhi tak call/confirm nahi kiya`})})});
+  try{const P=pendingApprovals().filter(x=>Date.now()-((x.ev||{}).at||Date.now())>12*3600e3);if(P.length)A.push({id:"appr12",c:"y",t:`🛂 ${P.length} approval 12 ghante se pending`})}catch(_){}
+  return A}
+function briefData(){const Y=addDays(TODAY,-1),ex=CFG.execs||[];let vis=0,done=0,ord=0,quo=0;const per=[];
+  ex.forEach(E=>{const r=ROUTES[Y+"-"+E.slug],T=TRIPS[Y+"-"+E.slug]||{};const st=((r&&r.stops)||[]).filter(s=>s&&!s.cancelled&&!s.movedTo);let d=0;
+    st.forEach(s=>{const e=((T.stops||{})[safeId(s.id)])||{};if(e.dep){d++;const o=e.dep.outcome;if(o==="order")ord++;if(["qsend","quote"].includes(o))quo++}});vis+=st.length;done+=d;
+    const rt=ROUTES[TODAY+"-"+E.slug];const n=((rt&&rt.stops)||[]).filter(s=>s&&!s.cancelled&&!s.movedTo).length;if(n)per.push(`${E.name.replace(/^Team /,"")} ${n}`)});
+  const L=Object.values(PRIV.leads||{});const won=L.filter(l=>l.status==="won"&&l.updated&&dkey(new Date(l.updated))===Y).length;
+  let cash=0;try{cash=Object.values(collOutstanding()).reduce((a,x)=>a+x,0)}catch(_){}
+  const pool=dpPool(TODAY).length,alerts=(()=>{try{return ownerAlerts().length}catch(_){return 0}})(),ch=chowkidar();
+  return {Y,vis,done,ord,quo,won,per,cash,pool,alerts,ch}}
+function briefText(b){return [`Kal: ${b.done}/${b.vis} visit · ${b.ord} order · ${b.quo} quotation${b.won?` · ${b.won} lead won`:""}`,`Aaj: ${b.per.length?b.per.join(", "):"koi visit nahi"}`,b.pool?`🤖 ${b.pool} lead bina executive ke`:"",b.cash>0?`💰 ${rup(b.cash)} cash jama hona baaki`:"",b.ch.length?`🛡️ ${b.ch.length} chowkidar alert`:""].filter(Boolean).join("\n")}
+function openBrief(){const b=briefData();$("sheet").innerHTML=`<h2>☀️ Aaj ka brief</h2><div class="hint">${esc(niceDay(TODAY))}</div>
+  <div class="card" style="padding:12px"><h3 style="margin:0 0 6px">Kal (${esc(nice(b.Y))})</h3><div class="kv"><span>Visits</span><b>${b.done}/${b.vis} done</b></div><div class="kv"><span>Orders</span><b>${b.ord}</b></div><div class="kv"><span>Quotations</span><b>${b.quo}</b></div>${b.won?`<div class="kv"><span>Leads won</span><b>${b.won}</b></div>`:""}</div>
+  <div class="card" style="padding:12px"><h3 style="margin:0 0 6px">Aaj</h3>${b.per.length?b.per.map(x=>`<div class="kv"><span>👔</span><b>${esc(x)} visit</b></div>`).join(""):`<div class="sub">Koi visit nahi</div>`}${b.pool?`<div class="kv"><span>🤖 Bina executive</span><b class="r">${b.pool} lead</b></div>`:""}${b.cash>0?`<div class="kv"><span>💰 Cash baaki</span><b class="r">${rup(b.cash)}</b></div>`:""}</div>
+  <div class="card" style="padding:12px"><h3 style="margin:0 0 6px">🛡️ Chowkidar</h3>${b.ch.length?b.ch.map(a=>`<div class="sub" style="padding:5px 0;border-bottom:1px solid var(--line)">${esc(a.t)}</div>`).join(""):`<div class="sub">✅ Sab theek – koi gadbad nahi mili</div>`}</div>
+  ${b.pool?`<button class="sbtn" id="brPlan">🤖 Auto plan kholo</button>`:""}<button class="cbtn" id="brC">Close</button>`;
+  $("mask").classList.add("on");$("brC").onclick=closeSheet;if($("brPlan"))$("brPlan").onclick=()=>{closeSheet();openDispatch(TODAY)}}
+async function ownerCron(){if(!isOwner||typeof PRIV_ON==="undefined"||!PRIV_ON||!window.SVN)return "not owner";const t=istNow(),out=[];if(t.day!==TODAY)return "date mismatch "+t.day+" "+TODAY;
+  const ou=await SVN.ownerId();if(!ou)return "no owner uid";const once=async(k,fn)=>{const r=RDB.ref("private/cron/"+k);const v=(await r.get()).val();if(v)return;await r.set(Date.now());await fn();out.push(k)};
+  if(t.h*60+t.m>=8*60+30&&t.h<13)await once("brief/"+TODAY,async()=>{const b=briefData();await SVN.send(ou,{title:"☀️ Aaj ka brief",body:briefText(b),url:"#brief",kind:"brief"})});
+  if(t.h*60+t.m>=21*60+30){const n=dpPool(TOMORROW).length;if(n)await once("plan/"+TOMORROW,async()=>{await SVN.send(ou,{title:`🌙 Kal ke ${n} lead ready`,body:"Auto plan kholo → check karo → Approve & send",url:"#plan",kind:"plan"})})}
+  for(const a of chowkidar()){await once("ch/"+TODAY+"/"+safeId(a.id),async()=>{await SVN.send(ou,{title:"🛡️ Chowkidar alert",body:a.t,url:"#brief",kind:"chowkidar"})})}
+  return out}
+setInterval(()=>{try{if(isOwner)ownerCron()}catch(_){}},5*60000);
+if(typeof ownerAlerts==="function"){const _oa2=ownerAlerts;ownerAlerts=function(){const A=_oa2.apply(this,arguments);try{const ch=chowkidar();A.unshift({c:ch.length?"r":"b",t:ch.length?`🛡️ Chowkidar: ${ch.length} gadbad – brief dekho`:"☀️ Aaj ka brief dekho",go:"brief"})}catch(_){}return A}}
+if(typeof bindAlerts==="function"){const _ba=bindAlerts;bindAlerts=function(){_ba.apply(this,arguments);document.querySelectorAll('[data-go="brief"]').forEach(b=>b.onclick=e=>{e.preventDefault();openBrief()})}}
+window.addEventListener("hashchange",()=>{if(!isOwner)return;if(location.hash==="#brief")setTimeout(openBrief,400);if(location.hash==="#plan")setTimeout(()=>openDispatch(TOMORROW),400)});
+setTimeout(()=>{if(isOwner&&location.hash==="#brief")openBrief();if(isOwner&&location.hash==="#plan")openDispatch(TOMORROW)},6000);
