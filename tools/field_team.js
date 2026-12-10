@@ -83,6 +83,13 @@ function lkView(lid,j,rc,m){const mob=String(j.phone||"").replace(/\D/g,"").slic
     total:Math.round(((m&&m.val)||0)/100)||Math.round(Number(j.value||0)/100)||0,adv:Math.round(((m&&m.got)||0)/100),pend:Math.round(((m&&m.pend)||0)/100),lkCol:m?Math.round((m.col||0)/100):null,dealer:j.source==="Dealer"||/aerova|nexora|living/i.test(String(j.dealer||"")+" "+String(j.account||""))?1:0,orderDate:j.orderDate||TODAY,due:j.dueDate||"",note:["LEKHA",j.ordNo?"ORDER "+j.ordNo:"",j.dealer||"",mob.length<10?"⚠ MOBILE LEKHA ME THEEK KARO":""].filter(Boolean).join(" · "),
     mat:mats.length&&mats.every(x=>x.ok)?Object.fromEntries(MAT.map(([k])=>[k,true])):{},lkMat:mats.map(x=>(x.ok?"✓ ":"○ ")+(x.n||"")).join("  "),lkId:lid};
   const ll=String(j.mapLink||"").match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);if(ll)o.ll=[+ll[1],+ll[2]];if(/^https:\/\//.test(j.mapLink||""))o.link=j.mapLink;return o}
+const INST_DAYS=2;
+function instTeams(){return (CFG.execs||[]).filter(e=>(e.kind||"sales")==="install")}
+function instPick(date,o){const T=instTeams();if(!T.length)return "";let best=null;
+  for(const e of T){const st=((ROUTES[date+"-"+e.slug]||{}).stops||[]).filter(x=>x&&!x.cancelled&&!x.movedTo);let near=null;
+    if(Array.isArray(o.ll))for(const x of st){if(Array.isArray(x.ll)){const k=dpKm(o.ll,x.ll);if(near==null||k<near)near=k}}
+    const cost=st.length*10+(near==null?(st.length?6:0):near);if(!best||cost<best.c)best={s:e.slug,c:cost}}
+  return best?best.s:""}
 async function lkSchedule(fid,slug,date,why){const o=PRIV.jobs[fid];if(!o)return false;
   {const ex=((ROUTES[date+"-"+slug]||{}).stops||[]).find(x=>x&&!x.movedTo&&!x.cancelled&&o.mob&&String(x.mob||"").slice(-10)===o.mob);if(ex){await _privUpdLk("jobs/"+fid,{team:slug,date,time:ex.time||"",stopId:ex.id,status:"scheduled"});return false}}
   const s=stopBase({name:o.name,mob:o.mob,addr:o.addr,link:o.link,ll:o.ll,date,time:o.time||"Time to be confirmed"});s.product=o.product;s.work=(o.product||"Installation")+" – installation";s.items=o.items||"";const due=Math.max(0,(o.total||0)-(o.adv||0)-(o.pend||0)-(o.collected||0));if(due&&o.source==="Direct"&&!o.dealer)s.collect=due;s.src="job:"+fid;if(o.note)s.note=o.note;
@@ -101,8 +108,10 @@ async function lkSync(force){if(LKJ_BUSY||!isOwner||!PRIV_ON||!window.RDB)return
       if(!f){fid="lk_"+lid.replace(/[.#$\[\]\/]/g,"_");await privSet("jobs/"+fid,{...v,status:"production",created:Date.now()});PRIV.jobs[fid]={...v,status:"production"}}
       else{const ch={};for(const k in v){if(JSON.stringify(f[k]??null)!==JSON.stringify(v[k]??null))ch[k]=v[k]}if(Object.keys(ch).length)await _privUpdLk("jobs/"+fid,ch)}
       // Lekha plan → route (today / tomorrow only)
-      const d=j.teamDate&&j.teamDate>=TODAY?j.teamDate:j.dueDate;const tm=typeof j.team==="number"?LKJ_CACHE.teams[j.team]:null;const slug=tm?lkSlugOfTeam(tm.name):"";const cur=PRIV.jobs[fid]||{};
-      if(slug&&d&&d>=TODAY&&d<=tom&&!["installed","cancelled"].includes(cur.status)&&!(cur.team===slug&&cur.date===d&&cur.stopId)){try{if(await lkSchedule(fid,slug,d,"Lekha plan"))auto.push(`${v.name} → ${(CONF.roster[slug]||{}).name||slug} · ${d===TODAY?"aaj":"kal"}`)}catch(e){console.warn("lk auto",e)}}}
+      const d=j.teamDate&&j.teamDate>=TODAY?j.teamDate:j.dueDate;const tm=typeof j.team==="number"?LKJ_CACHE.teams[j.team]:null;let slug=tm?lkSlugOfTeam(tm.name):"";const cur=PRIV.jobs[fid]||{};const win2=addDays(TODAY,INST_DAYS);
+      /* no team in Lekha → best installation team for that day (least loaded, nearest to its other sites); only if not scheduled yet, never moves a manual choice */
+      let autoTeam=false;if(!slug&&d&&d>=TODAY&&d<=win2&&!cur.stopId&&!["installed","cancelled"].includes(cur.status)){slug=instPick(d,cur);autoTeam=!!slug}
+      if(slug&&d&&d>=TODAY&&d<=win2&&!["installed","cancelled"].includes(cur.status)&&!(cur.team===slug&&cur.date===d&&cur.stopId)&&(!autoTeam||!cur.stopId)){try{if(await lkSchedule(fid,slug,d,autoTeam?"Auto (2-day plan)":"Lekha plan"))auto.push(`${v.name} → ${(CONF.roster[slug]||{}).name||slug} · ${niceDay(d)}${autoTeam?" (auto)":""}`)}catch(e){console.warn("lk auto",e)}}}
     if(auto.length){toast(`🗓 ${auto.length} site Lekha plan se route me: `+auto.slice(0,3).join(", "));try{window.SVN&&SVN.send(firebase.auth().currentUser.uid,{title:`🗓 ${auto.length} site route me daal di (Lekha plan)`,body:auto.slice(0,4).join(" · "),url:"./#v=jobs",kind:"job"})}catch(_){}}
     if(view==="jobs"&&!$("mask").classList.contains("on"))render()}
   catch(e){console.warn("lk⇄field",e)}finally{LKJ_BUSY=false}}
@@ -229,7 +238,9 @@ const facKey=id=>String(id).replace(/[.#$\[\]\/]/g,"_");
 const facDone=id=>{const m=FAC.mat[facKey(id)]||{};return MAT.filter(([k])=>m[k]).length};
 const facReady=id=>facDone(id)===MAT.length;
 const facShorts=id=>Object.entries(FAC.short||{}).filter(([,x])=>x&&x.job===id&&x.status!=="received");
-function facQueue(){return Object.entries(FQ).map(([id,o])=>({id,...o})).sort((a,b)=>String(a.due||"9").localeCompare(String(b.due||"9")))}
+function facQueueAll(){return Object.entries(FQ).map(([id,o])=>({id,...o})).sort((a,b)=>String(a.due||"9").localeCompare(String(b.due||"9")))}
+function facQueue(){const lim=addDays(TODAY,INST_DAYS);return facQueueAll().filter(o=>o.due&&o.due<=lim)}
+function facLater(){const lim=addDays(TODAY,INST_DAYS);return facQueueAll().filter(o=>!o.due||o.due>lim)}
 async function facTick(id,k,on){const me=(PROFILE&&PROFILE.slug)||"owner";await RDB.ref(`fac/mat/${facKey(id)}/${k}`).set(on?{by:me,at:Date.now()}:null);
   if(on&&facDone(id)+1>=MAT.length&&!FAC.photo[facKey(id)])setTimeout(()=>facReadyPhoto(id),300)}
 function facShortForm(id,k){const o=FQ[id]||{};const item=(MAT.find(x=>x[0]===k)||[k,k])[1];
@@ -264,7 +275,8 @@ function facShortCardHTML(){const S=Object.entries(FAC.short||{}).filter(([,x])=
   return `<div class="card anim fqalert"><h3>🔴 Material short <span class="badge">${S.length}</span></h3>${S.map(([sid,x])=>`<div class="aprow"><div style="flex:1;min-width:0"><b>${esc(x.itemName||x.item)}</b> · ${esc(x.c||"")}<div class="sub">${esc(x.note||"")}${x.qty?" · "+esc(x.qty):""} · needed by ${esc(nice(x.needBy||TODAY))} · by ${esc(x.byName||x.by||"")}</div>${x.status==="ordered"?`<div class="sub g">Ordered · arriving ${esc(x.eta?nice(x.eta):"soon")}</div>`:""}</div>${x.status!=="ordered"?`<button class="mini" data-fso="${sid}">Ordered</button>`:""}</div>`).join("")}</div>`}
 // factory incharge home = production queue
 if(typeof renderExec==="function"){const _renderExecFac=renderExec;renderExec=function(slug){const r=_renderExecFac.apply(this,arguments);try{if(isFactory(slug)&&(typeof TTAB==="undefined"||TTAB==="home")&&!JOPEN){facSubscribe();const v=$("view");if(v&&!v.querySelector(".fqq")){const Q=facQueue();const wrap=document.createElement("div");wrap.className="fqq";
-      wrap.innerHTML=facShortCardHTML()+`<div class="sec" style="margin:14px 2px 8px">🏭 Production queue (${Q.length})</div>`+(Q.length?Q.map(o=>facCardHTML(o,true)).join(""):`<div class="card"><div class="sub">No open orders right now.</div></div>`);v.appendChild(wrap);facBind()}}}catch(e){console.warn("fac",e)}return r}}
+      const LT=facLater();const byD={};Q.forEach(o=>{const k=o.due<TODAY?"late":o.due;(byD[k]=byD[k]||[]).push(o)});const dl=k=>k==="late"?"⚠️ Date nikal gayi – abhi tak install nahi":k===TODAY?"Aaj installation":k===addDays(TODAY,1)?"Kal installation":niceDay(k)+" installation";
+        wrap.innerHTML=facShortCardHTML()+`<div class="sec" style="margin:14px 2px 4px">🏭 Material ready karo – agle ${INST_DAYS} din (${Q.length})</div><div class="sub" style="margin:0 2px 8px">Sirf wahi orders jinki installation agle ${INST_DAYS} din me hai. Baaki apne time pe yahan aayenge.</div>`+(Q.length?Object.keys(byD).sort().map(k=>`<div class="sec" style="margin:12px 2px 6px;font-size:12px;${k==="late"?"color:#dc2626":""}">${dl(k)} · ${byD[k].length}</div>`+byD[k].map(o=>facCardHTML(o,true)).join("")).join(""):`<div class="card"><div class="sub">Agle ${INST_DAYS} din ka koi order nahi.</div></div>`)+(LT.length?`<div class="card" style="margin-top:12px"><div class="sub">⏭️ Baad wale ${LT.length} order (${INST_DAYS} din baad) – abhi kaam nahi, time aane pe apne aap yahan aa jayenge.</div></div>`:"");v.appendChild(wrap);facBind()}}}catch(e){console.warn("fac",e)}return r}}
 // owner home: shortage alerts on top
 if(typeof renderOwner==="function"){const _renderOwnerFac=renderOwner;renderOwner=function(){const r=_renderOwnerFac.apply(this,arguments);try{if(isOwner){facSubscribe();const h=facShortCardHTML();if(h){const v=$("view");const d=document.createElement("div");d.innerHTML=h;const first=v.querySelector(".live");first?first.after(d.firstChild):v.prepend(d.firstChild);facBind()}}}catch(e){console.warn("fac owner",e)}return r}}
 // owner field job: factory checklist counts as material ready

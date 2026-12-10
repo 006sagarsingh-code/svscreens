@@ -21,6 +21,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "dispatch.py": ["Near GGN>pawan", "Near VK>govind", "CALLBTNS: 9", "Reschedule: ", "L1: resched", "MOVED: ['resched:", "POOL: ['Near VK']"],
   "live3d.py": ["\"on\":true,\"ready\":true", "1 live right now", "Moving 1", "To Rohan Mehta", "On duty", "SEL: govind", "KILLED: True"],
   "brief.py": ["GPS me gadbad", "3.3 km door", "No Call", "\"ord\": 1", "CRON2: []", "Aaj ka brief"],
+  "twoday.py": ["('FAR FIVE', (None, None))", "('NEAR ONE', ('kuldeep', '", "('NEAR TWO', ('kuldeep', '", "-kuldeep'", "NEAR ONE,NEAR TWO | LATER: 1", "AGLE 2 DIN"],
   "pub.py": ['"me": {"id": "s1"'],
   "notif.py": [],
   "native.py": [],
