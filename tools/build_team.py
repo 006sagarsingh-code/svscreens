@@ -23,6 +23,11 @@ def one(s, old, new, what):
     return s.replace(old, new)
 
 s = LK.read_text(encoding="utf-8")
+# Slab rule (confirmed by Sagar, 11 Dec 2026): feet to 2 decimals, next 0.5 ft, but up to 0.05 ft over a slab stays in that slab.
+SLAB = ('function rcSlabFt(cm){const ft=Math.round(cm/30.48*100+1e-7)/100;const b=Math.floor(ft*2+1e-9)/2;return ft-b<=0.05+1e-9?Math.max(b,0.5):b+0.5}\n'
+        'function rcUnitArea(w,h,min){return Math.max(rcSlabFt(w)*rcSlabFt(h),min||0)}')
+s = re.sub(r"(?:function rcSlabFt\(cm\)\{[^\n]*\n)?function rcUnitArea\(w,h,min\)\{[^\n]*\}", lambda m: SLAB, s, count=1)
+s = re.sub(r"function rcSlab\(cm\)\{[^\n]*?\}(?=\n|function)", "function rcSlab(cm){return Math.round(rcSlabFt(cm)*12)}", s, count=1)
 sync = (T / "owner_sync.js").read_text(encoding="utf-8").strip()
 BOOT = "/* ================= Boot ================= */"
 # 1) owner sync block

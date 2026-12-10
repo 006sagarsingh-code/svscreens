@@ -1293,7 +1293,7 @@ function openLeadVisit(id){const l=PRIV.leads[id];if(!l)return;
 // ---------- QUOTATION CALCULATOR (team + owner) ----------
 let QROWS=[{w:"",h:"",u:"cm"}],QPROD="pm_poly",QINST=null;
 function chargeableSqft(w,h,u){let wi=+w,hi=+h;if(!wi||!hi)return 0;if(u==="cm"){wi/=2.54;hi/=2.54}else if(u==="ft"){wi*=12;hi*=12}
-  const up6=x=>Math.ceil(x/6-1e-9)*6;return up6(wi)*up6(hi)/144}
+  const sf=i=>{const ft=Math.round(i/12*100+1e-7)/100,b=Math.floor(ft*2+1e-9)/2;return ft-b<=0.05+1e-9?Math.max(b,0.5):b+0.5};return sf(wi)*sf(hi)}
 function renderQuote(){const R=rates(),P=R.find(r=>r.k===QPROD)||R[0];const back=isOwner?"more":"exec";
   let rows=QROWS.map((r,i)=>{const a=chargeableSqft(r.w,r.h,r.u);const ca=a?Math.max(a,P.min||0):0;return {r,i,a,ca}});
   const area=rows.reduce((s,x)=>s+x.ca,0),n=rows.filter(x=>x.ca).length;const sub=Math.round(area*P.r);

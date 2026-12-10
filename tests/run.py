@@ -25,6 +25,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "super6.py": ["Abhi kya ho raha hai", "Govind nikla · Anita Sharma · ✅ Order · ₹5,000 liya", "C360: 🔍 Customer 360 | Anita Sharma", "Ye number pehle se hai", "LOST: lost Rate zyada", "Haarne ke kaaran: Rate zyada 1", "ISTEP: 2 MATNO: 1", "Discount 18%", "PDF BLOCKED: True", "DISC: 1"],
   "luxpdf.py": ["PDF quote grand", "PDF final grand", "PAGES quote 10", "PAGES order 8"],
   "prodsheet.py": ["PROD OK"],
+  "slab.py": ["SLAB OK", "field ok"],
   "pub.py": ['"me": {"id": "s1"'],
   "notif.py": [],
   "native.py": [],
