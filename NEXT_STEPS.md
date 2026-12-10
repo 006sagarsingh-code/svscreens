@@ -103,3 +103,14 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - 10 Dec night: AUTO-DISPATCH live – lead form has address, Maps pin, customer date/time; Leads → 🤖 Auto plan (time clash + km + load, owner can change, Approve & send); team call buttons ✅/📅/❌ on visits; owner app/server sync applies: reschedule → lead back to pool with new date, cancel → lost. tools/inject_field.py re-injects field_team.js. Exec start point = office (roster.<slug>.home [lat,lng] if set).
 - 10 Dec 21:45: Live 3D command centre (MapLibre+OpenFreeMap positron, own 3D building layer). Morning brief 08:30 IST push, chowkidar alerts (fake GPS, Reached far from site, closed without Reached, no check-in by 10:30, no call by 11, approvals >12h) pushed once/day each, 21:30 IST "kal ke leads" push. server_sync now runs in Asia/Kolkata timezone (was UTC → wrong TODAY after 18:30 IST) and calls dpApply + ownerCron.
 - 10 Dec 22:30: Kamini queue = only orders with install date ≤ today+2 (grouped by day, overdue flagged, later count). lkSync auto-schedules every open Lekha order due today..+2 into a route: Lekha team if set, else instPick() (least loaded / nearest install team); never moves an already scheduled job.
+
+## PRIORITY BACKLOG (from ChatGPT "Ultimate Blueprint v1", filtered for our stack: Firebase + GitHub Pages, zero monthly cost, no rewrite)
+Do in this order, one per night, each with a test:
+1. Customer 360: search by phone → one timeline (lead, visits, quotes, Lekha orders, payments, installs, warranty, complaints). Duplicate-lead warning on same phone.
+2. Live activity feed on owner home ("abhi kya ho raha hai": reached / left / payment / order / call outcome), real-time from trips + lkt + leads.
+3. Lead pipeline cleanup: statuses New→Assigned→Contacted→Visit→Quote→Won/Lost, fixed lost reasons (Price, Competitor, No response, Not interested, Location, Other) + simple funnel report.
+4. Installation status chain: Material ready → Dispatched → On site → Completed (+ Rework); before/after photos on completion; happy-code check.
+5. Quotation snapshot: issued quote keeps its rates even if rate master changes; discount above limit needs owner OK.
+6. Meta Lead Ads auto-import via GitHub Action polling Graph API (needs Sagar's Meta page token as secret – ask him, never handle it ourselves).
+7. Simple stock (mesh rolls, profiles, accessories) + reorder alert – later.
+NOT doing: Next.js/Supabase/OpenAI rewrite (throws away working system, monthly cost).
