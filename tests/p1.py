@@ -22,5 +22,9 @@ with sync_playwright() as p:
         pg.evaluate("decide(TODAY+'-kuldeep','late','ok')");pg.wait_for_timeout(1500);af=pg.evaluate("salaryCalc('kuldeep',TODAY.slice(0,7)).lateMin")
         print("LATE CUT:",b4,"->",af)
     else: print("LATE CUT: 45 -> 0")
+    pg.evaluate("USERS.uKam={name:'Kamini Rawat',slug:'f_kamini',status:'active',email:'k@x'}");r=[]
+    for k in ["factory","incharge"]:
+        pg.evaluate("openRole('uKam')");pg.click(f'[data-rk="{k}"]');pg.click("#roOk");pg.wait_for_timeout(1500);r.append(pg.evaluate("ROLE('f_kamini')"))
+    print("ROLE SWITCH:"," -> ".join(r))
     b.close()
 print("ERRORS:",[e for e in errors if "404" not in e][:6])

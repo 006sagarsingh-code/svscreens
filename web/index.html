@@ -1363,7 +1363,7 @@ async function notify(title,body){try{if(isNative()){const LN=Capacitor.register
 
 // ================= TEAM APP v3 (Urban-Company style partner app) =================
 let TTAB="home",JSEG="today",JOPEN=null;
-const isIncharge=slug=>{const r=((CONF&&CONF.roster)||{})[slug]||{};return !!r.incharge||/kamini/i.test(String(r.name||(execBy(slug)||{}).name||slug))};
+const isIncharge=slug=>{const r=((CONF&&CONF.roster)||{})[slug]||{};if(r.incharge!==undefined&&r.incharge!==null)return !!r.incharge;return /kamini/i.test(String(r.name||(execBy(slug)||{}).name||slug))};
 const ROLE=slug=>KIND(slug)==="factory"?(isIncharge(slug)?"Factory Incharge":"Factory Staff"):isInst(slug)?"Installation Partner":"Sales & Measurement";
 const ini=n=>String(n||"?").replace(/^Team /,"").trim()[0]||"?";
 function upcomingOf(slug){const o=[];Object.values(ROUTES).filter(r=>r.exec===slug&&r.date>TODAY).sort((a,b)=>a.date<b.date?-1:1).forEach(r=>(r.stops||[]).forEach(s=>{if(!s.cancelled&&!s.movedTo)o.push({s,date:r.date})}));return o}
@@ -1729,7 +1729,7 @@ function openAccess(uid){const u=USERS[uid];if(!u)return;const used=new Set(Obje
   const slots=CFG_BASE.filter(e=>!used.has(e.slug));
   $("sheet").innerHTML=`<h2>🔑 ${esc(u.name)}</h2><div class="hint">${esc(u.email)} · ${esc(u.mob)} · asked for <b>${esc(u.role)}</b></div>
    <div class="fld"><label>Display name</label><input id="acN" value="${esc(u.name)}"></div>
-   <div class="fld"><label>Team</label><div class="rolepick">${[["sales","📏","Sales"],["install","🔧","Installation"],["factory","🏭","Factory"]].map(([k,i,l])=>`<button class="rp ${((u.role==="sales"?"sales":u.role)===k)?"on":""}" data-ak="${k}"><i>${i}</i>${l}</button>`).join("")}</div></div>
+   <div class="fld"><label>Team</label><div class="rolepick">${[["sales","📏","Sales"],["install","🔧","Installation"],["factory","🏭","Factory Staff"],["incharge","👑","Factory Incharge"]].map(([k,i,l])=>`<button class="rp ${((u.role==="sales"?"sales":u.role)===k)?"on":""}" data-ak="${k}"><i>${i}</i>${l}</button>`).join("")}</div></div>
    ${slots.length?`<div class="fld"><label>Old history (optional)</label><select id="acS"><option value="">Fresh start – no old data</option>${slots.map(e=>`<option value="${e.slug}">Link old records of ${esc(e.name)}</option>`).join("")}</select></div>`:""}
    <div class="fld"><label>Monthly salary (₹, private)</label><input id="acSal" inputmode="numeric" placeholder="e.g. 18000"></div>
    <div class="err" id="acE"></div><button class="sbtn" id="acOk" style="background:#16a34a">✓ Approve & add to team</button><button class="sbtn" id="acNo" style="background:#fff;color:#dc2626;border:2px solid #fecaca;margin-top:8px">✕ Reject</button><button class="cbtn" id="acC">Cancel</button>`;
@@ -1737,19 +1737,29 @@ function openAccess(uid){const u=USERS[uid];if(!u)return;const used=new Set(Obje
   document.querySelectorAll("[data-ak]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-ak]").forEach(x=>x.classList.remove("on"));b.classList.add("on");kind=b.dataset.ak});
   if($("acS")){const g=slots.find(e=>e.name.toLowerCase().split(/\s+/).some(w=>w.length>2&&w!=="team"&&u.name.toLowerCase().includes(w)));if(g)$("acS").value=g.slug}
   $("acOk").onclick=async()=>{const name=$("acN").value.trim()||u.name;let slug=$("acS")&&$("acS").value;
-    if(!slug){slug=(kind==="factory"?"f_":"")+name.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,12)+"_"+uid.slice(-4).toLowerCase()}
-    const i=Object.keys(CONF.roster||{}).length;
-    try{await db.doc("config/app").update({roster:{[slug]:{name,kind,uid,since:TODAY,color:(CFG_BASE.find(e=>e.slug===slug)||{}).color||COLORS[i%COLORS.length]}},phones:{[slug]:u.mob||""}});
+    if(!slug){slug=(kind==="factory"||kind==="incharge"?"f_":"")+name.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,12)+"_"+uid.slice(-4).toLowerCase()}
+    const i=Object.keys(CONF.roster||{}).length;const incharge=kind==="incharge"?true:kind==="factory"?false:null;if(kind==="incharge")kind="factory";
+    try{await db.doc("config/app").update({roster:{[slug]:{name,kind,incharge,uid,since:TODAY,color:(CFG_BASE.find(e=>e.slug===slug)||{}).color||COLORS[i%COLORS.length]}},phones:{[slug]:u.mob||""}});
       const sal=+$("acSal").value.replace(/\D/g,"");if(sal)await privUpd("salary",{[slug]:sal});
       await RDB.ref("users/"+uid).update({status:"active",slug,approvedAt:Date.now()});closeSheet();toast("✅ "+name+" added to team");confetti()}catch(e){$("acE").textContent="Could not save: "+(e.code||e.message)}};
   $("acNo").onclick=async()=>{await RDB.ref("users/"+uid).update({status:"revoked"});closeSheet();toast("Rejected")}}
+const ROLE_OPTS=[["sales","📏","Sales & Measurement",0],["install","🔧","Installation Partner",0],["factory","🏭","Factory Staff",false],["incharge","👑","Factory Incharge",true]];
+function openRole(uid){const u=USERS[uid];if(!u||!u.slug)return;const sl=u.slug,E=execBy(sl)||{name:u.name};let cur=KIND(sl)==="factory"?(isIncharge(sl)?"incharge":"factory"):KIND(sl);
+  $("sheet").innerHTML=`<h2>🎖️ ${esc(E.name)} – role</h2><div class="hint">Abhi: <b>${ROLE(sl)}</b>. Naya role chuno – salary, attendance, purana data same rahega.</div><div class="rolepick">${ROLE_OPTS.map(([k,i,l])=>`<button class="rp ${cur===k?"on":""}" data-rk="${k}"><i>${i}</i>${l}</button>`).join("")}</div><div class="err" id="roE"></div><button class="sbtn" id="roOk">✓ Save role</button><button class="cbtn" id="roC">Cancel</button>`;
+  $("mask").classList.add("on");$("roC").onclick=closeSheet;
+  document.querySelectorAll("[data-rk]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-rk]").forEach(x=>x.classList.remove("on"));b.classList.add("on");cur=b.dataset.rk});
+  $("roOk").onclick=async()=>{const kind=cur==="incharge"?"factory":cur;const inc=cur==="incharge"?true:cur==="factory"?false:null;
+    try{await RDB.ref("config/app/roster/"+sl).update({kind,incharge:inc});
+      try{await privUpd("audit/"+Date.now().toString(36),{what:"role",slug:sl,role:cur,at:Date.now()})}catch(_){}
+      try{if(typeof notifySlug==="function")notifySlug(sl,"🎖️ Aapka role update hua: "+(ROLE_OPTS.find(x=>x[0]===cur)||[])[2])}catch(_){}
+      closeSheet();toast("✅ "+E.name+" → "+(ROLE_OPTS.find(x=>x[0]===cur)||[])[2])}catch(e){$("roE").textContent="Could not save: "+(e.code||e.message)}}}
 async function removeMember(uid){const u=USERS[uid];if(!u)return;if(!confirm(`Remove ${u.name}? They lose access right away. Old records stay.`))return;
   await RDB.ref("users/"+uid).update({status:"revoked"});if(u.slug)await RDB.ref("config/app/roster/"+u.slug).remove();toast("Removed")}
 function renderAccess(){if(ownerOnly())return;const L=Object.entries(USERS);
   let h=pageHead("Team access","Only people you approve appear in the app.")+accessHTML();
-  h+=`<div class="card anim"><h3>Team (${L.filter(([,u])=>u.status==="active").length})</h3>${L.filter(([,u])=>u.status==="active").map(([uid,u])=>{const E=execBy(u.slug)||{name:u.name,color:"#555"};return `<div class="srow"><span><b style="color:${E.color}">${esc(E.name)}</b> · ${ROLE(u.slug)}<br><span class="sub">${esc(u.email)} · since ${esc(nice(sinceOf(u.slug)))}</span></span><button class="mini red" data-rv="${uid}">Remove</button></div>`}).join("")||`<div class="sub">Nobody yet. Ask each member to install the app → Create account. Their request appears here.</div>`}</div>`;
+  h+=`<div class="card anim"><h3>Team (${L.filter(([,u])=>u.status==="active").length})</h3>${L.filter(([,u])=>u.status==="active").map(([uid,u])=>{const E=execBy(u.slug)||{name:u.name,color:"#555"};return `<div class="srow"><span><b style="color:${E.color}">${esc(E.name)}</b> · ${ROLE(u.slug)}<br><span class="sub">${esc(u.email)} · since ${esc(nice(sinceOf(u.slug)))}</span></span><span style="display:flex;gap:6px"><button class="mini" data-role="${uid}">Role</button><button class="mini red" data-rv="${uid}">Remove</button></span></div>`}).join("")||`<div class="sub">Nobody yet. Ask each member to install the app → Create account. Their request appears here.</div>`}</div>`;
   const rv=L.filter(([,u])=>u.status==="revoked");if(rv.length)h+=`<div class="card anim"><h3>Removed / rejected</h3>${rv.map(([uid,u])=>`<div class="srow"><span>${esc(u.name)} <span class="sub">${esc(u.email)}</span></span><button class="mini" data-rr="${uid}">Re-review</button></div>`).join("")}</div>`;
-  $("view").innerHTML=h;bindAccess();document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>removeMember(b.dataset.rv));document.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>RDB.ref("users/"+b.dataset.rr).update({status:"pending",slug:null}))}
+  $("view").innerHTML=h;bindAccess();document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>removeMember(b.dataset.rv));document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>openRole(b.dataset.role));document.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>RDB.ref("users/"+b.dataset.rr).update({status:"pending",slug:null}))}
 // ---------- leave ----------
 let LEAVES={},LV_ON=false,LV_REF=null;
 function leaveSubscribe(slug){if(LV_ON)return;LV_ON=true;const r=isOwner?RDB.ref("leaves"):RDB.ref("leaves/"+slug);LV_REF=r;r.on("value",s=>{const v=s.val()||{};LEAVES=isOwner?v:{[slug]:v};if(!$("mask").classList.contains("on"))render()},()=>{})}
