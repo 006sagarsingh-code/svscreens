@@ -15,6 +15,7 @@ const URL="https://006sagarsingh-code.github.io/svscreens/";const RUN_MS=Number(
   if(!who.email){console.log("owner account has no email – stop");await b.close();process.exit(1)}
   await pg.reload({waitUntil:"load"});await pg.waitForTimeout(RUN_MS);
   try{await pg.evaluate(async()=>{if(typeof dpApply==="function")await dpApply()})}catch(_){}
+  try{const n=await pg.evaluate(async()=>{if(typeof lkSync==="function")await lkSync(true);const t2=addDays(TODAY,2);const J=Object.values(PRIV.jobs||{}).filter(j=>j.lkId&&j.due&&j.due>=TODAY&&j.due<=t2&&!["installed","cancelled"].includes(j.status));return {due2:J.length,scheduled:J.filter(j=>j.stopId&&j.team).length,factoryQueue:typeof facQueue==="function"?facQueue().length:null}});console.log("2-day plan:",JSON.stringify(n))}catch(e){console.log("2-day err",e.message)}
   try{const c=await pg.evaluate(async()=>typeof ownerCron==="function"?await ownerCron():"no cron");console.log("cron:",JSON.stringify(c))}catch(e){console.log("cron err",e.message)}
   const st=await pg.evaluate(()=>({owner:typeof isOwner!=="undefined"&&isOwner,priv:typeof PRIV_ON!=="undefined"&&PRIV_ON,lekhaFrame:!!document.getElementById("lkSync"),jobs:typeof PRIV!=="undefined"?Object.keys(PRIV.jobs||{}).length:0}));
   const sync=(await db.ref("lkt/config/sync").get()).val();
