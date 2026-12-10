@@ -6817,15 +6817,20 @@ function lktDec(v){if(v&&typeof v.j==="string"){try{return JSON.parse(v.j)}catch
 function lktIsDirect(j){if(!j||j.kind!=="order")return false;if(j.status==="cancelled"||j.status==="removed"||j.removed)return false;
   if(j.source==="Dealer")return false;if(LKT_DEALER.test(String(j.dealer||"")+" "+String(j.account||"")))return false;
   if(j.account&&!/DIRECT|SV SCREENS/i.test(j.account))return false;return true}
-function lktWindow(j){const t=today();if(j.status==="done")return String(j.doneAt||"")>=addDay(t,-60);return String(j.dueDate||"")>=addDay(t,-30)}
+function lktWindow(j){const t=today();if(j.status==="open")return true;if(j.status==="done")return String(j.doneAt||"")>=addDay(t,-60);return String(j.dueDate||"")>=addDay(t,-30)}
 function lktTeamName(j){try{return typeof j.team==="number"&&icCfg.teams[j.team]?icCfg.teams[j.team].name:""}catch(_){return ""}}
+/* ONE balance formula (used by the team mirror, field app, receipts): Lekha's own jobMoney + team collections waiting for owner OK.
+   balance = order value − received (advance + part payments) ; collect today = balance − pending collections. All amounts in paise. */
+function svPendFor(jid){let p=0;for(const u in (LKT.pay||{}))for(const id in LKT.pay[u]){const x=LKT.pay[u][id];if(x&&x.status==="pending"&&x.kind!=="notpaid"&&x.jobId===jid)p+=Math.round(Number(x.amount||0)*100)}return p}
+function svMoney(j,mo,modes){mo=mo||jobMoney(j);const val=mo.gross||mo.value||0,got=mo.got||0;const due=Math.max(0,mo.due>0?mo.due:(val-got));const pend=svPendFor(j.id);
+  return {got,due,val,pend,col:Math.max(0,due-pend),modes:modes||[]}}
 function lktBuild(){const J={},ids=new Set();
   for(const j of jobs.values()){if(!lktIsDirect(j)||!lktWindow(j))continue;ids.add(j.id);
     const mo=jobMoney(j);const modes=[...new Set([...entries.values()].filter(e=>e.status==="active"&&e.jobId===j.id&&e.type==="receipt").flatMap(e=>e.splits&&e.splits.length>1?e.splits.map(p=>p.mode):[e.mode]).filter(Boolean))].map(m=>m==="Bank"?"BANK TRANSFER":String(m).toUpperCase());
     J[j.id]={kind:"order",status:j.status,customer:j.customer||"",phone:j.phone||"",address:j.address||"",product:j.product||"",details:j.details||"",
       items:(j.items||[]).map(x=>({desc:x.desc||"",size:x.size||"",qty:x.qty||0,area:x.area||0,amount:x.amount||0})),dueDate:j.dueDate||"",dueTime:j.dueTime||"",doneAt:j.doneAt||"",orderDate:j.orderDate||"",createdAt:j.createdAt||"",
       source:j.source||"Direct",account:j.account||"",team:typeof j.team==="number"?j.team:null,_tn:lktTeamName(j),installers:j.installers||[],ordNo:j.ordNo||ordNoOf(j.id)||0,ordFy:jobFy(j),bill:billNo(j.id),quoteNo:j.quoteNo||"",wc:j.wc||null,
-      _m:{got:mo.got||0,due:Math.max(mo.due||0,0),val:mo.gross||mo.value||0,modes}}}
+      _m:svMoney(j,mo,modes)}}
   const R={};for(const r of rcRecs.values()){const jid=r.jobId||r.convertedJobId;if(!jid||!ids.has(jid))continue;
     const o=JSON.parse(JSON.stringify(r));for(const k of ["id","byId","history","teamQ","_qreq","fu","lostWhy","visitId"])delete o[k];R[r.id]=o}
   return {J,R}}

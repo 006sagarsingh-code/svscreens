@@ -84,3 +84,10 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - Fonts self-hosted in web/fonts (Cormorant Garamond headings, Manrope text; OFL).
 - Customer tracking page t.html restyled directly (gold steps, ETA tiles, happy-code ticket, executive card, rating).
 - Motion: tap ripple + haptic, gold shine on headers, cards animate only right after opening a screen.
+
+## 10 Dec 2026 – Upgrade doc Phase 1
+- Money: svMoney() in owner_sync = one formula (balance = value − received; collect today = balance − pending team collections). Mirror now has all open orders + _m.pend/_m.col. Field app decodes the mirror (Advance ₹0 bug was a missing decode). Job card: Total · Received · Awaiting owner approval · Collect today; dealer orders show "office call".
+- Subframe: svRowText() – rows without W×H print the section as entered (no "X CM").
+- Late IN / early OUT: approval cards (owner push via apprNotify), approved = no cut; team can no longer pick "approved by owner".
+- Kamini: Factory Incharge (roster flag incharge or name), Factory section on home, factory metrics in Team performance.
+- Test: tests/p1.py.

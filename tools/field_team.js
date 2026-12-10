@@ -73,15 +73,18 @@ function lkSlugOfTeam(name){const R=(CONF&&CONF.roster)||{};const k=lkKey(name);
 function lkTeamIdx(slug){const R=(CONF&&CONF.roster)||{};const nm=lkKey((R[slug]||{}).name||slug);return LKJ_CACHE.teams.findIndex(t=>lkKey(t.name)===nm||lkKey(t.name)===lkKey(slug))}
 async function lkJobWrite(lid,upd,hist){const ref=RDB.ref("lk/jobs/"+lid);const v=(await ref.get()).val();const j=lkDec(v);if(!j)return false;const n={...j,...upd};
   if(hist)n.history=[...(j.history||[]),{at:new Date().toISOString(),by:"field-app",...hist}].slice(-40);await ref.set({j:JSON.stringify(n),m:(v&&v.m)||null,t:Date.now()});LKJ_CACHE.jobs[lid]=n;return true}
+/* one row → one line. Rows without width/height (subframe, profile lengths) print the section/length as entered – never "X CM". */
+function svRowText(x){const w=String(x.w??"").trim(),h=String(x.h??"").trim();const size=w&&h&&Number(w)>0&&Number(h)>0?`${w} x ${h} cm`:"";
+  const d=String(x.d||"").replace(/\s+-\s+/g," · ");return [x.loc,size,d,x.col,Number(x.q)>1?x.q+" PCS":""].filter(Boolean).join(" · ")}
 function lkView(lid,j,rc,m){const mob=String(j.phone||"").replace(/\D/g,"").slice(-10);const mats=j.materials||[];
-  const items=rc&&rc.rows?rc.rows.map(x=>[x.loc,`${x.w} x ${x.h} cm`,x.d,x.col,Number(x.q)>1?x.q+" PCS":""].filter(Boolean).join(" – ")).join("\n"):(j.details||j.product||"");
+  const items=rc&&rc.rows?rc.rows.map(svRowText).join("\n"):(j.details||j.product||"");
   const o={name:String(j.customer||"").toUpperCase(),mob,addr:j.address||"",items:String(items).toUpperCase(),source:j.source==="Dealer"?(j.dealer||"Dealer"):"Direct",product:j.product||"Pleated Mosquito Mesh Door",
-    total:Math.round(((m&&m.val)||0)/100)||Math.round(Number(j.value||0)/100)||0,adv:Math.round(((m&&m.got)||0)/100),orderDate:j.orderDate||TODAY,due:j.dueDate||"",note:["LEKHA",j.ordNo?"ORDER "+j.ordNo:"",j.dealer||"",mob.length<10?"⚠ MOBILE LEKHA ME THEEK KARO":""].filter(Boolean).join(" · "),
+    total:Math.round(((m&&m.val)||0)/100)||Math.round(Number(j.value||0)/100)||0,adv:Math.round(((m&&m.got)||0)/100),pend:Math.round(((m&&m.pend)||0)/100),lkCol:m?Math.round((m.col||0)/100):null,dealer:j.source==="Dealer"||/aerova|nexora|living/i.test(String(j.dealer||"")+" "+String(j.account||""))?1:0,orderDate:j.orderDate||TODAY,due:j.dueDate||"",note:["LEKHA",j.ordNo?"ORDER "+j.ordNo:"",j.dealer||"",mob.length<10?"⚠ MOBILE LEKHA ME THEEK KARO":""].filter(Boolean).join(" · "),
     mat:mats.length&&mats.every(x=>x.ok)?Object.fromEntries(MAT.map(([k])=>[k,true])):{},lkMat:mats.map(x=>(x.ok?"✓ ":"○ ")+(x.n||"")).join("  "),lkId:lid};
   const ll=String(j.mapLink||"").match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);if(ll)o.ll=[+ll[1],+ll[2]];if(/^https:\/\//.test(j.mapLink||""))o.link=j.mapLink;return o}
 async function lkSchedule(fid,slug,date,why){const o=PRIV.jobs[fid];if(!o)return false;
   {const ex=((ROUTES[date+"-"+slug]||{}).stops||[]).find(x=>x&&!x.movedTo&&!x.cancelled&&o.mob&&String(x.mob||"").slice(-10)===o.mob);if(ex){await _privUpdLk("jobs/"+fid,{team:slug,date,time:ex.time||"",stopId:ex.id,status:"scheduled"});return false}}
-  const s=stopBase({name:o.name,mob:o.mob,addr:o.addr,link:o.link,ll:o.ll,date,time:o.time||"Time to be confirmed"});s.product=o.product;s.work=(o.product||"Installation")+" – installation";s.items=o.items||"";const due=Math.max(0,(o.total||0)-(o.adv||0)-(o.collected||0));if(due&&o.source==="Direct")s.collect=due;s.src="job:"+fid;if(o.note)s.note=o.note;
+  const s=stopBase({name:o.name,mob:o.mob,addr:o.addr,link:o.link,ll:o.ll,date,time:o.time||"Time to be confirmed"});s.product=o.product;s.work=(o.product||"Installation")+" – installation";s.items=o.items||"";const due=Math.max(0,(o.total||0)-(o.adv||0)-(o.pend||0)-(o.collected||0));if(due&&o.source==="Direct"&&!o.dealer)s.collect=due;s.src="job:"+fid;if(o.note)s.note=o.note;
   if(o.stopId&&o.team&&o.date){const r=ROUTES[o.date+"-"+o.team];if(r){await db.doc("routes/"+o.date+"-"+o.team).update({stops:(r.stops||[]).map(x=>x.id===o.stopId?Object.assign({},x,{movedTo:date,movedWhy:why}):x)})}}
   await addStop(slug,date,s);await _privUpdLk("jobs/"+fid,{team:slug,date,time:s.time,stopId:s.id,status:"scheduled"});return true}
 async function lkSync(force){if(LKJ_BUSY||!isOwner||!PRIV_ON||!window.RDB)return;if(!force&&Date.now()-LKJ_LAST<25000)return;LKJ_BUSY=true;LKJ_LAST=Date.now();let auto=[];
@@ -93,7 +96,7 @@ async function lkSync(force){if(LKJ_BUSY||!isOwner||!PRIV_ON||!window.RDB)return
       if(j.status==="cancelled"||j.status==="removed"){if(f&&!["installed","cancelled"].includes(f.status))await _privUpdLk("jobs/"+fid,{status:"cancelled",lkNote:"Lekha me cancel"});continue}
       if(j.status==="done"){if(f&&f.status!=="installed")await _privUpdLk("jobs/"+fid,{status:"installed",installedAt:f.installedAt||Date.parse((j.doneAt||TODAY)+"T18:00:00")});continue}
       if(j.status!=="open")continue;
-      const v=lkView(lid,j,rows[lid],(M[lid]||{})._m);
+      const v=lkView(lid,j,rows[lid],(lkDec(M[lid])||{})._m);
       if(!f){fid="lk_"+lid.replace(/[.#$\[\]\/]/g,"_");await privSet("jobs/"+fid,{...v,status:"production",created:Date.now()});PRIV.jobs[fid]={...v,status:"production"}}
       else{const ch={};for(const k in v){if(JSON.stringify(f[k]??null)!==JSON.stringify(v[k]??null))ch[k]=v[k]}if(Object.keys(ch).length)await _privUpdLk("jobs/"+fid,ch)}
       // Lekha plan → route (today / tomorrow only)
@@ -139,3 +142,12 @@ if(typeof gpsPush==="function"){const _gpsPushWeb=gpsPush;
     gpsnSend("live/"+slug,"PUT",v).then(ok=>{if(!ok)RDB.ref("live/"+slug).set(v).catch(()=>{})});
     try{geoSites(slug,ll)}catch(e){}
     if(now-GPS.lastPath>60000){GPS.lastPath=now;const pt=[+lat.toFixed(5),+lng.toFixed(5),now];gpsnSend("path/"+TODAY+"-"+slug,"POST",pt).then(ok=>{if(!ok)RDB.ref("path/"+TODAY+"-"+slug).push(pt).catch(()=>{})})}}}
+/* ===== 🛂 push to owner for every new attendance approval (late IN, early OUT, away IN/OUT) – runs in the owner app and the cloud sync ===== */
+let APN_BUSY=false;
+async function apprNotify(){if(APN_BUSY||!isOwner||!window.SVN||typeof pendingApprovals!=="function")return;APN_BUSY=true;
+  try{const u=firebase.auth().currentUser;if(!u)return;const P=pendingApprovals();if(!P.length)return;const done=(await RDB.ref("private/apprN").get()).val()||{};
+    for(const x of P.slice(0,12)){const id=(x.t.date+"-"+x.t.exec+"_"+x.k).replace(/[.#$\[\]\/]/g,"_");if(done[id])continue;const E=execBy(x.t.exec)||{name:x.t.exec};
+      const what=x.k==="late"?`Late IN ${dur(Math.ceil((x.min||0)/15)*15)}`:x.k==="early"?`Early OUT ${dur(Math.ceil((x.min||0)/15)*15)}`:x.k==="in"?"IN away from factory":"OUT away from factory";
+      await SVN.send(u.uid,{title:`🛂 ${E.name} · ${what}`,body:`${x.ev&&(x.ev.reason||x.ev.note||(x.ev.geo&&x.ev.geo.why))||"No reason given"} · Approve or reject`,url:"./#v=owner",kind:"att"});
+      await RDB.ref("private/apprN/"+id).set(Date.now())}}catch(e){console.warn("apprNotify",e)}finally{APN_BUSY=false}}
+setInterval(()=>{if(typeof DATA_ON!=="undefined"&&DATA_ON)apprNotify()},60000);setTimeout(()=>{try{apprNotify()}catch(_){}},15000);

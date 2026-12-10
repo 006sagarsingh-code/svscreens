@@ -6798,15 +6798,20 @@ function lktDec(v){if(v&&typeof v.j==="string"){try{return JSON.parse(v.j)}catch
 function lktIsDirect(j){if(!j||j.kind!=="order")return false;if(j.status==="cancelled"||j.status==="removed"||j.removed)return false;
   if(j.source==="Dealer")return false;if(LKT_DEALER.test(String(j.dealer||"")+" "+String(j.account||"")))return false;
   if(j.account&&!/DIRECT|SV SCREENS/i.test(j.account))return false;return true}
-function lktWindow(j){const t=today();if(j.status==="done")return String(j.doneAt||"")>=addDay(t,-60);return String(j.dueDate||"")>=addDay(t,-30)}
+function lktWindow(j){const t=today();if(j.status==="open")return true;if(j.status==="done")return String(j.doneAt||"")>=addDay(t,-60);return String(j.dueDate||"")>=addDay(t,-30)}
 function lktTeamName(j){try{return typeof j.team==="number"&&icCfg.teams[j.team]?icCfg.teams[j.team].name:""}catch(_){return ""}}
+/* ONE balance formula (used by the team mirror, field app, receipts): Lekha's own jobMoney + team collections waiting for owner OK.
+   balance = order value − received (advance + part payments) ; collect today = balance − pending collections. All amounts in paise. */
+function svPendFor(jid){let p=0;for(const u in (LKT.pay||{}))for(const id in LKT.pay[u]){const x=LKT.pay[u][id];if(x&&x.status==="pending"&&x.kind!=="notpaid"&&x.jobId===jid)p+=Math.round(Number(x.amount||0)*100)}return p}
+function svMoney(j,mo,modes){mo=mo||jobMoney(j);const val=mo.gross||mo.value||0,got=mo.got||0;const due=Math.max(0,mo.due>0?mo.due:(val-got));const pend=svPendFor(j.id);
+  return {got,due,val,pend,col:Math.max(0,due-pend),modes:modes||[]}}
 function lktBuild(){const J={},ids=new Set();
   for(const j of jobs.values()){if(!lktIsDirect(j)||!lktWindow(j))continue;ids.add(j.id);
     const mo=jobMoney(j);const modes=[...new Set([...entries.values()].filter(e=>e.status==="active"&&e.jobId===j.id&&e.type==="receipt").flatMap(e=>e.splits&&e.splits.length>1?e.splits.map(p=>p.mode):[e.mode]).filter(Boolean))].map(m=>m==="Bank"?"BANK TRANSFER":String(m).toUpperCase());
     J[j.id]={kind:"order",status:j.status,customer:j.customer||"",phone:j.phone||"",address:j.address||"",product:j.product||"",details:j.details||"",
       items:(j.items||[]).map(x=>({desc:x.desc||"",size:x.size||"",qty:x.qty||0,area:x.area||0,amount:x.amount||0})),dueDate:j.dueDate||"",dueTime:j.dueTime||"",doneAt:j.doneAt||"",orderDate:j.orderDate||"",createdAt:j.createdAt||"",
       source:j.source||"Direct",account:j.account||"",team:typeof j.team==="number"?j.team:null,_tn:lktTeamName(j),installers:j.installers||[],ordNo:j.ordNo||ordNoOf(j.id)||0,ordFy:jobFy(j),bill:billNo(j.id),quoteNo:j.quoteNo||"",wc:j.wc||null,
-      _m:{got:mo.got||0,due:Math.max(mo.due||0,0),val:mo.gross||mo.value||0,modes}}}
+      _m:svMoney(j,mo,modes)}}
   const R={};for(const r of rcRecs.values()){const jid=r.jobId||r.convertedJobId;if(!jid||!ids.has(jid))continue;
     const o=JSON.parse(JSON.stringify(r));for(const k of ["id","byId","history","teamQ","_qreq","fu","lostWhy","visitId"])delete o[k];R[r.id]=o}
   return {J,R}}
@@ -7249,7 +7254,7 @@ function tmMine(j){const me=key(TM.name).replace(/^team\s+/,"");const tn=key(j._
 function tmWcCard(j){const st=j.wc&&j.wc.joinedTo?`<span class="tmpill">In card of ${esc((jobs.get(j.wc.joinedTo)||{}).bill||"")}</span>`:j.wc&&j.wc.no?`<span class="tmpill ok">✓ Certificate ${esc(j.wc.no)}${j.wc.sent?" · sent":""}</span>`:`<span class="tmpill no">Certificate not made</span>`;
   const dt=j.status==="done"?"Installed "+dLabel(j.doneAt||""):"Installation "+dLabel(j.dueDate||"");
   return `<div class="tmcard"><div class="tmrow"><div><b>${esc(j.customer)}</b><div class="sub">${esc(j.bill||"")} · ${esc(dt)}${j._tn?" · "+esc(j._tn):""}</div></div>${st}</div>
-   <div class="sub" style="margin:6px 0">📍 ${esc(String(j.address||"").slice(0,120))}<br>🧾 ${esc(j.product||j.details||"")}${j._m&&j._m.due>0?` · <b class="neg">Balance ${fmt(j._m.due)} to collect</b>`:""}</div>
+   <div class="sub" style="margin:6px 0">📍 ${esc(String(j.address||"").slice(0,120))}<br>🧾 ${esc(j.product||j.details||"")}${j._m&&j._m.due>0?` · <b class="neg">Collect today ${fmt(j._m.col??j._m.due)}</b>${j._m.pend?` <span class="sub">(${fmt(j._m.pend)} awaiting owner approval)</span>`:""}`:""}</div>
    <button type="button" class="btn" style="width:100%" data-tmwc="${j.id}">${j.wc&&j.wc.no?"🛡 Open certificate":"🛡 Make warranty certificate"}</button></div>`}
 function tmWcList(){if(!TM.ready.jobs)return `<div class="card"><div class="sub">Loading sites…</div></div>`;
   const q=key(TM.search);const L=[...jobs.values()].filter(j=>!q||key(j.customer+" "+j.phone+" "+j.address+" "+j.bill).includes(q)).sort((a,b)=>String(b.doneAt||b.dueDate).localeCompare(String(a.doneAt||a.dueDate)));
@@ -7347,7 +7352,7 @@ function tmPList(){const C=tmCash();const q=key(TM.search);
    <input class="tmsearch" data-tmsearch value="${esc(TM.search)}" placeholder="Search customer, mobile, order no.">`;
   if(!TM.ready.jobs)return h+`<div class="sub">Loading…</div>`;
   const td=today(),isT=j=>j.dueDate===td||String(j.doneAt||"")===td;const LT=L.filter(isT),LR=L.filter(j=>!isT(j));
-  const card=j=>{const due=j._m&&j._m.due||0;return `<div class="tmcard"><div class="tmrow"><div><b>${esc(j.customer)}</b><div class="sub">${esc(j.bill||"")} · ${j.status==="done"?"Installed "+esc(dLabel(j.doneAt)):"Install "+esc(dLabel(j.dueDate))}</div></div>${due>0?`<span class="tmpill no">Due ${fmt(due)}</span>`:j.status==="done"?`<span class="tmpill ok">Clear</span>`:`<span class="tmpill">Open order</span>`}</div>
+  const card=j=>{const due=j._m?(j._m.col??j._m.due)||0:0;return `<div class="tmcard"><div class="tmrow"><div><b>${esc(j.customer)}</b><div class="sub">${esc(j.bill||"")} · ${j.status==="done"?"Installed "+esc(dLabel(j.doneAt)):"Install "+esc(dLabel(j.dueDate))}</div></div>${due>0?`<span class="tmpill no">Due ${fmt(due)}</span>`:j.status==="done"?`<span class="tmpill ok">Clear</span>`:`<span class="tmpill">Open order</span>`}</div>
     <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn sm tmok" data-tmpay="${j.id}">💰 Payment received</button><button type="button" class="btn sm ghost" data-tmnop="${j.id}">✕ Not paid</button></div></div>`};
   h+=`<div class="tmsec">📌 Today's sites (${LT.length})</div>`+(LT.length?LT.map(card).join(""):`<div class="sub" style="margin:0 2px 8px">No direct site scheduled today.</div>`);
   h+=`<div class="tmsec">Other direct orders (${LR.length})</div>`+(LR.length?LR.slice(0,q?40:15).map(card).join(""):`<div class="sub">No other order.</div>`);
@@ -7355,7 +7360,7 @@ function tmPList(){const C=tmCash();const q=key(TM.search);
   const S=Object.entries(TM.sub).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,10);
   if(S.length)h+=`<div class="tmsec">Cash handed over</div>`+S.map(([id,x])=>`<div class="tmcard"><div class="tmrow"><div><b>${fmt((Number(x.amount)||0)*100)} → ${esc(x.to)}</b><div class="sub">${esc(dLabel(x.date))}</div></div>${x.status==="approved"?`<span class="tmpill ok">✓ Received</span>`:x.status==="rejected"?`<span class="tmpill no">Not received</span>`:`<span class="tmpill wait">⏳ Owner check</span>`}</div></div>`).join("");
   return h}
-function tmPayForm(jid){const j=jobs.get(jid);if(!j)return;const due=j._m&&j._m.due?j._m.due/100:"";let shot="";
+function tmPayForm(jid){const j=jobs.get(jid);if(!j)return;const due=j._m&&(j._m.col??j._m.due)?(j._m.col??j._m.due)/100:"";let shot="";
   openSheet({title:"💰 Payment · "+esc(j.customer),body:`<div class="tminfo" style="margin-bottom:10px">${esc(j.bill||"")}${due?` · balance <b>${fmt(due*100)}</b>`:""}</div>
     <div class="fgrid">${fld("Amount received (₹)",`<input id="tpA" inputmode="decimal" value="${esc(due)}" placeholder="0">`)}${fld("Date",`<input type="date" id="tpD" value="${today()}" max="${today()}">`)}
     ${fld("Received as",`<div class="chips">${TM_RECV.map(([v,l],i)=>`<button type="button" class="chip" data-tpm="${v}" aria-pressed="${i===0}">${l}</button>`).join("")}</div>`,"full")}
@@ -7364,7 +7369,7 @@ function tmPayForm(jid){const j=jobs.get(jid);if(!j)return;const due=j._m&&j._m.
     foot:`<button class="btn ghost" type="button" id="tpOnly">Save only</button><button class="btn" type="button" id="tpGo">Save + send receipt 💬</button>`,
     onMount(r){let mv="cash";r.querySelectorAll("[data-tpm]").forEach(b=>b.onclick=()=>{mv=b.dataset.tpm;r.querySelectorAll("[data-tpm]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
       r.querySelector("#tpF").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{shot=await tmShrink(f);r.querySelector("#tpS").textContent="✓ Added"}catch(_){toast("Could not read the photo",true)}};
-      const go=async(e,wa)=>{const amt=Number(String(r.querySelector("#tpA").value).replace(/[^\d.]/g,""))||0;if(!(amt>0))return toast("Enter the amount",true);if(due&&amt>due*1.5)return toast("Amount is much more than the balance – check it",true);
+      const go=async(e,wa)=>{const amt=Number(String(r.querySelector("#tpA").value).replace(/[^\d.]/g,""))||0;if(!(amt>0))return toast("Enter the amount",true);if(due&&amt>due&&!r.querySelector("#tpN").value.trim())return toast(`More than Collect today (${fmt(due*100)}). Write the reason in Note – extra goes as customer advance.`,true);
         e.target.disabled=true;const uid=TM.u.uid;const ref=TM.rdb.ref(`lkt/pay/${uid}`).push();
         const rec={status:"pending",kind:"pay",wa:!!wa,jobId:j.id,bill:j.bill||"",customer:j.customer||"",amount:amt,...tmRecvOf(mv),ref:r.querySelector("#tpR").value.trim(),note:r.querySelector("#tpN").value.trim(),date:r.querySelector("#tpD").value||today(),by:TM.slug,byName:TM.name,uid,at:Date.now(),photo:shot?1:0};
         try{await ref.set(rec);if(shot)try{await TM.rdb.ref(`lkt/payPhoto/${ref.key}/shot`).set(shot)}catch(_){toast("Saved, screenshot did not upload",true)}closeSheet();TM.tab="pay";tmRender();toast(rec.mode==="cash"?"✓ Saved · cash is in your name now":"✓ Saved · owner will check");tmN({title:`💰 Payment ${fmt(amt*100)} · ${j.customer}`,body:`${j.bill||""} · ${rec.mode==="cash"?"Cash with "+TM.name:rec.bmode+" → "+rec.to}${rec.ref?" · Ref "+rec.ref:""} · approve karo`,url:"lekha/#qappr",kind:"pay"});if(wa)await tmSendReceipt(j,rec)}catch(er){e.target.disabled=false;toast("Could not save: "+(er&&er.code||er),true)}};

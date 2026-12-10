@@ -13,6 +13,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "chain2.py": ["LEKHA AFTER ASSIGN: True 0 False Field app se assign", "ROUTE TOM: ['NEHA GUPTA']"],
   "offline.py": ["SCREEN MOVED: True", "phone me safe hai", "SERVER BEFORE: 0", "SERVER AFTER: [('Silicone', 240, 'pending')]", "photos: 1 | OUTBOX: 0"],
   "gps.py": ["NATIVE: [('PUT', 'live/kuldeep.json', True)", "securetoken.googleapis.com/v1/token", "FALLBACK live lat: 28.52"],
+  "p1.py": ["MONEY: 30000 3000 1000 26000", "PLEATED DOOR", "SUBFRAME 1.00\" X 1.00\" · 1 LENGTH · 314 CM · BLACK", "Factory Incharge", "late:kuldeep:", "LATE CUT: 45 -> 0"],
   "vh.py": ["FOCUS: ", "SKIPS: {'"],
   "pub.py": ['"me": {"id": "s1"'],
   "notif.py": [],
