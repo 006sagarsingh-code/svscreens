@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.dep.outputs.page_url }}
+      url: ${{ steps.dep1.outputs.page_url || steps.dep.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Make icons
@@ -70,7 +70,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - id: dep1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.dep1.outcome == 'failure'
+        run: sleep 45
       - id: dep
+        if: steps.dep1.outcome == 'failure'
         uses: actions/deploy-pages@v4
   apk:
     runs-on: ubuntu-latest
