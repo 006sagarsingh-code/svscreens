@@ -6834,6 +6834,16 @@ function lktBuild(){const J={},ids=new Set();
   const R={};for(const r of rcRecs.values()){const jid=r.jobId||r.convertedJobId;if(!jid||!ids.has(jid))continue;
     const o=JSON.parse(JSON.stringify(r));for(const k of ["id","byId","history","teamQ","_qreq","fu","lostWhy","visitId"])delete o[k];R[r.id]=o}
   return {J,R}}
+/* each team member gets ONLY the orders they work on: lkt/mj/<slug>/{jobs,receipts} (database rules: own slug only) */
+const lktKey=t=>String(t||"").toLowerCase().replace(/^team\s+/,"").replace(/[^a-z0-9]/g,"");
+function lktSlugOfName(n){const R=LKT.roster||{};const k=lktKey(n);if(!k)return "";for(const sl in R){if(lktKey(R[sl]&&R[sl].name)===k||lktKey(sl)===k)return sl}return ""}
+function lktMembers(J){const M={};const add=(jid,sl)=>{if(!jid||!sl||!J[jid])return;(M[sl]=M[sl]||new Set()).add(jid)};
+  for(const jid in J){const sl=lktSlugOfName(J[jid]._tn);if(sl)add(jid,sl);(J[jid].installers||[]).forEach(n=>add(jid,lktSlugOfName(n)))}
+  const F=LKT.fj||{};for(const fid in F){const f=F[fid];if(f&&f.lkId&&f.team)add(f.lkId,f.team)}
+  const U=LKT.users||{};for(const r of rcRecs.values()){const jid=r.convertedJobId||r.jobId;const u=r.byId&&U[r.byId];if(u&&u.slug)add(jid,u.slug)}
+  return M}
+function lktMjBuild(J,R){const M=lktMembers(J);const out={};for(const sl in M){const jobsO={},rcO={};M[sl].forEach(jid=>{jobsO[jid]=lktEnc(J[jid])});
+    for(const rid in R){const r=R[rid];if(r&&M[sl].has(r.jobId||r.convertedJobId))rcO[rid]=lktEnc(r)}out[sl]={jobs:jobsO,receipts:rcO}}return out}
 function lktOwnNext(){let n=rcCfg.next||1587;for(const r of rcRecs.values())if(!r.os&&Number(r.no)>=n)n=Number(r.no)+1;return n}
 /* factory production queue (no money): every open order, direct + dealer → lkt/fq (factory + owner read) */
 function svRowTxt(x){const w=String(x.w??"").trim(),h=String(x.h??"").trim();const size=w&&h&&Number(w)>0&&Number(h)>0?`${w} x ${h} cm`:"";return [x.loc,size,String(x.d||"").replace(/\s+-\s+/g," · "),x.col,Number(x.q)>1?x.q+" PCS":""].filter(Boolean).join(" · ").toUpperCase()}
@@ -6844,7 +6854,7 @@ async function lktPush(){if(!LKT.rdb||!jobsReady)return;await lktApplyWc();await
   const {J,R}=lktBuild();const up={};
   const put=(path,obj)=>{const s=JSON.stringify(obj);if(LKT.last[path]===s)return;LKT.last[path]=s;up[path]=obj};
   const enc=o=>{const x={};for(const k in o)x[k]=lktEnc(o[k]);return x};
-  put("jobs",enc(J));put("receipts",enc(R));try{put("fq",lktFacBuild())}catch(e){console.warn("fq",e)}put("config/warranty",lktEnc(wcCfg));
+  put("jobs",enc(J));put("receipts",enc(R));try{put("fq",lktFacBuild())}catch(e){console.warn("fq",e)}try{put("mj",lktMjBuild(J,R))}catch(e){console.warn("mj",e)}put("config/warranty",lktEnc(wcCfg));
   try{await LKT.rdb.ref("lkt/config/sync").set({at:Date.now(),by:LK_SYNC?"app":"lekha"})}catch(_){}
   for(const p in up){try{await LKT.rdb.ref("lkt/"+p).set(Object.keys(up[p]).length?up[p]:null)}catch(e){delete LKT.last[p];console.warn("lkt push",p,e&&e.code)}}
   /* shared quotation number line: team takes numbers from lkt/qseq, never below the owner's own next number */
@@ -7223,7 +7233,7 @@ function smsOpen(){const F=[...SMS.feed.values()].sort((a,b)=>b.at-a.at);const p
       r.querySelectorAll("[data-smsmap]").forEach(b=>b.onclick=async()=>{const [l4,h,m]=b.dataset.smsmap.split("|");if(h==="skip"){for(const x of SMS.feed.values())if(x.last4===l4&&x.status==="map"){x.status="ignored";await smsSave(x)}}else{await smsSetMap(l4,h+"|"+m);await smsRecheckMap()}smsOpen()});
       r.querySelectorAll("[data-smsign]").forEach(b=>b.onclick=async()=>{const x=SMS.feed.get(b.dataset.smsign);if(x){x.status="ignored";await smsSave(x)}smsOpen()});
       r.querySelectorAll("[data-smsadd]").forEach(b=>b.onclick=()=>{const x=SMS.feed.get(b.dataset.smsadd);if(!x)return;const [h,m]=String(x.hk||"|").split("|");x.status="added";smsSave(x);vhBook(smsRow(x),null,h||me(),m||"UPI",false)})}})}
-function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()}catch(_){return}try{LKT.rdb.ref("lkt/config/db").on("value",x=>{LKT.db=x.val()||null},()=>{})}catch(_){}try{LKT.rdb.ref("private/jobs").on("value",x=>{LKT.fj=x.val()||{};try{if(!LK_SYNC)lktBadge()}catch(_){}},()=>{})}catch(_){}
+function lktStart(){if(LKT.on)return;LKT.on=true;try{LKT.rdb=firebase.database()}catch(_){return}try{LKT.rdb.ref("lkt/config/db").on("value",x=>{LKT.db=x.val()||null},()=>{})}catch(_){}try{LKT.rdb.ref("config/app/roster").on("value",x=>{LKT.roster=x.val()||{}},()=>{});LKT.rdb.ref("users").on("value",x=>{LKT.users=x.val()||{}},()=>{})}catch(_){}try{LKT.rdb.ref("private/jobs").on("value",x=>{LKT.fj=x.val()||{};try{if(!LK_SYNC)lktBadge()}catch(_){}},()=>{})}catch(_){}
   LKT.rdb.ref("lkt/wc").on("value",lktApplyWc,e=>console.warn("lkt wc",e&&e.code));
   LKT.rdb.ref("lkt/qreq").on("value",s=>{LKT.qreq=s.val()||{};lktBadge();lktSchedule()},e=>console.warn("lkt qreq",e&&e.code));
   LKT.rdb.ref("lkt/exp").on("value",s=>{LKT.exp=s.val()||{};lktBadge()},e=>console.warn("lkt exp",e&&e.code));
