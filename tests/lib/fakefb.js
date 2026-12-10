@@ -34,7 +34,7 @@
     push(v){const id="-k"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);const c=ref(this._path+"/"+id);if(v!==undefined){const pr=c.set(v);c.then=(a,b)=>pr.then(a,b);c.catch=b=>pr.catch(b)}return c}};
   const dbo={ref:p=>ref(p||"")};
   const authCbs=[];
-  const auth={get currentUser(){return user?{...user,reload:async()=>{},getIdToken:async()=>"t",sendEmailVerification:async()=>{}}:null},onAuthStateChanged:cb=>{setTimeout(()=>cb(auth.currentUser),0);authCbs.push(cb);return()=>{const i=authCbs.indexOf(cb);if(i>=0)authCbs.splice(i,1)}},
+  const auth={get currentUser(){return user?{...user,reload:async()=>{},getIdToken:async()=>"t",getIdTokenResult:async()=>({token:"TOK1",expirationTime:new Date(Date.now()+3600e3).toUTCString()}),refreshToken:"RT",sendEmailVerification:async()=>{}}:null},onAuthStateChanged:cb=>{setTimeout(()=>cb(auth.currentUser),0);authCbs.push(cb);return()=>{const i=authCbs.indexOf(cb);if(i>=0)authCbs.splice(i,1)}},
     getRedirectResult:async()=>null,signOut:async()=>{user=null;localStorage.removeItem("__fakeuser");authCbs.forEach(c=>c(null))},signInWithPopup:async()=>{},signInAnonymously:async()=>({user:{uid:"anon",isAnonymous:true}}),signInWithRedirect:async()=>{},signInWithEmailAndPassword:async()=>{}};
   const fa=()=>auth;fa.GoogleAuthProvider=function(){this.setCustomParameters=()=>{}};
   const fdb=()=>dbo;fdb.Reference=function(){};fdb.Reference.prototype=RP;window.firebase={apps:[],initializeApp(){this.apps.push({})},auth:fa,database:fdb};

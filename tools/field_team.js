@@ -113,3 +113,29 @@ const _openJobLk=openJob;
 openJob=function(id){const f=id&&PRIV.jobs[id];if(!id){toast("Naya order Lekha me banta hai · wahi se yahan apne aap aayega");setTimeout(()=>{location.href="lekha/#newjob"},500);return}
   if(f&&f.lkId){location.href="lekha/#job="+encodeURIComponent(f.lkId);return}return _openJobLk(id)};
 setInterval(()=>{if(!document.hidden)lkSync()},30000);setTimeout(()=>lkSync(true),6000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>lkSync(true),1500)});
+/* ===== 📍 Background-proof live location: on the phone app, location goes out through the phone's own (native) internet,
+   which keeps working with the screen off — the Firebase web connection sleeps in background, which made points arrive late. ===== */
+const GPSN={tok:"",exp:0,busy:false,q:[],last:0,sent:0,fail:0};
+const GPSN_DB="https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app",GPSN_KEY="AIzaSyCWCWBiv4OyzHyZ9EhunA9YWq-P9GnLLYI";
+function gpsnHttp(){try{if(!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()))return null;return (Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp)||Capacitor.registerPlugin("CapacitorHttp")}catch(_){return null}}
+async function gpsnToken(H){const u=firebase.auth().currentUser;if(!u)return "";if(GPSN.tok&&Date.now()<GPSN.exp-240000)return GPSN.tok;
+  try{if(!document.hidden){const r=await u.getIdTokenResult();GPSN.tok=r.token;GPSN.exp=Date.parse(r.expirationTime)||Date.now()+3e6;return GPSN.tok}}catch(_){}
+  // background: refresh the sign-in token natively (no web connection needed)
+  try{const rt=u.refreshToken;if(!rt)return GPSN.tok;const r=await H.request({url:"https://securetoken.googleapis.com/v1/token?key="+GPSN_KEY,method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},data:"grant_type=refresh_token&refresh_token="+encodeURIComponent(rt)});
+    const d=typeof r.data==="string"?JSON.parse(r.data):r.data;if(d&&d.id_token){GPSN.tok=d.id_token;GPSN.exp=Date.now()+(Number(d.expires_in)||3600)*1000}}catch(e){console.warn("gps token",e)}return GPSN.tok}
+async function gpsnSend(path,method,data){const H=gpsnHttp();if(!H)return false;try{const tok=await gpsnToken(H);if(!tok)return false;
+    const r=await H.request({url:`${GPSN_DB}/${path}.json?auth=${encodeURIComponent(tok)}`,method,headers:{"Content-Type":"application/json"},data});if(r&&r.status>=200&&r.status<300){GPSN.sent++;return true}
+    if(r&&r.status===401){GPSN.exp=0}GPSN.fail++;return false}catch(e){GPSN.fail++;return false}}
+// keep a fresh token ready while the app is open
+setInterval(()=>{const H=gpsnHttp();if(H&&!document.hidden&&firebase.auth().currentUser)gpsnToken(H)},20*60000);
+if(typeof gpsPush==="function"){const _gpsPushWeb=gpsPush;
+  gpsPush=function(slug,lat,lng,acc,spd){
+    if(!gpsnHttp())return _gpsPushWeb(slug,lat,lng,acc,spd);
+    const now=Date.now(),ll=[lat,lng];const moved=GPS.lastLL?gDist(GPS.lastLL,ll):1;GPS.state="on";
+    if(now-GPS.last<15000&&moved<0.1)return;const pLL=GPS.lastLL,pT=GPS.last;GPS.last=now;GPS.lastLL=ll;
+    const v={lat,lng,acc:Math.round(acc||0),spd:spd!=null?Math.round(spd*3.6):null,at:now,date:TODAY,via:"n"};
+    if(GPS.fake&&now-GPS.fake<10*60000)v.fake=1;if(pLL&&pT&&now-pT<30*60000){const kmh=gDist(pLL,ll)/((now-pT)/3600000);if(kmh>180&&gDist(pLL,ll)>2)v.jump=Math.round(kmh)}
+    if(v.fake||v.jump)gpsnSend("flags/gps-"+TODAY+"-"+slug,"PUT",{slug,date:TODAY,fake:v.fake||0,jump:v.jump||0,at:now});
+    gpsnSend("live/"+slug,"PUT",v).then(ok=>{if(!ok)RDB.ref("live/"+slug).set(v).catch(()=>{})});
+    try{geoSites(slug,ll)}catch(e){}
+    if(now-GPS.lastPath>60000){GPS.lastPath=now;const pt=[+lat.toFixed(5),+lng.toFixed(5),now];gpsnSend("path/"+TODAY+"-"+slug,"POST",pt).then(ok=>{if(!ok)RDB.ref("path/"+TODAY+"-"+slug).push(pt).catch(()=>{})})}}}
