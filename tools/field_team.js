@@ -281,3 +281,84 @@ setInterval(()=>{if(typeof DATA_ON!=="undefined"&&DATA_ON)facDeadline().catch(()
 .fqi.sh{border-color:#e0574a;animation:fqPulse 2.2s ease-in-out infinite}@keyframes fqPulse{0%,100%{box-shadow:0 0 0 0 rgba(224,87,74,0)}50%{box-shadow:0 0 0 5px rgba(224,87,74,.22)}}
 .fqpct{min-width:48px;text-align:center;font-weight:900;font-size:15px;padding:6px 8px;border-radius:12px;background:#fbefe0;color:#8a6a24}.fqpct.ok{background:#e7f6ec;color:#13874b}
 .fqshort{border-color:#e0574a!important}.fqalert{border:1.5px solid #e0574a!important;animation:fqPulse 2.2s ease-in-out infinite}`;document.head.appendChild(st)})();
+/* ===== 🤖 AUTO-DISPATCH: leads → nearest free sales executive (owner approves) · call outcome → confirm / reschedule / cancel =====
+   Owner: Leads → 🤖 Auto plan → pick date → plan per executive (time clash + distance + load) → change any → ✅ Approve & send.
+   Team: every visit card has "Customer se baat hui?" → ✅ Aa jaao / 📅 Date-time badlo / ❌ Mana. Owner app (or server sync) applies it:
+   reschedule → visit removed from that day, lead goes back to the pool with the new date/time → next Auto plan gives it to the nearest exec for that day. */
+const DP={visit:60,kmh:20,road:1.35,office:[28.4942,77.149],slack:30};
+function dpKm(a,b){if(!a||!b)return null;const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 2*6371*Math.asin(Math.sqrt(x))*DP.road}
+function dpT(str){str=String(str||"");if(/confirm|tbc/i.test(str))return null;const m=str.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/i);if(!m)return null;let h=+m[1];const mi=+(m[2]||0),ap=(m[3]||"").toLowerCase();if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;if(!ap&&h<8)h+=12;if(h>23)return null;return h*60+mi}
+const dpTrav=km=>km==null?25:Math.round(km/DP.kmh*60);
+function dpExecs(){return (CFG.execs||[]).filter(e=>(e.kind||"sales")==="sales")}
+function dpHome(slug){const r=((CONF&&CONF.roster)||{})[slug]||{};return Array.isArray(r.home)?r.home:DP.office}
+function dpPool(date){return Object.entries(PRIV.leads||{}).filter(([,l])=>l&&["new","resched"].includes(l.status||"new")&&!l.stopId&&(!l.pd||l.pd<=date)).map(([id,l])=>({id,l,t:dpT(l.pt),ll:Array.isArray(l.ll)?l.ll:null}))}
+function dpBooked(slug,date){const r=ROUTES[date+"-"+slug];return ((r&&r.stops)||[]).filter(s=>s&&!s.cancelled&&!s.movedTo).map(s=>({fixed:1,name:s.name,t:dpT(s.time),ll:Array.isArray(s.ll)?s.ll:null}))}
+function dpCost(slug,items,L){/* where would L fit in this exec's day, and what does it cost? */
+  const tl=items.filter(x=>x.t!=null).sort((a,b)=>a.t-b.t),home=dpHome(slug),load=items.length*1.5;
+  if(L.t==null){const last=tl[tl.length-1];const from=last?last.ll:home;const km=dpKm(from,L.ll);return {ok:true,cost:(km==null?8:km)+load,km,t:last?last.t+DP.visit+dpTrav(km):dpT(CFG.defaultStart||"10:00")+dpTrav(km)}}
+  let prev=null,next=null;for(const x of tl){if(x.t<=L.t)prev=x;else{next=x;break}}
+  const a=prev?prev.ll:home,kA=dpKm(a,L.ll),kB=next?dpKm(L.ll,next.ll):0,kAB=next?dpKm(a,next.ll):0;
+  let ok=true;if(prev&&prev.t+DP.visit+dpTrav(kA)>L.t+DP.slack)ok=false;if(next&&L.t+DP.visit+dpTrav(kB)>next.t+DP.slack)ok=false;
+  const km=kA;const extra=(kA==null||kB==null||kAB==null)?8:Math.max(0,kA+kB-kAB);return {ok,cost:extra+load+(ok?0:500),km,t:L.t}}
+function dpPlan(date,force){const ex=dpExecs();const P={};ex.forEach(e=>P[e.slug]=dpBooked(e.slug,date));const out=[];
+  const pool=dpPool(date).sort((a,b)=>(a.t??9999)-(b.t??9999)||(!!b.ll)-(!!a.ll));
+  for(const L of pool){let best=null;const f=force&&force[L.id];
+    if(f==="skip"){out.push({...L,slug:"",why:"Skipped"});continue}
+    for(const e of ex){if(f&&f!==e.slug)continue;const c=dpCost(e.slug,P[e.slug],L);if(!best||c.cost<best.c.cost)best={slug:e.slug,c}}
+    if(!best){out.push({...L,slug:"",why:"No sales executive"});continue}
+    const it={...L,slug:best.slug,km:best.c.km,clash:!best.c.ok,eta:best.c.t,nopin:!L.ll};P[best.slug].push({t:best.c.t,ll:L.ll,name:L.l.name});out.push(it)}
+  return out}
+let DPF={},DPD=null;
+function openDispatch(date){DPD=date||DPD||TOMORROW;const plan=dpPlan(DPD,DPF);const ex=dpExecs();
+  const by={};plan.forEach(x=>{(by[x.slug||""]=by[x.slug||""]||[]).push(x)});
+  const row=x=>{const l=x.l;return `<div class="srow" style="align-items:flex-start;gap:8px"><span style="flex:1;min-width:0"><b>${x.eta!=null?fmt(x.eta)+" · ":""}${esc(l.name||"Lead")}</b>${x.clash?` <span class="stat r">⏰ time clash</span>`:""}${x.nopin?` <span class="stat y">📍 no pin</span>`:""}<br><span class="sub">${esc(l.mob||"")} · ${esc(l.area||l.addr||"")}${l.pt?" · 🕒 "+esc(l.pt):""}${x.km!=null?" · "+x.km.toFixed(1)+" km":""}</span></span>
+    <select data-dpx="${esc(x.id)}" style="max-width:120px"><option value="">Auto</option>${ex.map(e=>`<option value="${e.slug}" ${DPF[x.id]===e.slug?"selected":""}>${esc(e.name)}</option>`).join("")}<option value="skip" ${DPF[x.id]==="skip"?"selected":""}>Skip</option></select></div>`};
+  const n=plan.filter(x=>x.slug).length;
+  $("sheet").innerHTML=`<h2>🤖 Auto plan</h2><div class="hint">Har lead sabse paas wale free sales executive ko – customer ka time, doori aur kaam ka load dekh kar. Badalna ho to dropdown se badlo.</div>
+   <div class="fld"><label>Visit date</label><input type="date" id="dpD" value="${DPD}" min="${TODAY}"></div>
+   ${plan.length?ex.map(e=>{const L=by[e.slug]||[];const b=dpBooked(e.slug,DPD).length;return `<div class="card" style="padding:12px;margin:8px 0"><h3 style="margin:0 0 6px;color:${e.color||"inherit"}">👔 ${esc(e.name)} <span class="sub">· ${L.length} new${b?` + ${b} already booked`:""}</span></h3>${L.length?L.map(row).join(""):`<div class="sub">No new visit</div>`}</div>`}).join("")+((by[""]||[]).length?`<div class="card" style="padding:12px"><h3 style="margin:0 0 6px">⏸️ Not assigned</h3>${by[""].map(row).join("")}</div>`:""):`<div class="card empty">Is date ke liye koi naya lead nahi. Lead me "Visit date" bharo ya status New rakho.</div>`}
+   <div class="err" id="dpE"></div>${n?`<button class="sbtn" id="dpOk" style="background:#16a34a">✅ Approve & send ${n} visit${n>1?"s":""}</button>`:""}<button class="cbtn" id="dpC">Close</button>`;
+  $("mask").classList.add("on");$("dpC").onclick=()=>{DPF={};closeSheet()};
+  $("dpD").onchange=()=>{DPD=$("dpD").value||TOMORROW;openDispatch(DPD)};
+  document.querySelectorAll("[data-dpx]").forEach(sel=>sel.onchange=()=>{if(sel.value)DPF[sel.dataset.dpx]=sel.value;else delete DPF[sel.dataset.dpx];openDispatch(DPD)});
+  if($("dpOk"))$("dpOk").onclick=async()=>{$("dpOk").disabled=true;let done=0;const per={};
+    try{for(const x of plan){if(!x.slug)continue;const l=x.l;
+      const time=l.pt||(x.eta!=null?`${fmt(x.eta)} – ${fmt(x.eta+120)}`:"Time to be confirmed");
+      const s=stopBase({name:l.name,mob:l.mob,addr:l.addr||l.area||"",link:l.link||"",ll:x.ll||undefined,date:DPD,time});
+      s.product=/Honeycomb/.test(l.product||"")?"Honeycomb Partition Door":/Duet/.test(l.product||"")?"Duet System":/Mesh$/.test(l.product||"")?"Pleated Mosquito Mesh Door":(l.product||"");s.work="Site inspection + measurement + samples";s.src="lead:"+x.id;s.wa=true;s.callFirst=1;
+      await addStop(x.slug,DPD,s);await privUpd("leads/"+x.id,{status:"visit",exec:x.slug,stopId:s.id,visitDate:DPD,next:DPD,updated:Date.now(),lastNote:"Auto plan → "+((execBy(x.slug)||{}).name||x.slug)+" · "+niceDay(DPD)});
+      per[x.slug]=(per[x.slug]||0)+1;done++}
+      for(const sl in per)notifySlug(sl,{title:`📋 ${per[sl]} new visit${per[sl]>1?"s":""} · ${niceDay(DPD)}`,body:"Customer ko call karke confirm karo – app me ✅ / 📅 / ❌ dabao.",kind:"dispatch"});
+      DPF={};closeSheet();toast(`✅ ${done} visits sent`);render()}catch(e){$("dpE").textContent="Could not save: "+(e.code||e.message);$("dpOk").disabled=false}}}
+/* ---- team: call outcome on each visit ---- */
+function callOf(slug,date,id){return ((((TRIPS[date+"-"+slug]||{}).stops||{})[id]||{}).call)||null}
+function callRowHTML(slug,date,s){if(isInst(slug)||isComp(s))return "";const c=callOf(slug,date,s.id);
+  if(c)return `<div class="callrow done ${c.s}">${c.s==="ok"?"✅ Customer ne confirm kiya":c.s==="resched"?`📅 Reschedule: ${esc(niceDay(c.date))}${c.time?" · "+esc(c.time):""} – office naya plan bhejega`:`❌ Mana kiya${c.note?" · "+esc(c.note):""}`}</div>`;
+  return `<div class="callrow" onclick="event.stopPropagation()"><div class="sub">📞 Customer se baat hui?</div><div class="cbs"><button data-call="${esc(date)}|${esc(s.id)}|ok">✅ Aa jaao</button><button data-call="${esc(date)}|${esc(s.id)}|resched">📅 Date/time badlo</button><button data-call="${esc(date)}|${esc(s.id)}|no">❌ Mana</button></div></div>`}
+async function callSave(slug,date,id,v){v.at=Date.now();v.by=slug;try{await RDB.ref(`trips/${date}-${slug}`).update({exec:slug,date,[`stops/${safeId(id)}/call`]:v});const k=date+"-"+slug;TRIPS[k]=TRIPS[k]||{exec:slug,date};TRIPS[k].stops=TRIPS[k].stops||{};TRIPS[k].stops[safeId(id)]=Object.assign(TRIPS[k].stops[safeId(id)]||{},{call:v});
+  try{if(window.SVN&&SVN.ownerId){const ou=await SVN.ownerId();if(ou)SVN.send(ou,{title:v.s==="ok"?"✅ Visit confirmed":v.s==="resched"?"📅 Visit rescheduled":"❌ Visit cancelled",body:`${(execBy(slug)||{}).name||slug}: ${v.s==="resched"?"new "+v.date+" "+(v.time||""):v.note||""}`,kind:"call"})}}catch(_){}
+  toast(v.s==="ok"?"✅ Confirmed":v.s==="resched"?"📅 Reschedule saved – office ko pata chal gaya":"❌ Saved");render()}catch(e){toast("Could not save – internet check karo")}}
+function callAsk(slug,date,id,kind){const r=ROUTES[date+"-"+slug],s=((r&&r.stops)||[]).find(x=>x&&x.id===id)||{};
+  if(kind==="ok"){callSave(slug,date,id,{s:"ok"});return}
+  if(kind==="no"){$("sheet").innerHTML=`<h2>❌ Visit cancel</h2><div class="hint">${esc(s.name||"")}</div><div class="fld"><label>Reason</label><select id="cnR">${["Not interested","Rate zyada laga","Kahin aur se le liya","Baad me khud call karenge","Number band / no answer"].map(x=>`<option>${x}</option>`).join("")}</select></div><div class="fld"><label>Note</label><input id="cnN"></div><button class="sbtn" id="cnOk" style="background:#dc2626">Save</button><button class="cbtn" id="cnC">Back</button>`;
+    $("mask").classList.add("on");$("cnC").onclick=closeSheet;$("cnOk").onclick=()=>{const n=[$("cnR").value,$("cnN").value.trim()].filter(Boolean).join(" · ");closeSheet();callSave(slug,date,id,{s:"no",note:n})};return}
+  $("sheet").innerHTML=`<h2>📅 Reschedule</h2><div class="hint">${esc(s.name||"")} · customer ne naya time diya</div><div class="fld two"><div><label>New date *</label><input type="date" id="rsD" min="${TODAY}" value="${addDays(date,1)}"></div><div><label>New time</label><input id="rsT" placeholder="e.g. 4 PM – 6 PM"></div></div><div class="fld"><label>Note</label><input id="rsN"></div><div class="err" id="rsE"></div><button class="sbtn" id="rsOk">Save</button><button class="cbtn" id="rsC">Back</button>`;
+  $("mask").classList.add("on");$("rsC").onclick=closeSheet;$("rsOk").onclick=()=>{const d=$("rsD").value;if(!d||d<TODAY){$("rsE").textContent="Date chuno";return}closeSheet();callSave(slug,date,id,{s:"resched",date:d,time:$("rsT").value.trim(),note:$("rsN").value.trim()})}}
+if(typeof bindJobCards==="function"){const _bjc=bindJobCards;bindJobCards=function(slug){_bjc.apply(this,arguments);document.querySelectorAll("[data-call]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [d,id,k]=b.dataset.call.split("|");callAsk(slug,d,id,k)})}}
+(function(){const c=document.createElement("style");c.textContent=`.callrow{margin:10px 0 4px;padding:10px;border-radius:14px;background:linear-gradient(180deg,#fffdf7,#f7f0df);border:1px solid #eadfc6}.callrow .cbs{display:grid;grid-template-columns:1fr 1.25fr .8fr;gap:6px;margin-top:6px}.callrow .cbs button{border:1px solid #e3d7bd;background:#fff;border-radius:11px;padding:9px 4px;font:700 12.5px inherit;cursor:pointer}.callrow.done{font-weight:700;font-size:13px}.callrow.done.ok{background:#ecfdf3;border-color:#bbf7d0;color:#166534}.callrow.done.resched{background:#fff8e6;border-color:#f5dfa0;color:#7a5a0a}.callrow.done.no{background:#fef2f2;border-color:#fecaca;color:#991b1b}`;document.head.appendChild(c)})();
+/* ---- owner: apply call outcomes to leads + routes (also runs in the 10-min server sync) ---- */
+let DP_BUSY=false;
+async function dpApply(){if(DP_BUSY||!isOwner||typeof PRIV_ON==="undefined"||!PRIV_ON)return;DP_BUSY=true;
+  try{for(const k in TRIPS){const T=TRIPS[k];if(!T||!T.stops||!T.exec||!T.date)continue;
+    for(const sid in T.stops){const c=(T.stops[sid]||{}).call;if(!c||c.done)continue;
+      const r=ROUTES[k],st=((r&&r.stops)||[]);const s=st.find(x=>x&&safeId(x.id)===sid);const lid=s&&String(s.src||"").startsWith("lead:")?s.src.slice(5):Object.keys(PRIV.leads||{}).find(i=>(PRIV.leads[i]||{}).stopId===(s&&s.id));
+      if(c.s==="resched"&&s){await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{movedTo:"resched:"+c.date}):x)});
+        if(lid)await privUpd("leads/"+lid,{status:"resched",pd:c.date,pt:c.time||"",stopId:null,exec:null,next:c.date,lastNote:`📅 Customer ne ${niceDay(c.date)}${c.time?" "+c.time:""} diya${c.note?" · "+c.note:""}`,updated:Date.now()})}
+      else if(c.s==="no"&&s){await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{cancelled:true,cancelWhy:c.note||""}):x)});
+        if(lid)await privUpd("leads/"+lid,{status:"lost",lostWhy:c.note||"",lastNote:"❌ Call pe mana · "+(c.note||""),updated:Date.now()})}
+      else if(c.s==="ok"&&lid)await privUpd("leads/"+lid,{lastNote:"✅ Call pe confirm",updated:Date.now()});
+      await RDB.ref(`trips/${k}/stops/${sid}/call/done`).set(Date.now()).catch(()=>{});c.done=Date.now()}}}
+  catch(e){console.warn("dispatch apply",e)}finally{DP_BUSY=false}}
+setInterval(()=>{try{dpApply()}catch(_){}},30000);
+if(typeof LST==="object"){LST.resched=["Rescheduled","y"]}
+if(typeof ownerAlerts==="function"){const _oa=ownerAlerts;ownerAlerts=function(){const A=_oa.apply(this,arguments);try{const n=dpPool(TOMORROW).length,nt=dpPool(TODAY).filter(x=>x.l.pd===TODAY).length;if(n)A.unshift({c:"b",t:`🤖 ${n} lead(s) ready for tomorrow's Auto plan`,go:"leads"});if(nt)A.unshift({c:"r",t:`🤖 ${nt} lead(s) for TODAY not assigned yet`,go:"leads"})}catch(_){}return A}}

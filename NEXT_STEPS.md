@@ -100,3 +100,4 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - pubSync uses update() so owner's pay field survives team writes.
 - Pending: per-member mirror mapping (only abhishek/rohit matched) BEFORE publishing tightened rules.
 - User's new vision (18:29): role-based main interfaces – sales exec, installer, customer, owner/admin, accounts, schedule/orders/quotations.
+- 10 Dec night: AUTO-DISPATCH live – lead form has address, Maps pin, customer date/time; Leads → 🤖 Auto plan (time clash + km + load, owner can change, Approve & send); team call buttons ✅/📅/❌ on visits; owner app/server sync applies: reschedule → lead back to pool with new date, cancel → lost. tools/inject_field.py re-injects field_team.js. Exec start point = office (roster.<slug>.home [lat,lng] if set).

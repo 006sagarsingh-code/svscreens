@@ -1245,14 +1245,14 @@ function renderLeads(){if(ownerOnly())return;syncFromField();const L=Object.entr
   const tabs=[["due","Due today",l=>!["won","lost"].includes(l.status)&&(!l.next||l.next<=TODAY)],["visit","Visits",l=>l.status==="visit"],["quote","Quotation",l=>l.status==="quote"],["open","All open",l=>!["won","lost"].includes(l.status)],["won","Won",l=>l.status==="won"],["lost","Lost",l=>l.status==="lost"]];
   const T=tabs.find(t=>t[0]===LEADTAB)||tabs[0];const list=L.filter(([,l])=>T[2](l)).sort((a,b)=>(a[1].next||"")<(b[1].next||"")?-1:1);
   const won=L.filter(([,l])=>l.status==="won"&&(l.updated||0)>Date.now()-30*864e5).length,vis=L.filter(([,l])=>l.stopId&&(l.created||0)>Date.now()-30*864e5).length;
-  let h=pageHead("Leads",`${L.filter(([,l])=>!["won","lost"].includes(l.status)).length} open · ${vis} visits & ${won} orders in 30 days`,`<button class="gbtn" id="lAdd">＋ Lead</button>`);
+  let h=pageHead("Leads",`${L.filter(([,l])=>!["won","lost"].includes(l.status)).length} open · ${vis} visits & ${won} orders in 30 days`,`<button class="gbtn" id="lAuto" style="margin-right:6px">🤖 Auto plan</button><button class="gbtn" id="lAdd">＋ Lead</button>`);
   h+=`<div class="seg scroll anim">${tabs.map(([k,l,f])=>`<button class="${LEADTAB===k?"on":""}" data-lt="${k}">${l} <b>${L.filter(([,x])=>f(x)).length}</b></button>`).join("")}</div>`;
   h+=list.length?list.map(([id,l])=>{const st=LST[l.status]||LST.new;const od=l.next&&l.next<TODAY;return `<div class="card anim jc"><div class="jtop"><div><b class="jn">${esc(l.name||"Lead")}</b> <span class="src">${esc(l.product||"")}</span><div class="sub">📞 ${esc(l.mob)} · ${esc(l.area||"")}</div></div><span class="stat ${st[1]}">${st[0]}</span></div>
     ${l.lastNote||l.note?`<div class="items">📝 ${esc(l.lastNote||l.note)}</div>`:""}<div class="jmeta">${l.next?`<span class="${od?"r":""}">⏰ Follow-up ${esc(niceDay(l.next))}</span>`:""}${l.amt?`<span>💰 ${rup(l.amt)}</span>`:""}${l.exec?`<span>👔 ${esc((execBy(l.exec)||{}).name||"")}</span>`:""}</div>
     <div class="btns"><a class="call" href="tel:+91${esc(l.mob)}">📞 Call</a><a class="wa" target="_blank" data-lwa="${id}" href="${wa(l.mob,leadMsg(l))}">💬 WhatsApp</a><a class="nav" style="background:#0f172a" href="#" data-lvis="${id}">📅 Book visit</a></div>
     <div class="acts" style="margin-top:6px"><button class="abtn" style="background:#fff;color:#0f172a;border:1px solid var(--line);box-shadow:none;padding:9px" data-lupd="${id}">✏️ Update</button><button class="abtn" style="background:#fff;color:#15803d;border:2px solid #bbf7d0;box-shadow:none;padding:9px" data-lwon="${id}">✓ Won</button><button class="abtn" style="background:#fff;color:#dc2626;border:2px solid #fecaca;box-shadow:none;padding:9px" data-llost="${id}">✕ Lost</button></div></div>`}).join(""):`<div class="card empty anim">Nothing here. ${LEADTAB==="due"?"All follow-ups done for today ✅":""}</div>`;
   $("view").innerHTML=h;
-  document.querySelectorAll("[data-lt]").forEach(b=>b.onclick=()=>{LEADTAB=b.dataset.lt;render()});document.querySelectorAll("[data-lwa]").forEach(a=>a.addEventListener("click",()=>{const id=a.dataset.lwa,l=PRIV.leads[id];const fu=(l.fu||0)+1;const gap=l.status==="quote"?[2,3,5,7][fu-1]||10:[1,3,7,15][fu-1]||30;privUpd("leads/"+id,{fu,next:addDays(TODAY,gap),lastNote:`Follow-up #${fu} sent ${nice(TODAY)}`,updated:Date.now()}).catch(()=>{})}));$("lAdd").onclick=()=>openLead();
+  document.querySelectorAll("[data-lt]").forEach(b=>b.onclick=()=>{LEADTAB=b.dataset.lt;render()});document.querySelectorAll("[data-lwa]").forEach(a=>a.addEventListener("click",()=>{const id=a.dataset.lwa,l=PRIV.leads[id];const fu=(l.fu||0)+1;const gap=l.status==="quote"?[2,3,5,7][fu-1]||10:[1,3,7,15][fu-1]||30;privUpd("leads/"+id,{fu,next:addDays(TODAY,gap),lastNote:`Follow-up #${fu} sent ${nice(TODAY)}`,updated:Date.now()}).catch(()=>{})}));$("lAdd").onclick=()=>openLead();if($("lAuto"))$("lAuto").onclick=()=>openDispatch();
   document.querySelectorAll("[data-lupd]").forEach(b=>b.onclick=()=>openLead(b.dataset.lupd));
   document.querySelectorAll("[data-lvis]").forEach(b=>b.onclick=e=>{e.preventDefault();openLeadVisit(b.dataset.lvis)});
   document.querySelectorAll("[data-lwon]").forEach(b=>b.onclick=async()=>{await privUpd("leads/"+b.dataset.lwon,{status:"won",updated:Date.now()});toast("🎉 Marked won – add it in Jobs as a new order");});
@@ -1265,11 +1265,15 @@ function openLead(id){const l=id?Object.assign({},PRIV.leads[id]):{status:"new",
   <div class="fld two"><div><label>Area / location</label><input id="la" value="${esc(l.area||"")}"></div><div><label>Product</label><select id="lp">${["Pleated Mosquito Mesh","Honeycomb Partition","Duet System","Security Mesh Door","Crystal Folding Door","Frosted Panel Door","Invisible Grill","Blinds & Curtains"].map(x=>`<option ${l.product===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
   <div class="fld two"><div><label>Status</label><select id="ls">${Object.entries(LST).map(([k,[n]])=>`<option value="${k}" ${l.status===k?"selected":""}>${n}</option>`).join("")}</select></div><div><label>Next follow-up</label><input id="lx" type="date" value="${l.next||""}"></div></div>
   <div style="display:flex;gap:6px;margin:-4px 0 10px">${[["Tomorrow",1],["+3 days",3],["+7 days",7],["+15 days",15]].map(([t,n])=>`<button class="mini" data-ln="${n}">${t}</button>`).join("")}</div>
+  <div class="fld"><label>Full address</label><textarea id="laddr" rows="2" placeholder="House no, block, society, sector">${esc(l.addr||"")}</textarea></div>
+  <div class="fld"><label>📍 Location pin (Google Maps link)</label><input id="lpin" placeholder="https://www.google.com/maps/...@28.52,77.15" value="${esc(l.link||"")}"><div class="sub" id="lpinS" style="font-size:12px;margin-top:4px">${l.ll?"✅ Pin OK":"Pin hoga to sabse paas wala executive milega"}</div></div>
+  <div class="fld two"><div><label>Visit date (customer)</label><input id="lpd" type="date" value="${esc(l.pd||"")}"></div><div><label>Visit time (customer)</label><input id="lpt" placeholder="e.g. 11 AM – 1 PM" value="${esc(l.pt||"")}"></div></div>
   <div class="fld"><label>Latest discussion</label><textarea id="lnote" rows="2" placeholder="Ghar mein kaam chal raha hai, next week call…">${esc(l.lastNote||"")}</textarea></div>
   <div class="err" id="lerr"></div><button class="sbtn" id="lsub" style="background:#0f172a">Save ✓</button><button class="cbtn" id="lcan">Cancel</button>`;
   $("mask").classList.add("on");$("lcan").onclick=closeSheet;document.querySelectorAll("[data-ln]").forEach(b=>b.onclick=()=>{$("lx").value=addDays(TODAY,+b.dataset.ln)});
   $("lsub").onclick=async()=>{const mob=$("lm").value.replace(/\D/g,"").slice(-10);if(mob.length<10){$("lerr").textContent="10-digit mobile required";return}
-    const o=Object.assign(l,{name:$("ln").value.trim(),mob,area:$("la").value.trim(),product:$("lp").value,status:$("ls").value,next:$("lx").value||"",lastNote:$("lnote").value.trim(),updated:Date.now()});if(!id)o.created=Date.now();
+    const pin=$("lpin").value.trim(),pm=pin.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);if(pin&&!/^https?:\/\//.test(pin)&&!pm){$("lerr").textContent="Pin me Google Maps ka link daalo";return}
+    const o=Object.assign(l,{addr:$("laddr").value.trim(),link:/^https?:\/\//.test(pin)?pin:(l.link||""),ll:pm?[+pm[1],+pm[2]]:(pin?(l.ll||null):null),pd:$("lpd").value||"",pt:$("lpt").value.trim(),name:$("ln").value.trim(),mob,area:$("la").value.trim(),product:$("lp").value,status:$("ls").value,next:$("lx").value||"",lastNote:$("lnote").value.trim(),updated:Date.now()});if(!id)o.created=Date.now();
     try{await privSet("leads/"+(id||uid6()),o);closeSheet();toast("✅ Lead saved");render()}catch(e){$("lerr").textContent="Could not save"}};
 }
 function openLeadVisit(id){const l=PRIV.leads[id];if(!l)return;
@@ -1410,12 +1414,12 @@ function jobCard2(slug,s,i,x,win,big){const T=tripToday(slug),js=jobState(x,T);c
   return `<div class="jcard ${big?"big":""} ${x&&x.dep?"jdone":""} anim" data-open="${esc(s.id)}"><div class="jh"><div class="jno" style="background:${x&&x.dep?"#16a34a":execBy(slug).color}">${i+1}</div><div style="flex:1;min-width:0"><div class="jname">${esc(s.name)}</div><div class="sub">${isComp(s)?"🛠️ Service / complaint":isInst(slug)?"🔧 "+esc(prodOf(s))+" – installation":"📏 "+esc(prodOf(s))+" – measurement"}</div></div><div class="jtime">${esc(win)}</div></div>
   <div class="jaddr">📍 ${esc(s.addr||"")}</div>${s.collect&&!(x&&x.dep)?`<div class="collect">💰 Collect ${rup(s.collect)}</div>`:""}${s.priority?`<span class="tag p">⭐ Priority</span>`:""}
   <div class="steps">${steps.map((t,k)=>`<i class="${k<=cur?"on":""}"></i>`).join("")}</div><div class="stepl">${steps.map((t,k)=>`<span class="${k===cur?"cur":""}">${t}</span>`).join("")}</div>
-  ${x&&x.dep?resLine(x):`<div class="jact"><a href="tel:${esc(s.tel||"")}" class="ja" onclick="event.stopPropagation()">📞 Call</a><a href="${nav}" target="_blank" rel="noopener" class="ja" onclick="event.stopPropagation()">🧭 Navigate</a><button class="ja pri" data-open2="${esc(s.id)}">Open job ›</button></div>`}</div>`}
+  ${!(x&&(x.arr||x.dep))&&typeof callRowHTML==="function"?callRowHTML(slug,TODAY,s):""}${x&&x.dep?resLine(x):`<div class="jact"><a href="tel:${esc(s.tel||"")}" class="ja" onclick="event.stopPropagation()">📞 Call</a><a href="${nav}" target="_blank" rel="noopener" class="ja" onclick="event.stopPropagation()">🧭 Navigate</a><button class="ja pri" data-open2="${esc(s.id)}">Open job ›</button></div>`}</div>`}
 function bindJobCards(slug){document.querySelectorAll("[data-open]").forEach(c=>c.onclick=()=>{JOPEN=c.dataset.open;render();window.scrollTo(0,0)});document.querySelectorAll("[data-open2]").forEach(b=>b.onclick=e=>{e.stopPropagation();JOPEN=b.dataset.open2;render();window.scrollTo(0,0)})}
 function renderTJobs(slug){const st=status(slug),{list,P,ev}=st;
   let h=pageHead("My jobs",`${st.done}/${st.n} done today`)+`<div class="seg anim">${[["today","Today",list.length],["up","Upcoming",upcomingOf(slug).length],["done","Completed",doneOf(slug).length]].map(([k,l,n])=>`<button class="${JSEG===k?"on":""}" data-js="${k}">${l} <b>${n}</b></button>`).join("")}</div>`;
   if(JSEG==="today")h+=list.length?list.map((s,i)=>{const p=P.stops[i],[a,b]=winOf(slug,p.arr);return jobCard2(slug,s,i,ev[s.id]||{},`${fmt(a)} – ${fmt(b)}`)}).join(""):`<div class="card empty anim">No jobs today.</div>`;
-  else if(JSEG==="up"){const u=upcomingOf(slug);h+=u.length?u.map(({s,date})=>`<div class="jcard anim"><div class="jh"><div class="jno" style="background:#9ca3af">📅</div><div style="flex:1"><div class="jname">${esc(s.name)}</div><div class="sub">${esc(niceDay(date))} · ${esc(s.time||"")}</div></div></div><div class="jaddr">📍 ${esc(s.addr||"")}</div>${s.items?`<div class="items">${esc(s.items).replace(/\n/g,"<br>")}</div>`:""}</div>`).join(""):`<div class="card empty anim">No upcoming jobs.</div>`}
+  else if(JSEG==="up"){const u=upcomingOf(slug);h+=u.length?u.map(({s,date})=>`<div class="jcard anim"><div class="jh"><div class="jno" style="background:#9ca3af">📅</div><div style="flex:1"><div class="jname">${esc(s.name)}</div><div class="sub">${esc(niceDay(date))} · ${esc(s.time||"")}</div></div></div><div class="jaddr">📍 ${esc(s.addr||"")}</div>${s.items?`<div class="items">${esc(s.items).replace(/\n/g,"<br>")}</div>`:""}${typeof callRowHTML==="function"?callRowHTML(slug,date,s):""}<div class="jact"><a href="tel:${esc(s.tel||"")}" class="ja">📞 Call</a></div></div>`).join(""):`<div class="card empty anim">No upcoming jobs.</div>`}
   else{const d=doneOf(slug);h+=d.length?d.map(({s,date,x})=>`<div class="jcard jdone anim"><div class="jh"><div class="jno" style="background:#16a34a">✓</div><div style="flex:1"><div class="jname">${esc(s.name)}</div><div class="sub">${esc(nice(date))} · ${fmt(toMin(x.dep.at))}</div></div></div>${resLine(x)}</div>`).join(""):`<div class="card empty anim">No completed jobs in the last 14 days.</div>`}
   $("view").innerHTML=h;document.querySelectorAll("[data-js]").forEach(b=>b.onclick=()=>{JSEG=b.dataset.js;render()});bindJobCards(slug)}
 function renderJob(slug,id){const st=status(slug),{list,P,ev,T}=st;const i=list.findIndex(s=>s.id===id);if(i<0){JOPEN=null;return render()}
@@ -1751,7 +1755,7 @@ function openRole(uid){const u=USERS[uid];if(!u||!u.slug)return;const sl=u.slug,
   $("roOk").onclick=async()=>{const kind=cur==="incharge"?"factory":cur;const inc=cur==="incharge"?true:cur==="factory"?false:null;
     const vno=$("roVn").value.toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/,"$1-$2-$3-$4").replace(/--/g,"-");try{await RDB.ref("config/app/roster/"+sl).update({kind,incharge:inc,veh:vno?{no:vno,type:$("roVt").value}:null});
       try{await privUpd("audit/"+Date.now().toString(36),{what:"role",slug:sl,role:cur,at:Date.now()})}catch(_){}
-      try{if(typeof notifySlug==="function")notifySlug(sl,"🎖️ Aapka role update hua: "+(ROLE_OPTS.find(x=>x[0]===cur)||[])[2])}catch(_){}
+      try{if(typeof notifySlug==="function")notifySlug(sl,{title:"🎖️ Role updated",body:"Aapka role ab: "+(ROLE_OPTS.find(x=>x[0]===cur)||[])[2],kind:"role"})}catch(_){}
       closeSheet();toast("✅ "+E.name+" → "+(ROLE_OPTS.find(x=>x[0]===cur)||[])[2])}catch(e){$("roE").textContent="Could not save: "+(e.code||e.message)}}}
 async function removeMember(uid){const u=USERS[uid];if(!u)return;if(!confirm(`Remove ${u.name}? They lose access right away. Old records stay.`))return;
   await RDB.ref("users/"+uid).update({status:"revoked"});if(u.slug)await RDB.ref("config/app/roster/"+u.slug).remove();toast("Removed")}
@@ -2325,6 +2329,87 @@ setInterval(()=>{if(typeof DATA_ON!=="undefined"&&DATA_ON)facDeadline().catch(()
 .fqi.sh{border-color:#e0574a;animation:fqPulse 2.2s ease-in-out infinite}@keyframes fqPulse{0%,100%{box-shadow:0 0 0 0 rgba(224,87,74,0)}50%{box-shadow:0 0 0 5px rgba(224,87,74,.22)}}
 .fqpct{min-width:48px;text-align:center;font-weight:900;font-size:15px;padding:6px 8px;border-radius:12px;background:#fbefe0;color:#8a6a24}.fqpct.ok{background:#e7f6ec;color:#13874b}
 .fqshort{border-color:#e0574a!important}.fqalert{border:1.5px solid #e0574a!important;animation:fqPulse 2.2s ease-in-out infinite}`;document.head.appendChild(st)})();
+/* ===== 🤖 AUTO-DISPATCH: leads → nearest free sales executive (owner approves) · call outcome → confirm / reschedule / cancel =====
+   Owner: Leads → 🤖 Auto plan → pick date → plan per executive (time clash + distance + load) → change any → ✅ Approve & send.
+   Team: every visit card has "Customer se baat hui?" → ✅ Aa jaao / 📅 Date-time badlo / ❌ Mana. Owner app (or server sync) applies it:
+   reschedule → visit removed from that day, lead goes back to the pool with the new date/time → next Auto plan gives it to the nearest exec for that day. */
+const DP={visit:60,kmh:20,road:1.35,office:[28.4942,77.149],slack:30};
+function dpKm(a,b){if(!a||!b)return null;const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 2*6371*Math.asin(Math.sqrt(x))*DP.road}
+function dpT(str){str=String(str||"");if(/confirm|tbc/i.test(str))return null;const m=str.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/i);if(!m)return null;let h=+m[1];const mi=+(m[2]||0),ap=(m[3]||"").toLowerCase();if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;if(!ap&&h<8)h+=12;if(h>23)return null;return h*60+mi}
+const dpTrav=km=>km==null?25:Math.round(km/DP.kmh*60);
+function dpExecs(){return (CFG.execs||[]).filter(e=>(e.kind||"sales")==="sales")}
+function dpHome(slug){const r=((CONF&&CONF.roster)||{})[slug]||{};return Array.isArray(r.home)?r.home:DP.office}
+function dpPool(date){return Object.entries(PRIV.leads||{}).filter(([,l])=>l&&["new","resched"].includes(l.status||"new")&&!l.stopId&&(!l.pd||l.pd<=date)).map(([id,l])=>({id,l,t:dpT(l.pt),ll:Array.isArray(l.ll)?l.ll:null}))}
+function dpBooked(slug,date){const r=ROUTES[date+"-"+slug];return ((r&&r.stops)||[]).filter(s=>s&&!s.cancelled&&!s.movedTo).map(s=>({fixed:1,name:s.name,t:dpT(s.time),ll:Array.isArray(s.ll)?s.ll:null}))}
+function dpCost(slug,items,L){/* where would L fit in this exec's day, and what does it cost? */
+  const tl=items.filter(x=>x.t!=null).sort((a,b)=>a.t-b.t),home=dpHome(slug),load=items.length*1.5;
+  if(L.t==null){const last=tl[tl.length-1];const from=last?last.ll:home;const km=dpKm(from,L.ll);return {ok:true,cost:(km==null?8:km)+load,km,t:last?last.t+DP.visit+dpTrav(km):dpT(CFG.defaultStart||"10:00")+dpTrav(km)}}
+  let prev=null,next=null;for(const x of tl){if(x.t<=L.t)prev=x;else{next=x;break}}
+  const a=prev?prev.ll:home,kA=dpKm(a,L.ll),kB=next?dpKm(L.ll,next.ll):0,kAB=next?dpKm(a,next.ll):0;
+  let ok=true;if(prev&&prev.t+DP.visit+dpTrav(kA)>L.t+DP.slack)ok=false;if(next&&L.t+DP.visit+dpTrav(kB)>next.t+DP.slack)ok=false;
+  const km=kA;const extra=(kA==null||kB==null||kAB==null)?8:Math.max(0,kA+kB-kAB);return {ok,cost:extra+load+(ok?0:500),km,t:L.t}}
+function dpPlan(date,force){const ex=dpExecs();const P={};ex.forEach(e=>P[e.slug]=dpBooked(e.slug,date));const out=[];
+  const pool=dpPool(date).sort((a,b)=>(a.t??9999)-(b.t??9999)||(!!b.ll)-(!!a.ll));
+  for(const L of pool){let best=null;const f=force&&force[L.id];
+    if(f==="skip"){out.push({...L,slug:"",why:"Skipped"});continue}
+    for(const e of ex){if(f&&f!==e.slug)continue;const c=dpCost(e.slug,P[e.slug],L);if(!best||c.cost<best.c.cost)best={slug:e.slug,c}}
+    if(!best){out.push({...L,slug:"",why:"No sales executive"});continue}
+    const it={...L,slug:best.slug,km:best.c.km,clash:!best.c.ok,eta:best.c.t,nopin:!L.ll};P[best.slug].push({t:best.c.t,ll:L.ll,name:L.l.name});out.push(it)}
+  return out}
+let DPF={},DPD=null;
+function openDispatch(date){DPD=date||DPD||TOMORROW;const plan=dpPlan(DPD,DPF);const ex=dpExecs();
+  const by={};plan.forEach(x=>{(by[x.slug||""]=by[x.slug||""]||[]).push(x)});
+  const row=x=>{const l=x.l;return `<div class="srow" style="align-items:flex-start;gap:8px"><span style="flex:1;min-width:0"><b>${x.eta!=null?fmt(x.eta)+" · ":""}${esc(l.name||"Lead")}</b>${x.clash?` <span class="stat r">⏰ time clash</span>`:""}${x.nopin?` <span class="stat y">📍 no pin</span>`:""}<br><span class="sub">${esc(l.mob||"")} · ${esc(l.area||l.addr||"")}${l.pt?" · 🕒 "+esc(l.pt):""}${x.km!=null?" · "+x.km.toFixed(1)+" km":""}</span></span>
+    <select data-dpx="${esc(x.id)}" style="max-width:120px"><option value="">Auto</option>${ex.map(e=>`<option value="${e.slug}" ${DPF[x.id]===e.slug?"selected":""}>${esc(e.name)}</option>`).join("")}<option value="skip" ${DPF[x.id]==="skip"?"selected":""}>Skip</option></select></div>`};
+  const n=plan.filter(x=>x.slug).length;
+  $("sheet").innerHTML=`<h2>🤖 Auto plan</h2><div class="hint">Har lead sabse paas wale free sales executive ko – customer ka time, doori aur kaam ka load dekh kar. Badalna ho to dropdown se badlo.</div>
+   <div class="fld"><label>Visit date</label><input type="date" id="dpD" value="${DPD}" min="${TODAY}"></div>
+   ${plan.length?ex.map(e=>{const L=by[e.slug]||[];const b=dpBooked(e.slug,DPD).length;return `<div class="card" style="padding:12px;margin:8px 0"><h3 style="margin:0 0 6px;color:${e.color||"inherit"}">👔 ${esc(e.name)} <span class="sub">· ${L.length} new${b?` + ${b} already booked`:""}</span></h3>${L.length?L.map(row).join(""):`<div class="sub">No new visit</div>`}</div>`}).join("")+((by[""]||[]).length?`<div class="card" style="padding:12px"><h3 style="margin:0 0 6px">⏸️ Not assigned</h3>${by[""].map(row).join("")}</div>`:""):`<div class="card empty">Is date ke liye koi naya lead nahi. Lead me "Visit date" bharo ya status New rakho.</div>`}
+   <div class="err" id="dpE"></div>${n?`<button class="sbtn" id="dpOk" style="background:#16a34a">✅ Approve & send ${n} visit${n>1?"s":""}</button>`:""}<button class="cbtn" id="dpC">Close</button>`;
+  $("mask").classList.add("on");$("dpC").onclick=()=>{DPF={};closeSheet()};
+  $("dpD").onchange=()=>{DPD=$("dpD").value||TOMORROW;openDispatch(DPD)};
+  document.querySelectorAll("[data-dpx]").forEach(sel=>sel.onchange=()=>{if(sel.value)DPF[sel.dataset.dpx]=sel.value;else delete DPF[sel.dataset.dpx];openDispatch(DPD)});
+  if($("dpOk"))$("dpOk").onclick=async()=>{$("dpOk").disabled=true;let done=0;const per={};
+    try{for(const x of plan){if(!x.slug)continue;const l=x.l;
+      const time=l.pt||(x.eta!=null?`${fmt(x.eta)} – ${fmt(x.eta+120)}`:"Time to be confirmed");
+      const s=stopBase({name:l.name,mob:l.mob,addr:l.addr||l.area||"",link:l.link||"",ll:x.ll||undefined,date:DPD,time});
+      s.product=/Honeycomb/.test(l.product||"")?"Honeycomb Partition Door":/Duet/.test(l.product||"")?"Duet System":/Mesh$/.test(l.product||"")?"Pleated Mosquito Mesh Door":(l.product||"");s.work="Site inspection + measurement + samples";s.src="lead:"+x.id;s.wa=true;s.callFirst=1;
+      await addStop(x.slug,DPD,s);await privUpd("leads/"+x.id,{status:"visit",exec:x.slug,stopId:s.id,visitDate:DPD,next:DPD,updated:Date.now(),lastNote:"Auto plan → "+((execBy(x.slug)||{}).name||x.slug)+" · "+niceDay(DPD)});
+      per[x.slug]=(per[x.slug]||0)+1;done++}
+      for(const sl in per)notifySlug(sl,{title:`📋 ${per[sl]} new visit${per[sl]>1?"s":""} · ${niceDay(DPD)}`,body:"Customer ko call karke confirm karo – app me ✅ / 📅 / ❌ dabao.",kind:"dispatch"});
+      DPF={};closeSheet();toast(`✅ ${done} visits sent`);render()}catch(e){$("dpE").textContent="Could not save: "+(e.code||e.message);$("dpOk").disabled=false}}}
+/* ---- team: call outcome on each visit ---- */
+function callOf(slug,date,id){return ((((TRIPS[date+"-"+slug]||{}).stops||{})[id]||{}).call)||null}
+function callRowHTML(slug,date,s){if(isInst(slug)||isComp(s))return "";const c=callOf(slug,date,s.id);
+  if(c)return `<div class="callrow done ${c.s}">${c.s==="ok"?"✅ Customer ne confirm kiya":c.s==="resched"?`📅 Reschedule: ${esc(niceDay(c.date))}${c.time?" · "+esc(c.time):""} – office naya plan bhejega`:`❌ Mana kiya${c.note?" · "+esc(c.note):""}`}</div>`;
+  return `<div class="callrow" onclick="event.stopPropagation()"><div class="sub">📞 Customer se baat hui?</div><div class="cbs"><button data-call="${esc(date)}|${esc(s.id)}|ok">✅ Aa jaao</button><button data-call="${esc(date)}|${esc(s.id)}|resched">📅 Date/time badlo</button><button data-call="${esc(date)}|${esc(s.id)}|no">❌ Mana</button></div></div>`}
+async function callSave(slug,date,id,v){v.at=Date.now();v.by=slug;try{await RDB.ref(`trips/${date}-${slug}`).update({exec:slug,date,[`stops/${safeId(id)}/call`]:v});const k=date+"-"+slug;TRIPS[k]=TRIPS[k]||{exec:slug,date};TRIPS[k].stops=TRIPS[k].stops||{};TRIPS[k].stops[safeId(id)]=Object.assign(TRIPS[k].stops[safeId(id)]||{},{call:v});
+  try{if(window.SVN&&SVN.ownerId){const ou=await SVN.ownerId();if(ou)SVN.send(ou,{title:v.s==="ok"?"✅ Visit confirmed":v.s==="resched"?"📅 Visit rescheduled":"❌ Visit cancelled",body:`${(execBy(slug)||{}).name||slug}: ${v.s==="resched"?"new "+v.date+" "+(v.time||""):v.note||""}`,kind:"call"})}}catch(_){}
+  toast(v.s==="ok"?"✅ Confirmed":v.s==="resched"?"📅 Reschedule saved – office ko pata chal gaya":"❌ Saved");render()}catch(e){toast("Could not save – internet check karo")}}
+function callAsk(slug,date,id,kind){const r=ROUTES[date+"-"+slug],s=((r&&r.stops)||[]).find(x=>x&&x.id===id)||{};
+  if(kind==="ok"){callSave(slug,date,id,{s:"ok"});return}
+  if(kind==="no"){$("sheet").innerHTML=`<h2>❌ Visit cancel</h2><div class="hint">${esc(s.name||"")}</div><div class="fld"><label>Reason</label><select id="cnR">${["Not interested","Rate zyada laga","Kahin aur se le liya","Baad me khud call karenge","Number band / no answer"].map(x=>`<option>${x}</option>`).join("")}</select></div><div class="fld"><label>Note</label><input id="cnN"></div><button class="sbtn" id="cnOk" style="background:#dc2626">Save</button><button class="cbtn" id="cnC">Back</button>`;
+    $("mask").classList.add("on");$("cnC").onclick=closeSheet;$("cnOk").onclick=()=>{const n=[$("cnR").value,$("cnN").value.trim()].filter(Boolean).join(" · ");closeSheet();callSave(slug,date,id,{s:"no",note:n})};return}
+  $("sheet").innerHTML=`<h2>📅 Reschedule</h2><div class="hint">${esc(s.name||"")} · customer ne naya time diya</div><div class="fld two"><div><label>New date *</label><input type="date" id="rsD" min="${TODAY}" value="${addDays(date,1)}"></div><div><label>New time</label><input id="rsT" placeholder="e.g. 4 PM – 6 PM"></div></div><div class="fld"><label>Note</label><input id="rsN"></div><div class="err" id="rsE"></div><button class="sbtn" id="rsOk">Save</button><button class="cbtn" id="rsC">Back</button>`;
+  $("mask").classList.add("on");$("rsC").onclick=closeSheet;$("rsOk").onclick=()=>{const d=$("rsD").value;if(!d||d<TODAY){$("rsE").textContent="Date chuno";return}closeSheet();callSave(slug,date,id,{s:"resched",date:d,time:$("rsT").value.trim(),note:$("rsN").value.trim()})}}
+if(typeof bindJobCards==="function"){const _bjc=bindJobCards;bindJobCards=function(slug){_bjc.apply(this,arguments);document.querySelectorAll("[data-call]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [d,id,k]=b.dataset.call.split("|");callAsk(slug,d,id,k)})}}
+(function(){const c=document.createElement("style");c.textContent=`.callrow{margin:10px 0 4px;padding:10px;border-radius:14px;background:linear-gradient(180deg,#fffdf7,#f7f0df);border:1px solid #eadfc6}.callrow .cbs{display:grid;grid-template-columns:1fr 1.25fr .8fr;gap:6px;margin-top:6px}.callrow .cbs button{border:1px solid #e3d7bd;background:#fff;border-radius:11px;padding:9px 4px;font:700 12.5px inherit;cursor:pointer}.callrow.done{font-weight:700;font-size:13px}.callrow.done.ok{background:#ecfdf3;border-color:#bbf7d0;color:#166534}.callrow.done.resched{background:#fff8e6;border-color:#f5dfa0;color:#7a5a0a}.callrow.done.no{background:#fef2f2;border-color:#fecaca;color:#991b1b}`;document.head.appendChild(c)})();
+/* ---- owner: apply call outcomes to leads + routes (also runs in the 10-min server sync) ---- */
+let DP_BUSY=false;
+async function dpApply(){if(DP_BUSY||!isOwner||typeof PRIV_ON==="undefined"||!PRIV_ON)return;DP_BUSY=true;
+  try{for(const k in TRIPS){const T=TRIPS[k];if(!T||!T.stops||!T.exec||!T.date)continue;
+    for(const sid in T.stops){const c=(T.stops[sid]||{}).call;if(!c||c.done)continue;
+      const r=ROUTES[k],st=((r&&r.stops)||[]);const s=st.find(x=>x&&safeId(x.id)===sid);const lid=s&&String(s.src||"").startsWith("lead:")?s.src.slice(5):Object.keys(PRIV.leads||{}).find(i=>(PRIV.leads[i]||{}).stopId===(s&&s.id));
+      if(c.s==="resched"&&s){await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{movedTo:"resched:"+c.date}):x)});
+        if(lid)await privUpd("leads/"+lid,{status:"resched",pd:c.date,pt:c.time||"",stopId:null,exec:null,next:c.date,lastNote:`📅 Customer ne ${niceDay(c.date)}${c.time?" "+c.time:""} diya${c.note?" · "+c.note:""}`,updated:Date.now()})}
+      else if(c.s==="no"&&s){await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{cancelled:true,cancelWhy:c.note||""}):x)});
+        if(lid)await privUpd("leads/"+lid,{status:"lost",lostWhy:c.note||"",lastNote:"❌ Call pe mana · "+(c.note||""),updated:Date.now()})}
+      else if(c.s==="ok"&&lid)await privUpd("leads/"+lid,{lastNote:"✅ Call pe confirm",updated:Date.now()});
+      await RDB.ref(`trips/${k}/stops/${sid}/call/done`).set(Date.now()).catch(()=>{});c.done=Date.now()}}}
+  catch(e){console.warn("dispatch apply",e)}finally{DP_BUSY=false}}
+setInterval(()=>{try{dpApply()}catch(_){}},30000);
+if(typeof LST==="object"){LST.resched=["Rescheduled","y"]}
+if(typeof ownerAlerts==="function"){const _oa=ownerAlerts;ownerAlerts=function(){const A=_oa.apply(this,arguments);try{const n=dpPool(TOMORROW).length,nt=dpPool(TODAY).filter(x=>x.l.pd===TODAY).length;if(n)A.unshift({c:"b",t:`🤖 ${n} lead(s) ready for tomorrow's Auto plan`,go:"leads"});if(nt)A.unshift({c:"r",t:`🤖 ${nt} lead(s) for TODAY not assigned yet`,go:"leads"})}catch(_){}return A}}
 </script>
 <script id="svluxjs">/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
 (function(){if(window.SVLux)return;window.SVLux=1;document.documentElement.classList.add("lux");

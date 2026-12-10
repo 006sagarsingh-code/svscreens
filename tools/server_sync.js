@@ -14,6 +14,7 @@ const URL="https://006sagarsingh-code.github.io/svscreens/";const RUN_MS=Number(
   const who=await pg.evaluate(async t=>{const c=await firebase.auth().signInWithCustomToken(t);return {email:c.user.email,v:c.user.emailVerified}},tok);
   if(!who.email){console.log("owner account has no email – stop");await b.close();process.exit(1)}
   await pg.reload({waitUntil:"load"});await pg.waitForTimeout(RUN_MS);
+  try{await pg.evaluate(async()=>{if(typeof dpApply==="function")await dpApply()})}catch(_){}
   const st=await pg.evaluate(()=>({owner:typeof isOwner!=="undefined"&&isOwner,priv:typeof PRIV_ON!=="undefined"&&PRIV_ON,lekhaFrame:!!document.getElementById("lkSync"),jobs:typeof PRIV!=="undefined"?Object.keys(PRIV.jobs||{}).length:0}));
   const sync=(await db.ref("lkt/config/sync").get()).val();
   let mjN={};try{const mj=(await db.ref("lkt/mj").get()).val()||{};for(const k in mj)mjN[k]=Object.keys((mj[k]||{}).jobs||{}).length}catch(_){}console.log("per-member order counts:",JSON.stringify(mjN));
