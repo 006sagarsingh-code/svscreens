@@ -19,6 +19,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "vh.py": ["FOCUS: ", "SKIPS: {'"],
   "porter.py": ["DL-03-SGA-1728", "Team on the way to your site", "₹12,500", "ROAD: 5 PILL: 7 mins", "98xxxxx877"],
   "dispatch.py": ["Near GGN>pawan", "Near VK>govind", "CALLBTNS: 9", "Reschedule: ", "L1: resched", "MOVED: ['resched:", "POOL: ['Near VK']"],
+  "live3d.py": ["\"on\":true,\"ready\":true", "1 live right now", "Moving 1", "To Rohan Mehta", "On duty", "SEL: govind", "KILLED: True"],
   "pub.py": ['"me": {"id": "s1"'],
   "notif.py": [],
   "native.py": [],

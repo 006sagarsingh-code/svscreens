@@ -2410,6 +2410,132 @@ async function dpApply(){if(DP_BUSY||!isOwner||typeof PRIV_ON==="undefined"||!PR
 setInterval(()=>{try{dpApply()}catch(_){}},30000);
 if(typeof LST==="object"){LST.resched=["Rescheduled","y"]}
 if(typeof ownerAlerts==="function"){const _oa=ownerAlerts;ownerAlerts=function(){const A=_oa.apply(this,arguments);try{const n=dpPool(TOMORROW).length,nt=dpPool(TODAY).filter(x=>x.l.pd===TODAY).length;if(n)A.unshift({c:"b",t:`🤖 ${n} lead(s) ready for tomorrow's Auto plan`,go:"leads"});if(nt)A.unshift({c:"r",t:`🤖 ${nt} lead(s) for TODAY not assigned yet`,go:"leads"})}catch(_){}return A}}
+/* ===== 🛰️ LIVE 3D — owner Team Live Map (MapLibre + OpenFreeMap, free, no key) =====
+   Tilted 3D city with extruded buildings, gold factory tower, glowing trails, smooth gliding avatars,
+   honest status (🟢 live ≤3 min · 🟡 ≤15 min · ⚪ older), what each person is doing right now, cinematic tour.
+   Falls back to the old flat map if WebGL / MapLibre is not available. */
+const L3={map:null,on:false,ready:false,mk:{},pos:{},trails:{},tour:null,spin:null,sel:null,fs:false,lib:null,anim:null};
+const L3CSS=`#l3wrap{position:relative;height:68vh;border-radius:22px;overflow:hidden;border:1px solid rgba(216,180,92,.55);box-shadow:0 24px 50px -24px rgba(40,30,10,.55),0 0 0 4px rgba(216,180,92,.08);margin-bottom:12px;background:radial-gradient(800px 500px at 60% 20%,#f7f0e1,#e6dcc8)}
+#l3wrap.fs{position:fixed;inset:0;height:auto;border-radius:0;z-index:60;margin:0}
+#l3map{position:absolute;inset:0}
+.l3top{position:absolute;left:10px;right:10px;top:10px;z-index:3;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.l3k{pointer-events:auto;display:flex;align-items:center;gap:5px;padding:6px 9px;border-radius:999px;background:rgba(18,16,12,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f3e3b5;font:800 11.5px Manrope,system-ui;border:1px solid rgba(216,180,92,.45);box-shadow:0 8px 18px -10px rgba(0,0,0,.6)}
+.l3k b{font-size:13px;color:#fff;font-variant-numeric:tabular-nums}.l3k i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.l3btns{position:absolute;right:10px;bottom:12px;z-index:3;display:flex;flex-direction:column;gap:8px}
+.l3b{width:46px;height:46px;border-radius:15px;border:1px solid rgba(216,180,92,.6);background:linear-gradient(145deg,#211d16,#0e0d0a);color:#f3e3b5;font-size:19px;display:grid;place-items:center;box-shadow:0 4px 0 #000,0 10px 20px -8px rgba(0,0,0,.7);cursor:pointer;transition:transform .15s}
+.l3b:active{transform:translateY(3px);box-shadow:0 1px 0 #000}.l3b.on{background:linear-gradient(145deg,#f6e7b8,#b8923a);color:#1d1608}
+.l3live{position:absolute;left:12px;bottom:14px;z-index:3;font:800 10.5px Manrope;letter-spacing:2px;color:#fff;background:#dc2626;border-radius:6px;padding:4px 8px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 16px -6px rgba(220,38,38,.8)}
+.l3live i{width:7px;height:7px;border-radius:50%;background:#fff;animation:l3blink 1.2s infinite}@keyframes l3blink{50%{opacity:.2}}
+.l3av{position:relative;width:46px;height:46px;transform:translateY(-6px);cursor:pointer}
+.l3av .rg{position:absolute;inset:0;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff,0 10px 18px -4px rgba(0,0,0,.55),0 0 22px var(--c);display:grid;place-items:center;color:#fff;font:900 17px Manrope;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.l3av .tail{position:absolute;left:50%;bottom:-9px;width:0;height:0;margin-left:-7px;border:7px solid transparent;border-top:9px solid #fff}
+.l3av .pl{position:absolute;inset:-10px;border-radius:50%;border:3px solid var(--c);opacity:0;animation:l3p 2s infinite}.l3av .pl.b{animation-delay:1s}
+@keyframes l3p{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.l3av.amber .rg{filter:saturate(.6)}.l3av.amber .pl{display:none}.l3av.old .rg{filter:grayscale(1) opacity(.7)}.l3av.old .pl{display:none}
+.l3av .nm{position:absolute;top:52px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 11.5px Manrope;color:#17140f;background:rgba(255,253,248,.94);border:1.5px solid var(--c);padding:2px 8px;border-radius:8px;box-shadow:0 4px 10px -4px rgba(0,0,0,.4)}
+.l3av.sel .rg{box-shadow:0 0 0 3px #fff,0 0 0 6px #d9b35c,0 0 30px #d9b35c}
+.l3av .mv{position:absolute;right:-6px;top:-6px;background:#16a34a;color:#fff;font:900 9px Manrope;border-radius:8px;padding:2px 4px;border:2px solid #fff}
+.l3fac{font:900 11px Manrope;letter-spacing:1.6px;color:#1d1608;background:linear-gradient(135deg,#f6e7b8,#d9b35c 50%,#b8923a);padding:5px 10px;border-radius:9px;border:1.5px solid #fff;box-shadow:0 8px 18px -6px rgba(120,88,20,.7);white-space:nowrap;transform:translateY(-70px)}
+.l3list{display:grid;gap:8px}
+.l3c{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:18px;background:linear-gradient(180deg,#fffefb,#f8f1e3);border:1px solid var(--line,#e6dccb);box-shadow:0 1px 0 #fff inset,0 10px 22px -16px rgba(60,44,12,.5);cursor:pointer;transition:transform .15s}
+.l3c:active{transform:scale(.98)}.l3c .a{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font:900 16px Manrope;background:var(--c);box-shadow:0 0 0 3px #fff,0 0 0 4.5px var(--c)}
+.l3c .a.old{filter:grayscale(1) opacity(.6)}.l3c .t{flex:1;min-width:0}.l3c .t b{font-size:15px}.l3c .t div{font-size:12.5px;color:#7a7264;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l3c .s{text-align:right;font:800 11px Manrope;white-space:nowrap}.l3c .s em{display:block;font-style:normal;font-size:16px;color:#17140f;font-variant-numeric:tabular-nums}
+.l3dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.l3sec{font:800 11px Manrope;letter-spacing:1.8px;text-transform:uppercase;color:#8a6a24;margin:14px 2px 6px}`;
+function l3State(slug){const lv=LIVE[slug];if(!lv||lv.date!==TODAY||!lv.at)return {k:"off",age:null};const age=(Date.now()-lv.at)/60000;return {k:age<=3?"live":age<=15?"amber":"old",age,lv}}
+function l3Ago(m){return m<1?"abhi":m<60?Math.round(m)+" min":Math.floor(m/60)+"h "+Math.round(m%60)+"m"}
+function l3Doing(E){const slug=E.slug,st=l3State(slug),T=tripToday(slug)||{},ev=eventsOf(slug)||{};const list=todayList(slug)||[];
+  if(T.finish)return {t:"🏁 Day closed",c:"#64748b"};
+  const here=list.find(s=>(ev[s.id]||{}).arr&&!(ev[s.id]||{}).dep);if(here)return {t:`📍 At site · ${here.name}`,c:"#0b6b5c",site:here};
+  if(st.lv&&dpKm([st.lv.lat,st.lv.lng],FACT.ll)!=null&&dpKm([st.lv.lat,st.lv.lng],FACT.ll)<0.3)return {t:"🏭 At factory",c:"#8a6a24",fac:1};
+  const nx=list.find(s=>!(ev[s.id]||{}).dep&&!s.cancelled&&!s.movedTo);
+  if(nx&&st.lv&&nx.ll){const km=dpKm([st.lv.lat,st.lv.lng],nx.ll);return {t:`🚗 To ${nx.name} · ${km.toFixed(1)} km · ~${Math.max(3,dpTrav(km))} min`,c:"#1d4ed8",next:nx}}
+  if(!T.start)return {t:isFactory(slug)?"🏭 Not checked in":"⏳ Not started",c:"#94a3b8"};
+  if(!list.length)return {t:"🛣️ On duty · no site today",c:"#64748b"};
+  return {t:nx?`➡️ Next: ${nx.name}`:"✅ All sites done",c:"#16a34a",next:nx}}
+function l3Load(){if(window.maplibregl)return Promise.resolve(true);if(L3.lib)return L3.lib;
+  L3.lib=new Promise(res=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css";document.head.appendChild(c);
+    const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js";s.onload=()=>res(!!window.maplibregl);s.onerror=()=>res(false);document.head.appendChild(s);setTimeout(()=>res(!!window.maplibregl),12000)});return L3.lib}
+function l3WebGL(){try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"))}catch(_){return false}}
+function l3Kill(){try{clearInterval(L3.tour);clearInterval(L3.spin);cancelAnimationFrame(L3.anim)}catch(_){}L3.tour=L3.spin=null;if(L3.map){try{L3.map.remove()}catch(_){}}L3.map=null;L3.on=false;L3.ready=false;L3.mk={};L3.pos={};L3.trails={};L3.sel=null}
+if(typeof renderMap==="function"&&typeof mapUpdate==="function"&&typeof mapKill==="function"){
+  const _rmFlat=renderMap,_muFlat=mapUpdate,_mkFlat=mapKill;
+  mapKill=function(){l3Kill();return _mkFlat.apply(this,arguments)};
+  mapUpdate=function(){if(L3.on)return l3Update();return _muFlat.apply(this,arguments)};
+  renderMap=function(){if(!isOwner){view="login";return render()}
+    if(L3.on&&$("l3map")){l3Update();return}
+    if(window.SV_FLATMAP||!l3WebGL())return _rmFlat.apply(this,arguments);
+    _mkFlat();l3Kill();L3.on=true;
+    $("view").innerHTML=`<div class="live anim"><div class="who"><span>LIVE · COMMAND CENTRE</span><button id="back">← Back</button></div><div class="nx" id="mapSum">Loading 3D city…</div></div>
+      <div id="l3wrap"><div id="l3map"></div><div class="l3top" id="l3kpi"></div><div class="l3live"><i></i>LIVE</div>
+      <div class="l3btns"><button class="l3b" id="l3tour" title="Cinematic tour">🎬</button><button class="l3b" id="l3all" title="Show everyone">🌐</button><button class="l3b" id="l3tilt" title="2D / 3D">3D</button><button class="l3b" id="l3fs" title="Full screen">⛶</button></div></div>
+      <div id="l3list" class="l3list"></div><style>${L3CSS}</style>`;
+    $("back").onclick=()=>{l3Kill();view="owner";render()};
+    $("l3fs").onclick=()=>{L3.fs=!L3.fs;$("l3wrap").classList.toggle("fs",L3.fs);$("l3fs").classList.toggle("on",L3.fs);setTimeout(()=>L3.map&&L3.map.resize(),60)};
+    $("l3tilt").onclick=()=>{if(!L3.map)return;const flat=L3.map.getPitch()<10;L3.map.easeTo({pitch:flat?60:0,bearing:flat?-20:0,duration:1200});$("l3tilt").textContent=flat?"3D":"2D"};
+    $("l3all").onclick=()=>{l3StopTour();L3.sel=null;l3Fit(true)};
+    $("l3tour").onclick=()=>{if(L3.tour)l3StopTour();else l3StartTour()};
+    l3Load().then(ok=>{if(!ok||!L3.on||!$("l3map")){L3.on=false;return _rmFlat.apply(this,arguments)}l3Init()});
+    l3List()}}
+function l3Init(){const m=new maplibregl.Map({container:"l3map",style:"https://tiles.openfreemap.org/styles/positron",center:[FACT.ll[1],FACT.ll[0]],zoom:11.2,pitch:58,bearing:-20,antialias:true,attributionControl:{compact:true},maxPitch:75});L3.map=m;
+  let loaded=false;setTimeout(()=>{if(!loaded&&L3.map===m&&!L3.ready){$("mapSum").textContent="3D map slow – showing live list";}},10000);
+  m.on("load",()=>{loaded=true;L3.ready=true;try{l3Style(m)}catch(e){console.warn("l3 style",e)}l3Update();l3Fit(false);l3Trails();
+    m.on("dragstart",l3StopTour);m.on("click",e=>{const f=m.queryRenderedFeatures(e.point,{layers:["l3-stops"]})[0];if(f)new maplibregl.Popup({offset:12}).setLngLat(f.geometry.coordinates).setHTML(`<b>${esc(f.properties.n)}</b><br>${esc(f.properties.w)} · ${f.properties.d==="1"?"✅ Done":"⏳ "+esc(f.properties.t)}`).addTo(m)})});
+  m.on("error",e=>console.warn("l3",e&&e.error&&e.error.message))}
+function l3Style(m){/* luxe warm palette + 3D buildings + gold factory tower */
+  const set=(id,p,v)=>{try{if(m.getLayer(id))m.setPaintProperty(id,p,v)}catch(_){}};
+  set("background","background-color","#f4eee2");set("water","fill-color","#cfe0e6");set("park","fill-color","#e2ead2");set("landcover_wood","fill-color","#dfe7cc");set("landuse_residential","fill-color","#efe7d8");
+  ["highway_major_inner","highway_motorway_inner"].forEach(id=>set(id,"line-color","#ffffff"));["highway_major_casing","highway_motorway_casing"].forEach(id=>set(id,"line-color","#e2d3b2"));
+  if(m.getLayer("building"))m.setLayoutProperty("building","visibility","none");
+  const lab=(m.getStyle().layers.find(l=>l.type==="symbol")||{}).id;
+  m.addLayer({id:"l3-bld",type:"fill-extrusion",source:"openmaptiles","source-layer":"building",minzoom:12.5,paint:{"fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],8],0,"#efe6d4",20,"#e6d6b5",60,"#d9bf8a",120,"#c9a24a"],"fill-extrusion-height":["interpolate",["linear"],["zoom"],12.5,0,14,["coalesce",["get","render_height"],8]],"fill-extrusion-base":["coalesce",["get","render_min_height"],0],"fill-extrusion-opacity":.9}},lab);
+  const [la,lo]=FACT.ll,d=.00028,ring=[[lo-d,la-d],[lo+d,la-d],[lo+d,la+d],[lo-d,la+d],[lo-d,la-d]];
+  m.addSource("l3-fac",{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[ring]}}});
+  m.addLayer({id:"l3-fac",type:"fill-extrusion",source:"l3-fac",paint:{"fill-extrusion-color":"#c9a24a","fill-extrusion-height":160,"fill-extrusion-opacity":.92}});
+  const fe=document.createElement("div");fe.className="l3fac";fe.textContent="🏭 SV SCREENS";L3.facMk=new maplibregl.Marker({element:fe,anchor:"bottom"}).setLngLat([lo,la]).addTo(m);
+  m.addSource("l3-trails",{type:"geojson",data:{type:"FeatureCollection",features:[]},lineMetrics:true});
+  m.addLayer({id:"l3-trail-glow",type:"line",source:"l3-trails",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":["get","c"],"line-width":12,"line-opacity":.16,"line-blur":6}});
+  m.addLayer({id:"l3-trail",type:"line",source:"l3-trails",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":["get","c"],"line-width":4,"line-opacity":.85}});
+  m.addSource("l3-next",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+  m.addLayer({id:"l3-next",type:"line",source:"l3-next",paint:{"line-color":["get","c"],"line-width":2.5,"line-dasharray":[1.5,1.5],"line-opacity":.9}});
+  m.addSource("l3-stops",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+  m.addLayer({id:"l3-stops",type:"circle",source:"l3-stops",paint:{"circle-radius":["interpolate",["linear"],["zoom"],10,4,16,9],"circle-color":["case",["==",["get","d"],"1"],"#94a3b8","#ffffff"],"circle-stroke-color":["get","c"],"circle-stroke-width":3,"circle-pitch-alignment":"map"}});
+  m.addLayer({id:"l3-stops-lbl",type:"symbol",source:"l3-stops",minzoom:13,layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":11,"text-offset":[0,1.3],"text-anchor":"top"},paint:{"text-color":"#3a3122","text-halo-color":"#fffdf8","text-halo-width":1.6}})}
+function l3Trails(){if(!L3.map)return;(CFG.execs||[]).forEach(E=>{if(isFactory(E.slug))return;RDB.ref("path/"+TODAY+"-"+E.slug).once("value").then(s=>{const pts=[];s.forEach(c=>{const v=c.val();if(v)pts.push([v[1],v[0]])});L3.trails[E.slug]=pts;l3Update()}).catch(()=>{})})}
+function l3Glide(slug,to){/* smooth glide between GPS fixes */const mk=L3.mk[slug];if(!mk)return;const from=L3.pos[slug]||to;L3.pos[slug]=to;const t0=performance.now(),dur=1600;
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;mk.setLngLat([from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e]);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function l3Update(){l3List();const m=L3.map;if(!m||!L3.ready)return;const ex=CFG.execs||[];let K={live:0,amber:0,old:0,off:0,move:0,site:0};const stops=[],nexts=[],trails=[];const atFac=[];
+  ex.forEach(E=>{const st=l3State(E.slug);K[st.k]++;const D=l3Doing(E);if(D.site)K.site++;const moving=st.lv&&st.lv.spd!=null&&st.lv.spd>=5&&st.k==="live";if(moving)K.move++;
+    (todayList(E.slug)||[]).forEach(s=>{if(!s.ll)return;const e=(eventsOf(E.slug)||{})[s.id]||{};stops.push({type:"Feature",properties:{n:s.name||"",w:E.name,c:E.color,d:e.dep?"1":"0",t:s.time||""},geometry:{type:"Point",coordinates:[s.ll[1],s.ll[0]]}})});
+    const tr=L3.trails[E.slug]||[];const tail=st.lv?[...tr,[st.lv.lng,st.lv.lat]]:tr;if(tail.length>1)trails.push({type:"Feature",properties:{c:E.color},geometry:{type:"LineString",coordinates:tail}});
+    if(st.k==="off"||(D.fac&&isFactory(E.slug))){if(D.fac)atFac.push(E.name);if(L3.mk[E.slug]){L3.mk[E.slug].remove();delete L3.mk[E.slug];delete L3.pos[E.slug]}return}
+    if(D.next&&D.next.ll&&st.k!=="old")nexts.push({type:"Feature",properties:{c:E.color},geometry:{type:"LineString",coordinates:[[st.lv.lng,st.lv.lat],[D.next.ll[1],D.next.ll[0]]]}});
+    const nm=E.name.replace(/^Team /,"").split(" ")[0];const cls=`l3av ${st.k==="live"?"":st.k} ${L3.sel===E.slug?"sel":""}`;
+    const html=`<div class="rg">${esc(nm[0]||"?")}</div><div class="tail"></div><span class="pl"></span><span class="pl b"></span>${moving?`<span class="mv">${st.lv.spd} km/h</span>`:""}<div class="nm">${esc(nm)}${st.k!=="live"?" · "+l3Ago(st.age):""}</div>`;
+    let mk=L3.mk[E.slug];const to=[st.lv.lng,st.lv.lat];
+    if(!mk){const el=document.createElement("div");el.className=cls;el.style.setProperty("--c",E.color);el.innerHTML=html;el.onclick=ev=>{ev.stopPropagation();l3Focus(E.slug)};mk=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat(to).addTo(m);L3.mk[E.slug]=mk;L3.pos[E.slug]=to}
+    else{const el=mk.getElement();el.className=cls;el.innerHTML=html;const p=L3.pos[E.slug];if(!p||p[0]!==to[0]||p[1]!==to[1])l3Glide(E.slug,to)}});
+  try{m.getSource("l3-stops").setData({type:"FeatureCollection",features:stops});m.getSource("l3-next").setData({type:"FeatureCollection",features:nexts});m.getSource("l3-trails").setData({type:"FeatureCollection",features:trails})}catch(_){}
+  if(L3.facMk)L3.facMk.getElement().textContent=atFac.length?`🏭 SV SCREENS · ${atFac.length} inside`:"🏭 SV SCREENS";
+  const k=$("l3kpi");if(k)k.innerHTML=`<span class="l3k"><i style="background:#22c55e;box-shadow:0 0 8px #22c55e"></i>Live <b>${K.live}</b></span><span class="l3k">🚗 Moving <b>${K.move}</b></span><span class="l3k">📍 At site <b>${K.site}</b></span>${K.amber?`<span class="l3k"><i style="background:#f59e0b"></i>Weak <b>${K.amber}</b></span>`:""}<span class="l3k"><i style="background:#9ca3af"></i>Offline <b>${K.old+K.off}</b></span>`;
+  const sm=$("mapSum");if(sm)sm.textContent=`${K.live} live right now · ${K.amber} weak signal · ${K.old+K.off} offline — sach wala count`}
+function l3List(){const el=$("l3list");if(!el)return;const ex=(CFG.execs||[]).map(E=>({E,st:l3State(E.slug),D:l3Doing(E),S:status(E.slug)}));const ord={live:0,amber:1,old:2,off:3};ex.sort((a,b)=>ord[a.st.k]-ord[b.st.k]);
+  const card=({E,st,D,S})=>`<div class="l3c" data-l3="${E.slug}" style="--c:${E.color}"><div class="a ${st.k==="old"||st.k==="off"?"old":""}">${esc((E.name.replace(/^Team /,"")[0]||"?"))}</div><div class="t"><b>${esc(E.name)}</b><div><span class="l3dot" style="background:${st.k==="live"?"#22c55e":st.k==="amber"?"#f59e0b":"#9ca3af"}"></span>${esc(D.t)}</div></div><div class="s" style="color:${st.k==="live"?"#16a34a":st.k==="amber"?"#b45309":"#6b7280"}">${st.k==="off"?"—":st.k==="live"?"LIVE":l3Ago(st.age)}<em>${S.n?S.done+"/"+S.n:""}</em></div></div>`;
+  const on=ex.filter(x=>x.st.k!=="off"),off=ex.filter(x=>x.st.k==="off");
+  el.innerHTML=`${on.length?`<div class="l3sec">On the field · ${on.length}</div>${on.map(card).join("")}`:""}${off.length?`<div class="l3sec">Not sharing location today · ${off.length}</div>${off.map(card).join("")}`:""}`;
+  el.querySelectorAll("[data-l3]").forEach(c=>c.onclick=()=>{const s=c.dataset.l3;if(L3.mk[s]){l3Focus(s);window.scrollTo({top:0,behavior:"smooth"})}else openTimeline(s)});
+  el.querySelectorAll("[data-l3]").forEach(c=>c.addEventListener("contextmenu",e=>{e.preventDefault();openTimeline(c.dataset.l3)}))}
+function l3Focus(slug){const m=L3.map,p=L3.pos[slug];if(!m||!p)return;L3.sel=slug;l3Update();m.flyTo({center:p,zoom:16.3,pitch:65,bearing:m.getBearing()-35,speed:.9,curve:1.6,essential:true});
+  const E=execBy(slug)||{name:slug},D=l3Doing(E),st=l3State(slug);
+  new maplibregl.Popup({offset:[0,-58],closeButton:true,className:"l3pop"}).setLngLat(p).setHTML(`<b>${esc(E.name)}</b><br>${esc(D.t)}<br><span style="color:#7a7264">Updated ${l3Ago(st.age||0)} ago · ±${(st.lv||{}).acc||"?"} m</span><br><a href="#" onclick="openTimeline('${slug}');return false">🕒 Today's timeline</a> · <a href="https://www.google.com/maps/dir/?api=1&destination=${p[1]},${p[0]}" target="_blank">Maps</a>`).addTo(m)}
+function l3Fit(anim){const m=L3.map;if(!m)return;const pts=Object.values(L3.pos);pts.push([FACT.ll[1],FACT.ll[0]]);if(pts.length<2){m.easeTo({center:pts[0],zoom:13,pitch:58,duration:anim?1200:0});return}
+  const b=pts.reduce((bb,p)=>bb.extend(p),new maplibregl.LngLatBounds(pts[0],pts[0]));m.fitBounds(b,{padding:{top:70,bottom:40,left:40,right:70},pitch:55,bearing:-20,maxZoom:15,duration:anim?1400:0})}
+function l3StartTour(){const order=()=>Object.keys(L3.mk).filter(s=>l3State(s).k==="live");let i=0;$("l3tour").classList.add("on");
+  const next=()=>{const o=order();if(!o.length){l3Fit(true);return}l3Focus(o[i%o.length]);i++};next();L3.tour=setInterval(next,7000);
+  L3.spin=setInterval(()=>{if(L3.map&&!L3.map.isMoving())L3.map.easeTo({bearing:L3.map.getBearing()+8,duration:2000,easing:t=>t})},2100)}
+function l3StopTour(){clearInterval(L3.tour);clearInterval(L3.spin);L3.tour=L3.spin=null;const b=$("l3tour");if(b)b.classList.remove("on")}
+setInterval(()=>{if(L3.on&&view==="map")l3Update()},20000);
 </script>
 <script id="svluxjs">/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
 (function(){if(window.SVLux)return;window.SVLux=1;document.documentElement.classList.add("lux");
