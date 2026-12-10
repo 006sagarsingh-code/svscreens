@@ -22,6 +22,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "live3d.py": ["\"on\":true,\"ready\":true", "1 live right now", "Moving 1", "To Rohan Mehta", "On duty", "SEL: govind", "KILLED: True"],
   "brief.py": ["GPS me gadbad", "3.3 km door", "No Call", "\"ord\": 1", "CRON2: []", "Aaj ka brief"],
   "twoday.py": ["('FAR FIVE', (None, None))", "('NEAR ONE', ('kuldeep', '", "('NEAR TWO', ('kuldeep', '", "-kuldeep'", "NEAR ONE,NEAR TWO | LATER: 1", "AGLE 2 DIN"],
+  "super6.py": ["Abhi kya ho raha hai", "Govind nikla · Anita Sharma · ✅ Order · ₹5,000 liya", "C360: 🔍 Customer 360 | Anita Sharma", "Ye number pehle se hai", "LOST: lost Rate zyada", "Haarne ke kaaran: Rate zyada 1", "ISTEP: 2 MATNO: 1", "Discount 18%", "PDF BLOCKED: True", "DISC: 1"],
   "pub.py": ['"me": {"id": "s1"'],
   "notif.py": [],
   "native.py": [],

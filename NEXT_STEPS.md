@@ -114,3 +114,8 @@ Do in this order, one per night, each with a test:
 6. Meta Lead Ads auto-import via GitHub Action polling Graph API (needs Sagar's Meta page token as secret – ask him, never handle it ourselves).
 7. Simple stock (mesh rolls, profiles, accessories) + reorder alert – later.
 NOT doing: Next.js/Supabase/OpenAI rewrite (throws away working system, monthly cost).
+- 10 Dec 23:45: LIVE – activity feed on owner home, Customer 360 (🔍 name/mobile → full timeline), duplicate-lead warning, lost reasons sheet + 30-day funnel on Leads, installer card steps Material→Nikle→Site pe→Complete/Rework (material from factory checklist or ready photo), quotation discount >10% needs owner OK (PDF/WhatsApp/Order final blocked until OK; owner ✓/✕ in team.html quotes). Test super6.py.
+## From ChatGPT Blueprint v2 (only useful parts)
+- Verify app follows Sagar's rules WITHOUT changing money logic yourself: Delhi NCR visit fee ₹499 adjustable in order, quote valid 30 days, default discount 0, min 11 sq ft for mesh & invisible grill. Report mismatches to Sagar as a question.
+- Owner decision checklist (CFG-01..16): rate sheet, warranty per product, GST, min-area rule, visit-fee refund/no-show, team roster/capacity, sales targets, incentives, discount ladder, quote PDF terms, brand/Nexora mapping, Meta, WhatsApp provider, payment gateway, service zones, backup policy → make an owner "Settings checklist" screen showing done/pending.
+- Add tests: duplicate lead not created, payment never counted twice, old quotation keeps old rate after rate change.

@@ -7284,7 +7284,7 @@ function tmWcList(){if(!TM.ready.jobs)return `<div class="card"><div class="sub"
 function tmQBlank(p){p=p||{};return {type:"quote",no:"",date:today(),customer:String(p.name||"").toUpperCase(),phone:p.mob||"",addr:String(p.addr||"").toUpperCase(),mBy:TM.mb,mDate:today(),iDate:"",notes:"",
   band:TM_BANDS[1][0],rows:[],inst:"FREE",trans:"FREE",disc:"",recv:"",modes:[],ref:"",payDate:"",rem1:"",rem2:"",term:"",exec:TM.mb,execPhone:TM.phone||"",stamp:true,jobId:"",visit:"",vMode:"Cash",_unit:LS.get("tmUnit","in"),_stop:p.stop||""}}
 function tmQDoc(q){const d=JSON.parse(JSON.stringify(q.d));d.no=String(q.n);if(!d.rem1&&!d.rem2){try{[d.rem1,d.rem2]=rcAutoRem(d)}catch(_){}}return d}
-function tmQState(q){if(q.status==="approved")return `<span class="tmpill ok">✓ Order booked</span>`;if(q.status==="final")return `<span class="tmpill wait">⏳ Order final · owner approval</span>`;return `<span class="tmpill">Quotation ${esc(q.no||"")}</span>`}
+function tmQState(q){if(q.discOk===-1)return `<span class="tmpill" style="color:#b91c1c">✕ Discount reject</span>`;if(q.discOk===0)return `<span class="tmpill wait">⚠️ Discount ${q.discPct}% · owner OK baaki</span>`;if(q.status==="approved")return `<span class="tmpill ok">✓ Order booked</span>`;if(q.status==="final")return `<span class="tmpill wait">⏳ Order final · owner approval</span>`;return `<span class="tmpill">Quotation ${esc(q.no||"")}</span>`}
 function tmQList(){const L=Object.entries(TM.q).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
   let h=`<button type="button" class="btn tmnew" data-tmqnew="1">＋ New quotation</button><div class="tminfo">Save = quotation number + PDF right away for the customer. When the customer confirms, tap <b>✅ Order final</b> — the owner approves it, then it becomes an order.</div>`;
   if(!TM.ready.q)return h+`<div class="sub">Loading…</div>`;
@@ -7292,7 +7292,7 @@ function tmQList(){const L=Object.entries(TM.q).sort((a,b)=>(b[1].at||0)-(a[1].a
   return h+L.map(([id,q])=>{let C={grand:0,area:0,visit:0};try{C=rcCalc(q.d)}catch(_){}const vis=Number(q.d.visit)>0;
     return `<div class="tmcard"><div class="tmrow"><div><b>${esc(q.d.customer)}</b><div class="sub">${esc(q.no||"")} · ${esc(fmtPhone(q.d.phone))} · ${esc(dLabel(q.d.date))}${TM.kind==="owner"?" · "+esc(q.byName||""):""}</div></div>${tmQState(q)}</div>
      <div class="sub" style="margin:6px 0">${esc(String(q.d.band||"").split("  -")[0])} · ${C.area.toFixed(2)} sq.ft · <b>${fmt(C.grand)}</b>${vis?` · visit ${fmt(C.visit)} ${q.visitOk>0?"✓ approved":q.visitOk<0?"✕ "+esc(q.visitWhy||"rejected"):"(owner approval)"}`:""}${q.finalWhy&&q.status==="saved"?`<br><b class="neg">Order final returned: ${esc(q.finalWhy)}</b>`:""}${q.status==="final"&&q.final?`<br>Advance ${q.final.chq?"cancelled cheque":fmt(toPaise(q.final.adv)||0)+(Number(q.final.adv)>0?" · "+tmRecvTxt(q.final):"")}`:""}</div>
-     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-tmqpdf="${id}">⬇ PDF</button><button type="button" class="btn sm ghost" data-tmqwa="${id}">💬 WhatsApp</button>${q.status==="saved"?`<button type="button" class="btn sm ghost" data-tmqed="${id}">✎ Edit</button><button type="button" class="btn sm tmok" data-tmqfin="${id}">✅ Order final</button>`:""}${q.status==="final"?`<button type="button" class="btn sm ghost" data-tmqfin="${id}">✎ Change advance</button>`:""}</div></div>`}).join("")}
+     ${q.discOk===0&&TM.kind==="owner"?`<div class="row" style="gap:8px;margin:6px 0"><button type="button" class="btn sm tmok" data-tmqdisc="${id}|1">✓ Discount OK (${q.discPct}%)</button><button type="button" class="btn sm ghost" data-tmqdisc="${id}|-1">✕ Discount nahi</button></div>`:""}     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-tmqpdf="${id}">⬇ PDF</button><button type="button" class="btn sm ghost" data-tmqwa="${id}">💬 WhatsApp</button>${q.status==="saved"?`<button type="button" class="btn sm ghost" data-tmqed="${id}">✎ Edit</button><button type="button" class="btn sm tmok" data-tmqfin="${id}">✅ Order final</button>`:""}${q.status==="final"?`<button type="button" class="btn sm ghost" data-tmqfin="${id}">✎ Change advance</button>`:""}</div></div>`}).join("")}
 function tmQForm(){const E=TM.qEdit,d=E.d;const C=rcCalc(d);const worth=rcInstWorth(d);const items=RC_ITEMS.filter(x=>x[2]);const u=d._unit;
   const rowH=(r,i)=>{const c=rcRowCalc(r);return `<div class="tmpc"><div class="tmrow"><b>Piece ${i+1}</b><button type="button" class="xbtn" data-tmqx="${i}" aria-label="Remove">✕</button></div>
     <select data-tmr="${i}|d">${items.map(x=>`<option ${x[0]===r.d?"selected":""}>${esc(x[0])}</option>`).join("")}</select>
@@ -7330,17 +7330,23 @@ async function tmQSave(btn){const E=TM.qEdit,d=E.d;tmQRecalc();
     if(!id){n=await tmTakeNo();id=TM.rdb.ref(`lkt/qreq/${uid}`).push().key}
     clean.no=String(n);const rec={status:"saved",n,no:tmQLabel(clean,n),d:clean,raw,unit:d._unit,by:TM.slug,byName:TM.name,uid,at:Date.now(),stop:d._stop||""};
     if(E.id){const old=TM.q[E.id]||{};rec.at0=old.at0||old.at;if(old.visitOk)rec.visitOk=old.visitOk;if(old.rid)rec.rid=old.rid;if(old.status==="final"){rec.status="final";rec.final=old.final}}else rec.at0=rec.at;
+    {const base=C.goods+C.inst+C.trans,pct=base>0?C.disc*100/base:0;const old=E.id?(TM.q[E.id]||{}):{};
+     if(TM.kind!=="owner"&&pct>TM_DISC_LIMIT){rec.discPct=Math.round(pct*10)/10;rec.discOk=(old.discOk===1&&String((old.d||{}).disc)===String(d.disc))?1:0}}
+    if(rec.discOk!==0&&rec.discOk!==1)delete rec.discOk;
     await TM.rdb.ref(`lkt/qreq/${uid}/${id}`).set(rec);TM.q[id]={...rec,uid};
     TM.qEdit=null;try{sessionStorage.removeItem("svs-tpref")}catch(_){}tmRender();window.scrollTo(0,0);toast(`✓ Saved · ${rec.no} · tap ⬇ PDF`);
+    if(rec.discOk===0)tmN({title:`⚠️ Discount ${rec.discPct}% · approve karo`,body:`${clean.customer} · ${rec.no} · limit ${TM_DISC_LIMIT}% · by ${TM.name}`,url:"lekha/team.html#q",kind:"quote"});
     if(!E.id)tmN({title:`📝 New quotation · ${TM.name}`,body:`${clean.customer} · ${rec.no} · ${fmt(rcCalc(clean).grand)}${Number(clean.visit)>0?" · visit "+fmt(toPaise(clean.visit))+" paid":""}`,url:Number(clean.visit)>0?"lekha/#qappr":"lekha/#pipe",kind:"quote"})}
   catch(e){btn.disabled=false;btn.textContent=E.id?"Save changes":"Save · get quotation number";toast("Could not save: "+(e&&e.code||e.message||e),true)}}
-async function tmQPdf(id,btn){const q=TM.q[id];if(!q||!q.n)return;const d=tmQDoc(q);const t=btn.textContent;btn.disabled=true;btn.textContent="Making PDF…";
+const TM_DISC_LIMIT=10;
+function tmDiscHold(q){if(q&&(q.discOk===0||q.discOk===-1)&&TM.kind!=="owner"){toast(q.discOk===-1?"Discount reject hua – discount kam karke edit karo":`Discount ${q.discPct}% – owner approval ke baad PDF/WhatsApp khulega`,true);return true}return false}
+async function tmQPdf(id,btn){const q=TM.q[id];if(!q||!q.n)return;if(tmDiscHold(q))return;const d=tmQDoc(q);const t=btn.textContent;btn.disabled=true;btn.textContent="Making PDF…";
   try{const bytes=await rcPdf(d);const D=await window.claude.use("downloads");await D.save({filename:`SV_Screens_Quotation_${String(q.no||"").replace(/[^A-Za-z0-9]+/g,"-")}_${String(d.customer).replace(/[^A-Za-z0-9]+/g,"_")}.pdf`,data:new Blob([bytes],{type:"application/pdf"})});toast("PDF ready ✓")}
   catch(e){if(!(e&&e.name==="AbortError"))toast("PDF error: "+(e&&e.message||e),true)}finally{btn.disabled=false;btn.textContent=t}}
-function tmQWa(id){const q=TM.q[id];if(!q||!q.n)return;const d=tmQDoc(q);const C=rcCalc(d);const nm=String(d.customer).replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase());
+function tmQWa(id){const q=TM.q[id];if(!q||!q.n)return;if(tmDiscHold(q))return;const d=tmQDoc(q);const C=rcCalc(d);const nm=String(d.customer).replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase());
   const txt=`Hello ${nm}, your SV Screens quotation is ready.\nQuotation no: ${q.no}\nTotal: ${fmt(C.grand)} · valid till ${rcDate(addDay(d.date,30))}\nPDF attached – reply here to book your installation slot.`;
   window.open(`https://wa.me/${waNum(d.phone)}?text=${encodeURIComponent(txt)}`,"_blank")}
-function tmQFinal(id){const q=TM.q[id];if(!q)return;const f={adv:"",mode:"Cash",chq:false,iDate:addDay(today(),7),note:"",...(q.final||{})};const C=rcCalc(q.d);
+function tmQFinal(id){const q=TM.q[id];if(!q)return;if(tmDiscHold(q))return;const f={adv:"",mode:"Cash",chq:false,iDate:addDay(today(),7),note:"",...(q.final||{})};const C=rcCalc(q.d);
   openSheet({title:"✅ Order final · "+esc(q.d.customer),body:`<div class="tminfo" style="margin-bottom:10px">Quotation ${esc(q.no)} · total <b>${fmt(C.grand)}</b>. The owner approves this, then the order, advance and sale are added in Lekha.</div>
     <div class="fgrid">${fld("Advance received (₹)",`<input id="tfA" inputmode="numeric" value="${esc(f.adv)}" placeholder="0">`)}${fld("Received as",`<select id="tfM">${TM_RECV.map(([v,l])=>`<option value="${v}" ${tmRecvKey(f)===v?"selected":""}>${l}</option>`).join("")}</select>`,"full","Cash stays with you (shown in 💰 Payment) until you hand it over.")}
     ${fld("Cancelled cheque instead of advance",`<label class="row" style="gap:8px;min-height:44px"><input type="checkbox" id="tfC" ${f.chq?"checked":""} style="width:22px;height:22px"> Yes, customer gave a cancelled cheque</label>`,"full")}
@@ -7454,6 +7460,7 @@ main.addEventListener("click",async e=>{const g=s=>e.target.closest(s);let b;
   if(b=g("[data-tmqnew]")){tmQOpen("",null);return}
   if(b=g("[data-tmqed]")){tmQOpen(b.dataset.tmqed);return}
   if(b=g("[data-tmqfin]")){tmQFinal(b.dataset.tmqfin);return}
+  if(b=g("[data-tmqdisc]")){const [id,v]=b.dataset.tmqdisc.split("|");const q=TM.q[id];if(q){const upd=v==="1"?{discOk:1,discBy:"owner",discAt:Date.now()}:{discOk:-1,status:"saved",finalWhy:"Discount approve nahi hua – discount kam karke quotation edit karo"};TM.rdb.ref(`lkt/qreq/${q.uid}/${id}`).update(upd).then(()=>{Object.assign(TM.q[id],upd);tmRender();toast(v==="1"?"✓ Discount approved":"Returned to executive")}).catch(e=>toast("Could not save",true))}return}
   if(b=g("[data-tmqpdf]")){tmQPdf(b.dataset.tmqpdf,b);return}
   if(b=g("[data-tmqwa]")){tmQWa(b.dataset.tmqwa);return}
   if(b=g("[data-tmxnew]")){tmXOpen(null);return}
