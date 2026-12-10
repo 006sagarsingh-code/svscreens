@@ -93,3 +93,10 @@ Source lives in `tools/` now (the old `/home/claude/svapp` + `/home/claude/lekha
 - Test: tests/p1.py.
 - Phase 2 (part): payroll transparency – owner ✏️ per attendance day (edit IN/OUT, waive late/early, remove day, undo) stored at trips/<key>/adj + private/audit; employee notified on every change/decision; owner mirrors each salary to users/<uid>/sal; team "My salary" (read-only, daily ledger, Raise request → owner notification); Payroll ledger CSV. Test: tests/p2.py.
 - Phase 2 (part): Factory Incharge dashboard – owner Lekha mirrors lkt/fq (all open orders, rows text, no money); factory home shows production queue + 6-item checklist (fac/mat), Short → fac/short (pulsing red, owner push, Ordered → Received), ready photo (fac/ready), owner home shortage card, 5 PM readiness alert for tomorrow's installs (owner + incharge). Needs rules: lkt/fq read + fac/* (in firebase/database.rules.json, publish with owner OK). Test: tests/p3.py.
+
+## 10 Dec – Porter-style customer tracking + roles
+- t.html: Visit #, Share, status banner, vehicle card (plate + type, from Team access → Role / Vehicle), From→To card, balance at site (owner-only pub/<stop>/pay), real road route + road ETA (free OSRM, throttled 150 m / 2 min), ETA pill on map, map visible above sheet.
+- Team access: Role / Vehicle button (Sales, Installation, Factory Staff, Factory Incharge + vehicle number/type).
+- pubSync uses update() so owner's pay field survives team writes.
+- Pending: per-member mirror mapping (only abhishek/rohit matched) BEFORE publishing tightened rules.
+- User's new vision (18:29): role-based main interfaces – sales exec, installer, customer, owner/admin, accounts, schedule/orders/quotations.

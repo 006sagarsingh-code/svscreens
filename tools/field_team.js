@@ -53,12 +53,13 @@ window.addEventListener("hashchange",svHashGo);setInterval(()=>{if(/#[tv]=/.test
 /* ===== 🔒 customer tracking: public per-visit copy (pub/<stopId>) so customers never see other customers' data ===== */
 const PUB_LAST={};function pubDoc(x,t,s){const T=t||{};const ts=T.stops||{};const st={};const all=(x.stops||[]).filter(Boolean);
   for(const y of all){const e=ts[y.id]||{};st[y.id]={arr:e.arr||0,dep:e.dep||0}}
-  return {d:x.date,e:x.exec,at:Date.now(),me:{id:s.id,time:s.time||"",ll:s.ll||null,name:String(s.name||"").split(" ")[0],ord:s.ord??99,cancelled:!!s.cancelled,movedTo:s.movedTo||""},
+  return {d:x.date,e:x.exec,at:Date.now(),me:{id:s.id,time:s.time||"",ll:s.ll||null,name:String(s.name||"").split(" ")[0],addr:String(s.addr||"").slice(0,90),work:String(s.product||s.work||"").slice(0,60),mob:(m=>m.length===10?m.slice(0,2)+"xxxxx"+m.slice(7):"")(String(s.mob||"").replace(/\D/g,"").slice(-10)),ord:s.ord??99,cancelled:!!s.cancelled,movedTo:s.movedTo||""},
     others:all.filter(y=>y.id!==s.id).map(y=>({id:y.id,ord:y.ord??99,cancelled:!!y.cancelled,movedTo:y.movedTo?1:0})),tr:{start:T.start?1:0,finish:T.finish?1:0,stops:st}}}
 function pubSync(){try{if(typeof ROUTES!=="object"||!window.RDB)return;const me=(typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.slug)||"";if(!isOwner&&!me)return;
   const from=new Date(Date.now()-864e5).toLocaleDateString("en-CA");
   for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date<from)continue;if(!isOwner&&x.exec!==me)continue;
-    for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).set(d).catch(()=>{delete PUB_LAST[s.id]})}}}catch(e){console.warn("pub",e)}}
+    for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).update(d).catch(()=>{delete PUB_LAST[s.id]})}}
+  if(isOwner&&typeof PRIV==="object"&&PRIV&&PRIV.jobs){for(const id in PRIV.jobs){const j=PRIV.jobs[id];if(!j||!j.stopId||/[.#$\[\]\/]/.test(j.stopId))continue;const pay=j.dealer?{dealer:1}:(j.lkCol!=null?{col:Math.max(0,j.lkCol)}:null);if(!pay)continue;const sig=JSON.stringify(pay);if(PUB_LAST["$"+j.stopId]===sig)continue;PUB_LAST["$"+j.stopId]=sig;RDB.ref("pub/"+j.stopId+"/pay").set(pay).catch(()=>{delete PUB_LAST["$"+j.stopId]})}}}catch(e){console.warn("pub",e)}}
 const PUB_ON=true;/* turns on together with the new Firebase rules */setInterval(()=>{if(PUB_ON&&typeof DATA_ON!=="undefined"&&DATA_ON)pubSync()},20000);
 /* ===== 🔗 ONE PLACE FOR ORDERS: Lekha is the master. Field app orders are a live view of Lekha + only the route/schedule part. =====
    - Order details (customer, mobile, address, items, money, materials, install date, team) come from Lekha and refresh every 30 s.

@@ -22,7 +22,7 @@
 .top small{font-size:13px;font-weight:700;color:#f3e3b5;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.08);border:1px solid rgba(216,180,92,.3);padding:5px 10px;border-radius:999px}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;max-width:640px;margin:0 auto;padding:10px 18px calc(16px + env(safe-area-inset-bottom,0px));
   background:linear-gradient(180deg,rgba(255,253,249,.97),rgba(248,242,230,.98));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:30px 30px 0 0;border-top:1px solid rgba(216,180,92,.55);
-  box-shadow:0 -24px 60px -12px rgba(40,30,10,.38);animation:up .6s var(--ease) both;max-height:86vh;overflow:auto}
+  box-shadow:0 -24px 60px -12px rgba(40,30,10,.38);animation:up .6s var(--ease) both;max-height:60vh;overflow:auto}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .grab{width:46px;height:5px;border-radius:9px;background:var(--gg);margin:0 auto 14px;opacity:.9}
 .st{font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;font-weight:700;line-height:1.1;margin:2px 0 6px;display:flex;align-items:center;gap:8px}
@@ -56,9 +56,23 @@
 .lx-in{animation:lxIn .55s cubic-bezier(.2,.8,.2,1) both}@keyframes lxIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .call,.gbtn2{position:relative;overflow:hidden;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.75) inset,0 4px 0 #9a7428,0 5px 0 #7d5d1d,0 14px 24px -6px rgba(120,88,20,.55)!important}
 .call:active,.gbtn2:active{transform:translateY(4px);box-shadow:0 0 0 #9a7428,0 4px 10px -4px rgba(120,88,20,.5)!important}
+.shr{display:flex;align-items:center;gap:6px;font:800 13px Manrope,sans-serif;color:#f3e3b5;background:rgba(255,255,255,.08);border:1.5px solid rgba(216,180,92,.6);padding:7px 13px;border-radius:12px;cursor:pointer}
+.vid{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--goldd);font-weight:800;margin-bottom:8px}.vid span{color:var(--mute);letter-spacing:.4px;text-transform:none;font-weight:600}
+.ban{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 -4px 12px;padding:12px;border-radius:18px 18px 0 0;background:linear-gradient(180deg,#eaf6ef,#f6fbf8);border:1px solid #cfe9da;font-weight:800;font-size:15.5px;color:#123b2b}
+.ban.wait{background:linear-gradient(180deg,#fbf4e3,#fffaf0);border-color:#ecdcae;color:#5a4410}.ban.done{background:linear-gradient(180deg,#eef3ff,#f8faff);border-color:#d6e0f7;color:#1f3a78}
+.veh{display:flex;align-items:center;gap:12px;padding:12px;margin:-12px -4px 12px;border:1px solid var(--line);border-top:0;border-radius:0 0 18px 18px;background:#fffdf8}
+.veh .vi{font-size:38px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.25))}.plate{display:inline-block;font:800 13.5px/1 Manrope,monospace;letter-spacing:1.2px;padding:7px 10px;border-radius:8px;background:linear-gradient(180deg,#fff,#f1ece1);border:1.5px solid #d8cdb6;box-shadow:0 2px 0 #e4dac4}
+.veh .vs{font-size:13px;color:var(--mute);margin-top:6px}.rc{margin-left:auto;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;text-decoration:none;font-size:20px;border:2px solid #0b6b5c;color:#0b6b5c;background:#fff;box-shadow:0 8px 16px -8px rgba(11,107,92,.6)}
+.trip{border:1px solid var(--line);border-radius:18px;background:#fffdf8;padding:12px 12px 10px;margin:0 -4px 12px;position:relative}
+.trip .r{display:flex;gap:12px;align-items:flex-start}.trip .r+.r{margin-top:14px}.trip .dot{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:900;margin-top:2px}
+.trip .g{background:#16a34a;box-shadow:0 0 0 4px #dcfce7}.trip .rd{background:#e11d48;box-shadow:0 0 0 4px #ffe4e6}.trip::before{content:"";position:absolute;left:22px;top:38px;height:calc(100% - 70px);border-left:2px dashed #d3c6a8}
+.trip .r>div{flex:1;min-width:0;background:linear-gradient(180deg,#fbf8f1,#f5efe2);border-radius:12px;padding:9px 11px}.trip b{font-size:14.5px}.trip .sub{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.payc{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:18px;background:#fffdf8;padding:12px;margin:0 -4px 12px}.payc .pi{font-size:30px}.payc b{font-size:16px}.payc .amt{margin-left:auto;text-align:right;font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+.etapill{background:#fff;color:#0b6b5c;border:2px solid #0b6b5c;border-radius:10px;padding:4px 9px;font:800 12.5px Manrope,sans-serif;box-shadow:0 6px 14px -6px rgba(0,0,0,.4);white-space:nowrap}
+.leaflet-tooltip.etapill::before{display:none}
 </style></head><body>
 <div id="map"></div>
-<div class="top"><div class="bw"><img src="logo.png" alt=""><div><b>SV SCREENS</b><em>LUXURY CRAFTED PROTECTION</em></div></div><small id="clk"></small></div>
+<div class="top"><div class="bw"><img src="logo.png" alt=""><div><b>SV SCREENS</b><em>LUXURY CRAFTED PROTECTION</em></div></div><button class="shr" id="shr" type="button">⤴ Share</button></div>
 <div class="sheet"><div class="grab"></div><div id="box"><div class="st">Loading live status…</div></div><div class="ft">Live tracking by SV Screens · Delhi NCR</div></div>
 <script>
 window.FB_CONFIG={"apiKey": "AIzaSyCWCWBiv4OyzHyZ9EhunA9YWq-P9GnLLYI", "authDomain": "sv-screens-field.firebaseapp.com", "databaseURL": "https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "sv-screens-field", "storageBucket": "sv-screens-field.firebasestorage.app", "messagingSenderId": "832003128246", "appId": "1:832003128246:web:b19243e424a47cf7c55f17"};
@@ -66,10 +80,15 @@ const Q=new URLSearchParams(location.search),E=Q.get("e"),S=Q.get("s"),D=Q.get("
 const NAMES={"govind": "Govind", "pawan": "Pawan Rajan", "vikas": "Vicky", "kuldeep": "Team Kuldeep", "abhishek": "Team Abhishek", "bobby": "Team Bobby", "rohit": "Team Rohit"};
 firebase.initializeApp(window.FB_CONFIG);const rdb=firebase.database();
 const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let R=null,T=null,LV=null,PH=null,BR={},RATED=null,map=null,mb=null,mh=null,line=null,fitted=false;
+let PUB=null,R=null,T=null,LV=null,PH=null,BR={},RATED=null,map=null,mb=null,mh=null,line=null,fitted=false;
 function dist(a,b){const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 2*6371*Math.asin(Math.sqrt(x))}
 const f2=n=>String(n).padStart(2,"0"),tm=d=>{const h=d.getHours();return (h%12||12)+":"+f2(d.getMinutes())+(h<12?" AM":" PM")};
-setInterval(()=>{$("clk").textContent=tm(new Date())},1000);
+$("shr").onclick=async()=>{const u=location.href;try{if(navigator.share){await navigator.share({title:"SV Screens · live visit",text:"SV Screens team live tracking",url:u});return}}catch(_){}try{await navigator.clipboard.writeText(u);$("shr").textContent="✓ Copied"}catch(_){prompt("Copy link",u)}setTimeout(()=>{$("shr").textContent="⤴ Share"},1800)};
+let RO={},RT=null,RTB=false;
+async function roadRoute(p,dst){/* real road path + road ETA (free OSRM); throttled: refetch after 150 m movement or 2 min */
+  if(RTB)return;if(RT&&dist(RT.from,p)<0.15&&Date.now()-RT.at<120000)return;RTB=true;
+  try{const u=`https://router.project-osrm.org/route/v1/driving/${p[1]},${p[0]};${dst[1]},${dst[0]}?overview=full&geometries=geojson`;const r=await fetch(u);const j=await r.json();const g=j&&j.routes&&j.routes[0];
+    if(g){RT={from:p,at:Date.now(),pts:g.geometry.coordinates.map(c=>[c[1],c[0]]),km:g.distance/1000,min:Math.max(3,Math.round(g.duration/60*1.45))};draw()}}catch(_){}finally{RTB=false}}
 function initMap(){if(map||!window.L)return;map=L.map("map",{zoomControl:false,attributionControl:false}).setView([28.6,77.2],11);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(map)}
 function otpOf(id){let h=7;for(const c of "svs#"+String(id))h=(h*131+c.charCodeAt(0))%1000003;return String(1000+h%9000)}
 function draw(){
@@ -90,27 +109,38 @@ function draw(){
   else if(!started){st="📅 Today's visit confirmed";sub=`Expected: ${esc(s.time||"as scheduled")}. Live tracking starts once ${inst?"the team leaves":name+" leaves"}.`}
   else if(!mine){st=`🛠️ ${inst?"Team is":name+" is"} at an earlier site`;sub=`You are next soon · ${esc(s.time||"")}. The live map starts when ${inst?"they head":"he heads"} to you.`;stepN=1}
   else{showLive=true;stepN=2;st=`<span class="pulse"></span>${inst?"Team is":name+" is"} on the way`;sub=fresh?"Live location – updates automatically":"Waiting for live location…";
-    if(fresh&&s.ll){const d=dist([LV.lat,LV.lng],s.ll)*1.3;const sp=d>=20?25:18;const m=Math.max(3,Math.round(d/sp*60));km=d.toFixed(1)+" km";const at=new Date(Date.now()+m*60000);eta=m+" min";sub=`Arriving around <b>${tm(at)}</b>`}}
-  const ph=String((PH||{})[E]||"").replace(/\D/g,"").slice(-10);
-  $("box").innerHTML=`<div class="st">${st}</div><div class="sub">${sub}</div>
+    if(fresh&&s.ll){roadRoute([LV.lat,LV.lng],s.ll);const d0=dist([LV.lat,LV.lng],s.ll)*1.3;const rt=RT&&dist(RT.from,[LV.lat,LV.lng])<0.6?RT:null;const d=rt?rt.km:d0;const m=rt?rt.min:Math.max(3,Math.round(d/(d>=20?25:18)*60));km=d.toFixed(1)+" km";const at=new Date(Date.now()+m*60000);eta=m+" min";sub=`Arriving around <b>${tm(at)}</b>`}}
+  const ph=String((PH||{})[E]||"").replace(/\D/g,"").slice(-10);const VEH=RO.veh||{};const vt=VEH.type||(inst?"Installation Team":"2 Wheeler");const vic=/tempo|pickup|loader|3 wheeler/i.test(vt)?"🛻":/car/i.test(vt)?"🚗":"🛵";const nm=RO.name||name;
+  const banTxt=s.cancelled||s.movedTo?st:ev.dep?"Visit completed":ev.arr?"Team has arrived at your site":showLive?"Team on the way to your site":started&&today?"Team is at an earlier site":"Visit confirmed";
+  const pay=(PUB||{}).pay||null,me=s;
+  const porter=`<div class="vid">Visit #SV${esc(String(S).replace(/[^a-z0-9]/gi,"").slice(-6).toUpperCase())}<span>${esc(D?new Date(D+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"}):"")} · ${esc(s.time||"")}</span></div>
+   <div class="ban ${ev.dep?"done":showLive||ev.arr?"":"wait"}">${showLive||ev.arr?'<span class="pulse"></span>':""}${banTxt}</div>
+   <div class="veh"><span class="vi">${vic}</span><div>${VEH.no?`<span class="plate">${esc(VEH.no)}</span>`:`<b>${esc(nm)}</b>`}<div class="vs">${esc(vt)} · ${esc(VEH.no?nm:(inst?"SV Screens Installation":"SV Screens Field Executive"))}</div></div>${ph?`<a class="rc" href="tel:+91${ph}" aria-label="Call">📞</a>`:""}</div>
+   <div class="trip"><div class="r"><span class="dot g">↑</span><div><b>SV Screens · ${esc(nm)}</b><div class="sub">${showLive&&fresh?"Live location · updating":started?"Previous site":"Ghitorni, New Delhi"}</div></div></div>
+   <div class="r"><span class="dot rd">↓</span><div><b>${esc(me.name||"Your site")}${me.mob?` · ${esc(me.mob)}`:""}</b><div class="sub">${esc(me.addr||"Your address")}</div></div></div></div>
+   ${pay&&!pay.dealer&&pay.col>0&&!ev.dep?`<div class="payc"><span class="pi">💵</span><div><b>Balance at site</b><div class="sub">Cash / UPI · pay after work</div></div><div class="amt">₹${Number(pay.col).toLocaleString("en-IN")}</div></div>`:""}`;
+  $("box").innerHTML=porter+`<div class="st" style="font-size:22px">${st}</div><div class="sub">${sub}</div>
    <div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=stepN?"on":""}"></i>`).join("")}</div><div class="sub" style="display:flex;justify-content:space-between;font-size:11px"><span>Confirmed</span><span>On the way</span><span>Arrived</span><span>Done</span></div>
    ${showLive&&eta?`<div class="eta"><div><b>${eta}</b><span>ETA</span></div><div><b>${km}</b><span>Distance</span></div></div>`:""}
    ${!ev.dep&&!s.cancelled&&!s.movedTo&&today?`<div class="otp"><span>Your happy code</span><b>${otpOf(S)}</b><em>Share it only after the work is complete</em></div>`:""}${ev.dep&&!s.cancelled?rateHTML():""}
-   <div class="ex"><div class="av" style="background:#0b6b5c">${esc(name.replace(/^Team /,"")[0])}</div><div><b>${esc(name)}</b><div class="sub">${inst?"SV Screens Installation Team":"SV Screens Field Executive"}</div></div>${ph?`<a class="call" href="tel:+91${ph}">📞 Call</a>`:""}</div>`;
+`;
   bindRate(name);
   if(!map)return;
   if(s.ll){if(!mh)mh=L.marker(s.ll,{icon:L.divIcon({className:"",html:'<div class="home">🏠</div>',iconSize:[34,34],iconAnchor:[17,30]})}).addTo(map)}
   if(showLive&&fresh){const p=[LV.lat,LV.lng];const ic=L.divIcon({className:"",html:'<div class="bike">🛵</div>',iconSize:[36,36],iconAnchor:[18,24]});
     if(mb)mb.setLatLng(p);else mb=L.marker(p,{icon:ic,zIndexOffset:999}).addTo(map);
-    if(s.ll){if(line)line.setLatLngs([p,s.ll]);else line=L.polyline([p,s.ll],{color:"#0b6b5c",weight:4,dashArray:"8 8",opacity:.8}).addTo(map)}
-    if(!fitted&&s.ll){fitted=true;map.fitBounds([p,s.ll],{paddingTopLeft:[50,80],paddingBottomRight:[50,430],maxZoom:16})}}
-  else{if(mb){map.removeLayer(mb);mb=null}if(line){map.removeLayer(line);line=null}if(s.ll&&!fitted){fitted=true;map.setView(s.ll,15);map.panBy([0,140])}}
+    if(s.ll){const rt=RT&&dist(RT.from,p)<0.6?RT:null;const pts=rt?[p,...rt.pts.slice(1)]:[p,s.ll];
+      if(line){line.setLatLngs(pts);line.setStyle(rt?{dashArray:null,weight:5,opacity:.95}:{dashArray:"8 8",weight:4,opacity:.8})}else line=L.polyline(pts,rt?{color:"#0b6b5c",weight:5,opacity:.95}:{color:"#0b6b5c",weight:4,dashArray:"8 8",opacity:.8}).addTo(map);
+      if(mh&&eta){mh.unbindTooltip();mh.bindTooltip(eta.replace(" min"," mins"),{permanent:true,direction:"top",offset:[0,-26],className:"etapill"}).openTooltip()}}
+    if(fitted!=="live"&&s.ll||(s.ll&&!map.getBounds().pad(-.08).contains(p))){fitted="live";map.invalidateSize();map.fitBounds([p,s.ll],{paddingTopLeft:[50,80],paddingBottomRight:[40,Math.round(innerHeight*.6)+20],maxZoom:16})}}
+  else{if(mh)mh.unbindTooltip();if(mb){map.removeLayer(mb);mb=null}if(line){map.removeLayer(line);line=null}if(s.ll&&!fitted){fitted="home";map.setView(s.ll,15);map.panBy([0,140])}}
 }
 firebase.auth().signInAnonymously().then(()=>{
   if(!E||!S||!D){draw();return}
-  rdb.ref("pub/"+S).on("value",x=>{const p=x.val();if(!p){R={stops:[]};T=null;draw();return}R={stops:[p.me,...(p.others||[])]};T=p.tr||null;draw()},()=>{R={stops:[]};draw()});
+  rdb.ref("pub/"+S).on("value",x=>{const p=x.val();if(!p){R={stops:[]};T=null;draw();return}PUB=p;R={stops:[p.me,...(p.others||[])]};T=p.tr||null;draw()},()=>{R={stops:[]};draw()});
   rdb.ref("live/"+E).on("value",x=>{LV=x.val();draw()});
   rdb.ref("config/app/phones").once("value",x=>{PH=x.val();draw()});
+  rdb.ref("config/app/roster/"+E).once("value",x=>{RO=x.val()||{};draw()}).catch(()=>{});
   rdb.ref("config/brand").once("value",x=>{BR=x.val()||{};draw()});
   rdb.ref("ratings/"+S).once("value").then(x=>{RATED=x.val();draw()}).catch(()=>{});
 }).catch(()=>{$("box").innerHTML=`<div class="st">Could not connect</div><div class="sub">Check your internet and refresh.</div>`});

@@ -25,6 +25,7 @@
       remove:async()=>{if(!canWrite(p))throw deny();save(setAt(load(),p,null));fire()},
       transaction:async fn=>{if(!canWrite(p))throw deny();const d=load();const nv=fn(getAt(d,p));if(nv===undefined)return {committed:false,snapshot:snap(p,getAt(d,p))};save(setAt(d,p,nv));fire();return {committed:true,snapshot:snap(p,nv)}},
 
+      once:(ev,cb,err)=>{const pr=(async()=>{if(!canRead(p))throw deny();return snap(p,val())})();if(cb)pr.then(cb,e=>err&&err(e));return pr},
       on:(ev,cb,err)=>{if(!canRead(p)){setTimeout(()=>err&&err(deny()),0);return cb}
         if(ev==="child_added"||ev==="child_changed"){const seen={};const l={cb,run:()=>{const v=val()||{};for(const k of Object.keys(v)){const js=JSON.stringify(v[k]);if(!(k in seen)){seen[k]=js;if(ev==="child_added")try{cb(snap(p+"/"+k,v[k]))}catch(e){console.error(e)}}else if(seen[k]!==js){seen[k]=js;if(ev==="child_changed")try{cb(snap(p+"/"+k,v[k]))}catch(e){console.error(e)}}}}};listeners.push(l);setTimeout(l.run,0);return cb}
         let last;const l={cb,run:()=>{const v=val();const s=JSON.stringify(v);if(s===last)return;last=s;try{cb(snap(p,v))}catch(e){console.error(e)}}};listeners.push(l);setTimeout(l.run,0);return cb},
@@ -35,7 +36,7 @@
   const dbo={ref:p=>ref(p||"")};
   const authCbs=[];
   const auth={get currentUser(){return user?{...user,reload:async()=>{},getIdToken:async()=>"t",getIdTokenResult:async()=>({token:"TOK1",expirationTime:new Date(Date.now()+3600e3).toUTCString()}),refreshToken:"RT",sendEmailVerification:async()=>{}}:null},onAuthStateChanged:cb=>{setTimeout(()=>cb(auth.currentUser),0);authCbs.push(cb);return()=>{const i=authCbs.indexOf(cb);if(i>=0)authCbs.splice(i,1)}},
-    getRedirectResult:async()=>null,signOut:async()=>{user=null;localStorage.removeItem("__fakeuser");authCbs.forEach(c=>c(null))},signInWithPopup:async()=>{},signInAnonymously:async()=>({user:{uid:"anon",isAnonymous:true}}),signInWithRedirect:async()=>{},signInWithEmailAndPassword:async()=>{}};
+    getRedirectResult:async()=>null,signOut:async()=>{user=null;localStorage.removeItem("__fakeuser");authCbs.forEach(c=>c(null))},signInWithPopup:async()=>{},signInAnonymously:async()=>{if(!user){user={uid:"anon",isAnonymous:true}}return {user}},signInWithRedirect:async()=>{},signInWithEmailAndPassword:async()=>{}};
   const fa=()=>auth;fa.GoogleAuthProvider=function(){this.setCustomParameters=()=>{}};
   const fdb=()=>dbo;fdb.Reference=function(){};fdb.Reference.prototype=RP;window.firebase={apps:[],initializeApp(){this.apps.push({})},auth:fa,database:fdb};
 })();

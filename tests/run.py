@@ -17,6 +17,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "p2.py": ["EDIT BTNS: 1 CSV: True", "ADJ: 1 AUDIT: 1", "Owner edited your attendance", "LATE AFTER WAIVE: 0", "ROWS AFTER DELETE: 0", "ROWS AFTER UNDO: 1", "MY SAL BTN: True", "Payable till today"],
   "p3.py": ["FQ: {'J3': ('AK GUPTA', 2, False)}", "FQ MONEY LEAK: False", "QUEUE: 1", "SHORT: ['short'] OWNER NOTIF: ['🔴 Material short", "OWNER ALERT: True", "AFTER ORDERED: ['ordered']"],
   "vh.py": ["FOCUS: ", "SKIPS: {'"],
+  "porter.py": ["DL-03-SGA-1728", "Team on the way to your site", "₹12,500", "ROAD: 5 PILL: 7 mins", "98xxxxx877"],
   "pub.py": ['"me": {"id": "s1"'],
   "notif.py": [],
   "native.py": [],
