@@ -9,9 +9,10 @@ SEED["trips"]={f"{yd}-govind":{"exec":"govind","date":yd,"start":{"at":now-864e5
  f"{today}-govind":{"exec":"govind","date":today,"start":{"at":now-3600e3},"stops":{"t1":{"arr":{"at":now-1800e3,"gps":[28.55,77.15,10]}}}}}
 SEED["flags"]={f"gps-{today}-govind":{"slug":"govind","date":today,"fake":1,"at":now}}
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);ctx=b.new_context(viewport={"width":390,"height":844},timezone_id="Asia/Kolkata")
+    b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);ctx=b.new_context(viewport={"width":390,"height":844})
     pg=mk(ctx);pg.goto(ORIGIN+"manifest.json");pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s));localStorage.setItem('svs-perm-v1','1')}",SEED)
     as_user(pg,"owner");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(12000)
+    pg.evaluate("istNow=()=>({h:12,m:0,day:TODAY})")
     print("CH:",pg.evaluate("chowkidar().map(a=>a.t)"))
     bd=pg.evaluate("(()=>{const b=briefData();return {vis:b.vis,done:b.done,ord:b.ord,quo:b.quo,per:b.per}})()");print("BRIEF:",json.dumps(bd))
     pg.evaluate("istNow=()=>({h:12,m:0,day:TODAY})")
