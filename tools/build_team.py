@@ -109,6 +109,14 @@ i0 = t.index("</head>"); t = t[:i0] + CSS + t[i0+len("</head>"):]
 (R / "web/lekha/team.html").write_text(t, encoding="utf-8")
 print("ok: index.html", len(s), "· team.html", len(t))
 
+# SIGNATURE PDF (quotation / receipts) in both Lekha pages — same script scope as rcPdf (Lekha code is not global)
+LUXPDF = (T / "lux_pdf.js").read_text(encoding="utf-8")
+for f in [LK, R / "web/lekha/team.html"]:
+    x = f.read_text(encoding="utf-8")
+    x = one(x, "async function rcPdf(d){\n", LUXPDF + '\ntry{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d)}}catch(_){}\nasync function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}\n', "rcPdf hook "+f.name)
+    f.write_text(x, encoding="utf-8")
+print("signature pdf added")
+
 # LUXE design layer on every page
 import subprocess, sys as _sys
 subprocess.run([_sys.executable, str(pathlib.Path(__file__).resolve().parent / "apply_lux.py")], check=True)
