@@ -15,31 +15,49 @@
       ]
     },
     "routes": {
-      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
-      ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
+      ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && query.orderByChild == 'exec' && query.equalTo == root.child('users/'+auth.uid+'/slug').val())",
+      ".indexOn": [
+        "exec"
+      ],
+      "$k": {
+        ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))",
+        ".write": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))"
+      }
     },
     "trips": {
-      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
-      ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
+      ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && query.orderByChild == 'exec' && query.equalTo == root.child('users/'+auth.uid+'/slug').val())",
+      ".indexOn": [
+        "exec"
+      ],
+      "$k": {
+        ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))",
+        ".write": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))"
+      }
     },
     "msgs": {
       ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
       ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
     },
     "flags": {
-      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
-      ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
+      ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true)",
+      "$k": {
+        ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))",
+        ".write": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))"
+      }
     },
     "live": {
-      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
-      ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'",
-      "$e": {
-        ".read": "auth != null"
+      ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true)",
+      "$k": {
+        ".read": "auth != null",
+        ".write": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))"
       }
     },
     "path": {
-      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
-      ".write": "(auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active'"
+      ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true)",
+      "$k": {
+        ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))",
+        ".write": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))"
+      }
     },
     "ratings": {
       ".read": "auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true",
@@ -87,17 +105,10 @@
     "lkt": {
       ".read": "auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true",
       ".write": "auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true",
-      "jobs": {
-        ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active'"
-      },
-      "receipts": {
-        ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active'"
-      },
       "config": {
         ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active'"
       },
       "wc": {
-        ".read": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active'",
         "$job": {
           ".write": "auth != null && root.child('users/' + auth.uid + '/status').val() == 'active' && root.child('lkt/jobs/' + $job).exists()"
         }
@@ -158,6 +169,11 @@
       },
       "fq": {
         ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')"
+      },
+      "mj": {
+        "$slug": {
+          ".read": "auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && root.child('users/'+auth.uid+'/slug').val() == $slug"
+        }
       }
     },
     "notif": {

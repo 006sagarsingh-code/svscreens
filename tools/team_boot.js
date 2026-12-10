@@ -22,8 +22,8 @@ db={collection:c=>({doc:id=>({update:async u=>{if(c!=="jobs"||Object.keys(u).som
   doc:()=>({set:async()=>{throw tmNo()},get:async()=>({exists:false,data:()=>undefined}),update:async()=>{throw tmNo()}})};
 function tmSubscribe(){let rawJ={},rawWc={};const merge=()=>{jobs.clear();for(const id in rawJ){const j=tmDec(rawJ[id]);if(!j)continue;const w=rawWc[id]?tmDec(rawWc[id]):null;jobs.set(id,{...j,id,...(w?{wc:w}:{})})}jobsChanged();jobsReady=true;TM.ready.jobs=true;if(!sheetOpen&&!TM.qEdit&&!TM.xEdit)tmRender()};
   const err=e=>{TM.err=(e&&e.code)||"error";tmRender()};
-  TM.rdb.ref("lkt/jobs").on("value",s=>{rawJ=s.val()||{};merge()},err);TM.rdb.ref("lkt/wc").on("value",s=>{rawWc=s.val()||{};merge()},()=>{});
-  {TM.rdb.ref("lkt/receipts").on("value",s=>{rcRecs.clear();const v=s.val()||{};for(const id in v){const r=tmDec(v[id]);if(r)rcRecs.set(id,{...r,id})}TM.ready.rc=true;if(!sheetOpen&&!TM.xEdit)tmRender()},()=>{});
+  TM.rdb.ref(TM.kind==="owner"?"lkt/jobs":`lkt/mj/${TM.slug}/jobs`).on("value",s=>{rawJ=s.val()||{};merge()},err);
+  {TM.rdb.ref(TM.kind==="owner"?"lkt/receipts":`lkt/mj/${TM.slug}/receipts`).on("value",s=>{rcRecs.clear();const v=s.val()||{};for(const id in v){const r=tmDec(v[id]);if(r)rcRecs.set(id,{...r,id})}TM.ready.rc=true;if(!sheetOpen&&!TM.xEdit)tmRender()},()=>{});
     TM.rdb.ref("lkt/config/sync").on("value",s=>{TM.sync=(s.val()||{}).at||0},()=>{});
     TM.rdb.ref("lkt/config/warranty").on("value",s=>{const w=tmDec(s.val());if(w)wcCfg={...wcCfg,...w}},()=>{})}
   const mine=(p,key,flag)=>{const ref=TM.kind==="owner"?TM.rdb.ref(p):TM.rdb.ref(p+"/"+TM.u.uid);

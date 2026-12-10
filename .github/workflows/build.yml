@@ -32,6 +32,14 @@ jobs:
           SV_OUT: /tmp/shots
           SV_VERBOSE: "1"
         run: python3 tests/run.py || (echo "retry once"; python3 tests/run.py)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Database security rules (Firebase emulator)
+        run: |
+          cd tests/rules && npm install --no-audit --no-fund --silent
+          npx firebase emulators:exec --only database --project demo-sv "node rules.test.mjs"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

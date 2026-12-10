@@ -396,8 +396,10 @@ const APP_BASE=location.href.replace(/[#?].*$/,"").replace(/[^/]*$/,"");let LIVE
     set:async d=>{await authReady;await ref.set(clean(d))},
     update:async d=>{await authReady;await ref.update(flat(d,"",{}))},
     onSnapshot:(cb,err)=>{authReady.then(()=>ref.on("value",s=>cb(snapOf(s,p.split("/").pop())),e=>err&&err(e)));return()=>ref.off()}}}
-  function collection(c){let q=rdb.ref(c);if(c==="routes"||c==="trips"||c==="msgs")q=q.orderByKey().startAt(daysAgo(75));return{
-    onSnapshot:(cb,err)=>{authReady.then(()=>q.on("value",s=>{const docs=[];s.forEach(ch=>{docs.push({id:ch.key,data:()=>ch.val()})});cb({docs,metadata:{fromCache:false}})},e=>err&&err(e)));return()=>q.off()}}}
+  /* team members read only their own routes / trips / flags (enforced by the database rules too) */
+  function collection(c){const me=window.SV_TEAM_SLUG;let q=rdb.ref(c);let single=null;
+    if(me&&(c==="routes"||c==="trips"))q=q.orderByChild("exec").equalTo(me);else if(me&&c==="flags"){q=rdb.ref("flags/"+me);single=me}else if(c==="routes"||c==="trips"||c==="msgs")q=q.orderByKey().startAt(daysAgo(75));return{
+    onSnapshot:(cb,err)=>{authReady.then(()=>q.on("value",s=>{const docs=[];if(single){if(s.exists())docs.push({id:single,data:()=>s.val()})}else s.forEach(ch=>{docs.push({id:ch.key,data:()=>ch.val()})});cb({docs,metadata:{fromCache:false}})},e=>err&&err(e)));return()=>q.off()}}}
   const dbApi={doc,collection};
   let uid=null;try{uid=localStorage.getItem("svs-uid");if(!uid){uid="u_"+Math.random().toString(36).slice(2,12);localStorage.setItem("svs-uid",uid)}}catch(e){uid="u_anon"}
   const userApi={id:async()=>uid,isOwner:async()=>{await authReady;const u=firebase.auth().currentUser;return !!(u&&u.email&&u.email.toLowerCase()==="006sagarsingh@gmail.com")}};
@@ -1666,12 +1668,12 @@ async function onAuth(u){
   if(!u||u.isAnonymous){if(u&&u.isAnonymous)await firebase.auth().signOut();isOwner=false;session=null;view="auth";render();return}
   myId=u.uid;isOwner=(u.email||"").toLowerCase()===OWNER_EMAIL;
   if(isOwner&&!u.emailVerified){view="verify";render();return}
-  startData();
+  if(isOwner){window.SV_TEAM_SLUG=null;startData()}
   if(isOwner){privSubscribe();usersSubscribe();if(!["owner","map","jobs","leads","more","updates","att","coll","quote","perf","access"].includes(view))view="owner";render();return}
   PROF_REF=RDB.ref("users/"+u.uid);PROF_REF.on("value",s=>{PROFILE=s.val();
     if(!PROFILE){view="profile";render();return}
     if(PROFILE.status!=="active"||!PROFILE.slug){view="pending";render();return}
-    session={slug:PROFILE.slug};
+    session={slug:PROFILE.slug};if(!DATA_ON){window.SV_TEAM_SLUG=PROFILE.slug;startData()}
     if(!permDone()){view="perm";render();return}
     if(!["exec","quote"].includes(view)){view="exec";TTAB="home";JOPEN=null}render()},e=>{view="pending";PROFILE={name:"",status:"pending"};render()})}
 // ---------- permissions onboarding (strict) ----------
@@ -1707,8 +1709,8 @@ function renderAccess(){if(ownerOnly())return;const L=Object.entries(USERS).sort
   const rv=L.filter(([,u])=>u.status==="revoked");if(rv.length)h+=`<div class="card anim"><h3>Removed</h3>${rv.map(([uid,u])=>`<div class="srow"><span>${esc(u.name)} <span class="sub">${esc(u.email)}</span></span><button class="mini" data-rr="${uid}">Restore</button></div>`).join("")}</div>`;
   $("view").innerHTML=h;bindAccess();document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{if(confirm("Remove this person's access?"))RDB.ref("users/"+b.dataset.rv).update({status:"revoked"})});document.querySelectorAll("[data-rr]").forEach(b=>b.onclick=()=>RDB.ref("users/"+b.dataset.rr).update({status:"pending"}))}
 // ---------- data boot (only after a real login) ----------
-function startData(){if(DATA_ON)return;DATA_ON=true;
-  pubSubscribe();RDB.ref("live").on("value",s=>{LIVE=s.val()||{};if(view==="map")mapUpdate();else if(view==="owner"&&!$("mask").classList.contains("on"))render()},()=>{});
+function startData(){if(DATA_ON)return;DATA_ON=true;const me=window.SV_TEAM_SLUG;
+  pubSubscribe();(me?RDB.ref("live/"+me):RDB.ref("live")).on("value",s=>{LIVE=me?{[me]:s.val()}:(s.val()||{});if(me&&!LIVE[me])delete LIVE[me];if(view==="map")mapUpdate();else if(view==="owner"&&!$("mask").classList.contains("on"))render()},()=>{});
   const re=()=>{if($("mask").classList.contains("on"))return;render()};const onErr=e=>{$("banner").innerHTML=`<div class="banner warn">Connection issue – ${esc(e&&e.code||"retrying")}</div>`};
   db.doc("config/app").onSnapshot(sn=>{ CONF=sn.exists?sn.data():{pins:{}};syncStaff();re()},onErr);
   db.collection("routes").onSnapshot(sn=>{const r={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date)r[x.date+"-"+x.exec]=x});ROUTES=r;checkNew();re()},onErr);
