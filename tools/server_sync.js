@@ -16,6 +16,7 @@ const URL="https://006sagarsingh-code.github.io/svscreens/";const RUN_MS=Number(
   await pg.reload({waitUntil:"load"});await pg.waitForTimeout(RUN_MS);
   const st=await pg.evaluate(()=>({owner:typeof isOwner!=="undefined"&&isOwner,priv:typeof PRIV_ON!=="undefined"&&PRIV_ON,lekhaFrame:!!document.getElementById("lkSync"),jobs:typeof PRIV!=="undefined"?Object.keys(PRIV.jobs||{}).length:0}));
   const sync=(await db.ref("lkt/config/sync").get()).val();
+  let mjN={};try{const mj=(await db.ref("lkt/mj").get()).val()||{};for(const k in mj)mjN[k]=Object.keys((mj[k]||{}).jobs||{}).length}catch(_){}console.log("per-member order counts:",JSON.stringify(mjN));
   await db.ref("lkt/config/serverSync").set({at:Date.now(),owner:!!st.owner,jobs:st.jobs,errs:errs.length});
   console.log("server sync:",JSON.stringify(st),"lekha mirror at",sync&&sync.at?new Date(sync.at).toISOString():"-","page errors:",errs.length,errs.slice(0,3).join(" | "));
   await b.close();process.exit(st.owner?0:1)})().catch(e=>{console.error(e);process.exit(1)});
