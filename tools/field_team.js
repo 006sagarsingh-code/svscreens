@@ -84,7 +84,7 @@ function lkView(lid,j,rc,m){const mob=String(j.phone||"").replace(/\D/g,"").slic
     mat:mats.length&&mats.every(x=>x.ok)?Object.fromEntries(MAT.map(([k])=>[k,true])):{},lkMat:mats.map(x=>(x.ok?"✓ ":"○ ")+(x.n||"")).join("  "),lkId:lid};
   const ll=String(j.mapLink||"").match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);if(ll)o.ll=[+ll[1],+ll[2]];if(/^https:\/\//.test(j.mapLink||""))o.link=j.mapLink;return o}
 const INST_DAYS=2;
-function instTeams(){return (CFG.execs||[]).filter(e=>(e.kind||"sales")==="install")}
+function instTeams(){return (CFG.execs||[]).filter(e=>(e.kind||"sales")==="install"&&!isHelper(e.slug))}
 function instPick(date,o){const T=instTeams();if(!T.length)return "";let best=null;
   for(const e of T){const st=((ROUTES[date+"-"+e.slug]||{}).stops||[]).filter(x=>x&&!x.cancelled&&!x.movedTo);let near=null;
     if(Array.isArray(o.ll))for(const x of st){if(Array.isArray(x.ll)){const k=dpKm(o.ll,x.ll);if(near==null||k<near)near=k}}
@@ -752,3 +752,28 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 .sai-hint{margin:auto;text-align:center;color:#8a7b5e;font-size:13.5px;line-height:1.6;padding:20px}
 .sai-bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #eadfc6;background:#fff}.sai-bar input{flex:1;padding:13px 14px;border-radius:14px;border:1px solid #e2d3ae;font-size:15px}
 .sai-bar button{width:48px;border-radius:14px;border:0;font-size:20px;background:linear-gradient(180deg,#f1d184,#c9a14f)}#saiMic.rec{background:#dc2626;color:#fff;animation:pulse 1s infinite}`;document.head.appendChild(st)}
+
+/* ===== CREW: installer + helper / do installer saath – owner chunta hai, helper ke phone me wahi jobs aa jaate hain ===== */
+function crewOf(slug,date){const r=ROUTES[(date||TODAY)+"-"+slug];return (r&&r.crew)||[]}
+function crewLeadOf(slug,date){date=date||TODAY;for(const [k,r] of Object.entries(ROUTES||{})){if(k.startsWith(date+"-")&&r&&(r.crew||[]).includes(slug))return r.exec}return null}
+function openCrew(slug){const E=execBy(slug)||{name:slug};const cur=new Set(crewOf(slug));const busy={};(CFG.execs||[]).forEach(x=>{const l=crewLeadOf(x.slug);if(l&&l!==slug)busy[x.slug]=l});
+  const opts=(CFG.execs||[]).filter(x=>x.kind==="install"&&x.slug!==slug).sort((a,b)=>(isHelper(b.slug)?1:0)-(isHelper(a.slug)?1:0));
+  $("sheet").innerHTML=`<h2>👥 ${esc(E.name)} ke saath aaj kaun?</h2><div class="hint">Helper chuno – ya doosra installer bhi chun sakte ho. Chune gaye logon ke phone me ${esc(E.name)} ke saare aaj ke jobs apne-aap aa jaayenge.</div>
+  <div class="crewl">${opts.map(x=>`<label class="crewi"><input type="checkbox" value="${x.slug}" ${cur.has(x.slug)?"checked":""}><b>${esc(x.name)}</b><span>${isHelper(x.slug)?"🧰 Helper":"🔧 Installer"}${busy[x.slug]?` · abhi ${esc((execBy(busy[x.slug])||{}).name||busy[x.slug])} ke saath`:""}</span></label>`).join("")||'<div class="sub">Koi helper/installer nahi mila – Team access me role "Helper" set karo.</div>'}</div>
+  <button class="sbtn" id="crOk">✓ Save</button><button class="sbtn ghost" id="crC">Cancel</button>`;$("mask").classList.add("on");$("crC").onclick=closeSheet;
+  $("crOk").onclick=async()=>{const sel=[...document.querySelectorAll(".crewl input:checked")].map(i=>i.value);try{
+      for(const m of sel){const l=crewLeadOf(m);if(l&&l!==slug){const r=ROUTES[TODAY+"-"+l];await RDB.ref("routes/"+TODAY+"-"+l+"/crew").set(((r&&r.crew)||[]).filter(x=>x!==m))}}
+      await RDB.ref("routes/"+TODAY+"-"+slug).update({exec:slug,date:TODAY,crew:sel.length?sel:null});closeSheet();toast("✅ Team set – "+(sel.map(x=>(execBy(x)||{}).name||x).join(", ")||"koi nahi"));setTimeout(crewMirror,1200)}catch(e){toast("Save nahi hua")}}}
+async function crewMirror(){if(!isOwner||typeof RDB==="undefined")return;const D=TODAY;const want={};
+  Object.entries(ROUTES||{}).forEach(([k,r])=>{if(!k.startsWith(D+"-")||!r||!(r.crew||[]).length)return;const lead=r.exec;const st=(r.stops||[]).filter(s=>!s.mirror).map(s=>Object.assign({},s,{mirror:lead}));(r.crew||[]).forEach(m=>{want[m]=(want[m]||[]).concat(st)})});
+  for(const E of (CFG.execs||[])){const k=D+"-"+E.slug,r=ROUTES[k]||{};const own=(r.stops||[]).filter(s=>!s.mirror);const next=own.concat(want[E.slug]||[]);const had=(r.stops||[]).some(s=>s.mirror);
+    if(!had&&!(want[E.slug]||[]).length)continue;if(JSON.stringify(r.stops||[])===JSON.stringify(next))continue;
+    try{await RDB.ref("routes/"+k).update({exec:E.slug,date:D,stops:next.length?next:null,with:(want[E.slug]||[]).length?want[E.slug][0].mirror:null})}catch(e){console.warn("crew mirror",e)}}}
+setInterval(()=>{try{crewMirror()}catch(_){}},30000);
+{const _ro3=renderOwner;renderOwner=function(){_ro3.apply(this,arguments);try{document.querySelectorAll("[data-ex]").forEach(c=>{const sl=c.dataset.ex;if(!isInst(sl))return;
+    if(!isHelper(sl)){const cr=crewOf(sl);c.insertAdjacentHTML("beforeend",`<button class="crewb" data-crew="${sl}">👥 Saath mein: <b>${cr.length?cr.map(x=>esc((execBy(x)||{}).name||x)).join(", "):"koi nahi chuna"}</b> · badlo</button>`)}
+    else{const l=crewLeadOf(sl);c.insertAdjacentHTML("beforeend",`<div class="crewb h">🤝 ${l?"Aaj "+esc((execBy(l)||{}).name||l)+" ke saath":"Aaj kisi installer ke saath nahi lagaya"}</div>`)}});
+  document.querySelectorAll("[data-crew]").forEach(b=>b.onclick=()=>openCrew(b.dataset.crew))}catch(e){console.warn("crew ui",e)}}}
+{const _re2=renderExec;renderExec=function(slug){_re2.apply(this,arguments);try{if(JOPEN||TTAB!=="home")return;const l=crewLeadOf(slug);const v=$("view");const th=v&&v.querySelector(".thead");if(l&&th)th.insertAdjacentHTML("afterend",`<div class="crewb h">🤝 Aaj aap <b>${esc((execBy(l)||{}).name||l)}</b> ke saath ho – unke saare jobs neeche hain</div>`)}catch(_){}}}
+{const st=document.createElement("style");st.textContent=`.crewb{display:block;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed #c9a14f;background:#fffaf0;color:#5b4520;font:600 13px Manrope,system-ui;text-align:left}.crewb.h{border-style:solid;background:#eef7f3;border-color:#9ccbb8;color:#0b5a4a}
+.crewl{display:flex;flex-direction:column;gap:8px;margin:12px 0}.crewi{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #eadfc6;border-radius:12px;background:#fff}.crewi input{width:20px;height:20px}.crewi span{margin-left:auto;font-size:12px;color:#7a6a4a}`;document.head.appendChild(st)}
