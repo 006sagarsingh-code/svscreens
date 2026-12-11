@@ -2918,11 +2918,11 @@ function outEffective(t){if(!t||!t.start||!t.date||t.date<OUT_RULE_FROM)return n
 /* 9 PM ke baad jo check-out bhool gaye – unka din auto band (last site Done + allowance par); 7:30 PM reminder */
 async function outAuto(){if(!isOwner||typeof RDB==="undefined")return;const m=nowMin();
   for(const E of (CFG.execs||[])){const k=TODAY+"-"+E.slug,T=TRIPS[k];if(!T||!T.start||T.finish)continue;const list=todayList(E.slug)||[],ev=eventsOf(E.slug)||{};const allDone=list.length&&list.every(s=>(ev[s.id]||{}).dep||s.movedTo||s.cancelled);
-    if(m>=19*60+30&&(allDone||isFactory(E.slug))&&window.SVN){try{const r=RDB.ref("private/cron/outrem/"+k);if(!(await r.get()).val()){await r.set(Date.now());await SVN.toSlug(E.slug,{title:"🏁 Check-out baaki hai",body:"Aaj ka kaam ho gaya – app me 'Check out' dabaiye. Bina check-out din auto band hoga aur overtime nahi judega.",kind:"out"})}}catch(_){}}
+    if(m>=19*60+30&&(allDone||isFactory(E.slug))&&window.SVN){try{const r=RDB.ref("private/cron/outrem/"+k);if(!(await r.get()).val()){await r.set(Date.now());await Promise.race([SVN.toSlug(E.slug,{title:"🏁 Check-out baaki hai",body:"Aaj ka kaam ho gaya – app me 'Check out' dabaiye. Bina check-out din auto band hoga aur overtime nahi judega.",kind:"out"}),new Promise(z=>setTimeout(z,8000))])}}catch(_){}}
     if(m>=21*60){const deps=Object.values(T.stops||{}).map(x=>x&&x.dep&&x.dep.at).filter(Boolean);const at=deps.length?Math.max(...deps)+outAllow()*60000:Date.now();
       try{await RDB.ref("trips/"+k+"/finish").set({at,auto:true,reason:"Auto check-out – OUT nahi dabaya",loc:null});await privUpd("audit/"+Date.now().toString(36),{what:"auto-out",slug:E.slug,at:Date.now()})}catch(e){console.warn("auto out",e)}}}}
 setInterval(()=>{try{outAuto()}catch(_){}},5*60000);
-{const _cr=ownerCron;ownerCron=async function(){const r=await _cr.apply(this,arguments);try{await outAuto()}catch(_){}return r}}
+{const _cr=ownerCron;ownerCron=async function(){const r=await _cr.apply(this,arguments);try{await Promise.race([outAuto(),new Promise(z=>setTimeout(z,20000))])}catch(_){}return r}}
 </script>
 <script id="svluxjs">/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
 (function(){if(window.SVLux)return;window.SVLux=1;document.documentElement.classList.add("lux");
