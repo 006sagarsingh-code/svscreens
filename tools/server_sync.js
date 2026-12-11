@@ -7,7 +7,7 @@ admin.initializeApp({credential:admin.credential.cert(sa),databaseURL:"https://s
 const URL="https://006sagarsingh-code.github.io/svscreens/";const RUN_MS=Number(process.env.RUN_MS||150000);
 (async()=>{const owner=(await db.ref("config/app/ownerUid").get()).val();if(!owner){console.log("ownerUid missing – open the owner app once");process.exit(0)}
   const tok=await admin.auth().createCustomToken(owner);
-  const b=await chromium.launch({executablePath:"/usr/bin/google-chrome",args:["--no-sandbox"]});const ctx=await b.newContext({viewport:{width:390,height:844},timezoneId:"Asia/Kolkata",locale:"en-IN"});const pg=await ctx.newPage();
+  const b=await chromium.launch({executablePath:"/usr/bin/google-chrome",args:["--no-sandbox"]});const ctx=await b.newContext({viewport:{width:390,height:844},timezoneId:"Asia/Kolkata",locale:"en-IN"});const pg=await ctx.newPage();await pg.addInitScript(()=>{window.__SVS_SERVER=1});
   const errs=[];pg.on("pageerror",e=>errs.push(String(e).slice(0,160)));
   await pg.goto(URL+"manifest.json");await pg.evaluate(()=>{localStorage.setItem("svs-perm-v1","1");localStorage.setItem("sv_me",JSON.stringify("Sagar"))});
   await pg.goto(URL+"index.html",{waitUntil:"load"});await pg.waitForFunction(()=>window.firebase&&firebase.auth,null,{timeout:30000});

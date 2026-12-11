@@ -857,7 +857,7 @@ function outEffective(t){if(!t||!t.start||!t.date||t.date<OUT_RULE_FROM)return n
   if(x.outM!=null&&e.eff!=null&&x.outM>SHIFT_OUT){y.outM=Math.max(SHIFT_OUT,Math.min(x.outM,e.eff))}else if(e.auto){y.outM=e.eff!=null&&e.eff>=SHIFT_OUT?e.eff:(e.eff!=null?SHIFT_OUT:null);y.ao=y.outM!=null?"ok":x.ao}
   if(y.outM!=null)y.hrs=(y.outM-x.inM)/60;return y})}}
 /* 9 PM ke baad jo check-out bhool gaye – unka din auto band (last site Done + allowance par); 7:30 PM reminder */
-async function outAuto(){if(!isOwner||typeof RDB==="undefined")return;const m=nowMin();
+async function outAuto(){if(!isOwner||typeof RDB==="undefined")return;if(navigator.webdriver&&!window.__SVS_SERVER&&!window.__OUTAUTO_TEST)return;const m=nowMin();
   for(const E of (CFG.execs||[])){const k=TODAY+"-"+E.slug,T=TRIPS[k];if(!T||!T.start||T.finish)continue;const list=todayList(E.slug)||[],ev=eventsOf(E.slug)||{};const allDone=list.length&&list.every(s=>(ev[s.id]||{}).dep||s.movedTo||s.cancelled);
     if(m>=19*60+30&&(allDone||isFactory(E.slug))&&window.SVN){try{const r=RDB.ref("private/cron/outrem/"+k);if(!(await r.get()).val()){await r.set(Date.now());await Promise.race([SVN.toSlug(E.slug,{title:"🏁 Check-out baaki hai",body:"Aaj ka kaam ho gaya – app me 'Check out' dabaiye. Bina check-out din auto band hoga aur overtime nahi judega.",kind:"out"}),new Promise(z=>setTimeout(z,8000))])}}catch(_){}}
     if(m>=21*60){const deps=Object.values(T.stops||{}).map(x=>x&&x.dep&&x.dep.at).filter(Boolean);const at=deps.length?Math.max(...deps)+outAllow()*60000:Date.now();
