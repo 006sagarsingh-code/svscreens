@@ -4403,7 +4403,7 @@ async function rcPdfLux(d){
     const kind=/SECURITY/.test(t)?"security":/CRYSTAL|ACRYLIC|FOLDING|FROST|FRUST/.test(t)?"fold":/DUET/.test(t)?"duet":combo?"combo":f.honey?"honey":/WINDOW/.test(t)?"window":"pleat";
     const pm=t.match(/\b(\d|TWO|THREE|FOUR|FIVE|SIX)\s*-?\s*PANEL/);let panels=pm?({TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6}[pm[1]]||+pm[1]):f.dbl?2:1;if(kind==="fold")panels=pm?panels:Math.max(2,Math.round(r.w/75));
     let op=String(r.op||"").toUpperCase();if(!op)op=/CENT(RE|ER)|MIDDLE|BEECH/.test(t)?"C":/R\s*-?\s*TO\s*-?\s*L|RIGHT\s*TO\s*LEFT|\bRTL\b/.test(t)?"RL":/L\s*-?\s*TO\s*-?\s*R|LEFT\s*TO\s*RIGHT|\bLTR\b/.test(t)?"LR":"";
-    const opAuto=!op;if(!op)op=kind==="security"?"HL":panels>=2&&kind!=="fold"?"C":"LR";if(op==="C"&&panels<2&&kind!=="security"&&kind!=="fold")panels=2;
+    const opAuto=!op;if(kind==="security"&&/^H/.test(op||""))op=op==="HR"?"RL":"LR";if(!op)op=kind==="security"?"LR":panels>=2&&kind!=="fold"?"C":"LR";if(op==="C"&&panels<2&&kind!=="security"&&kind!=="fold")panels=2;
     const sleek=!!f.sleek||/SLEEK/.test(String(r.var||"").toUpperCase());const frosted=/FROST|FRUST/.test(t)||String(r.var||"").toUpperCase()==="FROSTED";
     let pc="",mc="";try{[pc,mc]=icSplitCol(r.col,r,JX)}catch(_){const p=String(r.col||"").split("/");pc=p[0]||"";mc=p[1]||""}
     let mt="";try{mt=icMeshType(r,JX)}catch(_){}if(/BAHAR|KAATO/i.test(mt))mt=kind==="fold"?"CRYSTAL FOLDING · ACRYLIC":kind==="security"?"SECURITY METAL MESH":"";
@@ -4412,12 +4412,15 @@ async function rcPdfLux(d){
     pg.drawSvgPath(`M ${p[0][0]} ${-p[0][1]} L ${p[1][0]} ${-p[1][1]} L ${p[2][0]} ${-p[2][1]} Z`,{x:0,y:0,color:c||K.ink,borderWidth:0})};
   const bigArrow=(pg,x1,x2,y,c)=>{ln(pg,x1,y,x2,y,1.4,c);svgArrow(pg,x2,y,x2>x1?"r":"l",c)};
   /* one pleated / honeycomb sliding panel, drawn closed. stack = side where it folds (l/r), handle on the other side */
-  const fabName=I=>String(I.mc||"").split(/\n|\//).map(x=>x.replace(/^\s*(FABRIC|MESH)\s*/i,"").trim()).filter(Boolean).pop()||"";const pleatPanel=(pg,x,y,w,h,stack,I,fab)=>{const meshC=fab?tone(fabName(I)):(/GR[AE]Y/i.test(I.mc)?rgb("#8a9096"):rgb("#4a4f55"));
-    rect(pg,x,y,w,h,{color:fab?tone(fabName(I)):rgb("#eef1f4"),opacity:fab?0.35:1});
-    const pitch=fab?Math.max(3.2,Math.min(6,w/24)):Math.max(2.2,Math.min(3.6,w/45));let k=0;for(let xx=x+pitch;xx<x+w-1;xx+=pitch,k++){ln(pg,xx,y,xx,y+h,fab?0.55:0.28,meshC,{op:fab?(k%2?0.55:0.9):0.85})}
-    if(fab)for(let yy=y+10;yy<y+h;yy+=10)ln(pg,x,yy,x+w,yy,0.15,meshC,{op:0.25});
-    const sx=stack==="l"?x:x+w-5;rect(pg,sx,y,5,h,{color:K.char2});
-    const hx=stack==="l"?x+w-5:x;rect(pg,hx,y,5,h,{color:tone(I.pc)});rect(pg,hx+1.2,y+h/2-14,2.6,28,{color:K.gold});};
+  const fabName=I=>String(I.mc||"").split(/\n|\//).map(x=>x.replace(/^\s*(FABRIC|MESH)\s*/i,"").trim()).filter(Boolean).pop()||"";const view=(pg,x,y,w,h,frost)=>{const N=14;for(let k=0;k<N;k++){const t=k/(N-1);const c=frost?[0.89-0.02*t,0.9-0.02*t,0.91-0.02*t]:[0.95-0.05*t,0.96-0.03*t,0.97-0.0*t];pg.drawRectangle({x,y:y+h*k/N,width:w,height:h/N+0.3,color:P.rgb(c[0],c[1],c[2])})}};
+  /* real pleated mesh: see-through, fine vertical pleat folds, a few horizontal cords; honeycomb: opaque fabric with fine vertical cells */
+  const pleatPanel=(pg,x,y,w,h,stack,I,fab)=>{const grey=/GR[AE]Y/i.test(I.mc);const meshC=grey?rgb("#7d848b"):rgb("#3a3f45");
+    if(fab){const fnm=fabName(I);const fc=/WHITE|SAFED|BLACK|KAALA|KALA|BROWN|COFFEE|WOOD|GR[AE]Y|SILVER|IVORY|CREAM|BEIGE|OFF|BLUE/i.test(fnm)?tone(fnm):rgb("#e8dcc0");rect(pg,x,y,w,h,{color:fc});const pitch=Math.max(1.8,Math.min(3,w/40));let k=0;for(let xx=x;xx<x+w-0.5;xx+=pitch,k++){rect(pg,xx,y,pitch*0.5,h,{color:P.rgb(0,0,0),opacity:0.05});ln(pg,xx,y,xx,y+h,0.25,P.rgb(0,0,0),{op:0.22})}
+      rect(pg,x,y+h-3,w,3,{color:P.rgb(1,1,1),opacity:0.18})}
+    else{view(pg,x,y,w,h);const pitch=Math.max(1.6,Math.min(2.6,w/60));let k=0;for(let xx=x+pitch;xx<x+w-0.5;xx+=pitch,k++)ln(pg,xx,y,xx,y+h,k%2?0.16:0.26,meshC,{op:k%2?0.35:0.6});
+      const cg=Math.max(16,h/7);for(let yy=y+cg;yy<y+h-6;yy+=cg)ln(pg,x,yy,x+w,yy,0.22,meshC,{op:0.55})}
+    const PCc=tone(I.pc);const sx=stack==="l"?x:x+w-3.5;rect(pg,sx,y,3.5,h,{color:PCc,borderColor:K.ink,borderWidth:0.25});
+    const hx=stack==="l"?x+w-4.5:x;rect(pg,hx,y,4.5,h,{color:PCc,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.4,y+h*0.47,1.7,h*0.12,{color:K.gold})};
   const drawPiece=(pg,top,{r,i})=>{const bh=314,x0=M,bw=W-2*M;const I=info(r);rect(pg,x0,top-bh,bw,bh,{color:K.white,borderColor:K.line,borderWidth:0.8});
     rect(pg,x0,top-24,bw,24,{color:K.ink});sp(pg,`PC-${String(i+1).padStart(2,"0")}`,x0+12,top-16,9,{f:SF,c:K.goldL,sp:1.6});tx(pg,String(r.d||"").toUpperCase().replace(/[{}]/g,""),x0+62,top-16,8,B,{c:K.white,max:300});if(r.loc)tx(pg,U(r.loc),x0+bw-12,top-16,8,B,{a:"r",c:K.goldL,max:150});
     const badges=[I.kind==="duet"?"DUET · DUAL LAYER":"",I.combo?"HONEYCOMB + MESH":"",I.dbl&&I.kind!=="fold"?"DOUBLE DOOR":I.panels>2&&I.kind!=="fold"?I.panels+"-PANEL":"",I.sleek?"SLEEK BOTTOM":"",I.tw?"TWO-WAY":"",I.kind==="fold"?(I.frosted?"FROSTED ACRYLIC":"CLEAR ACRYLIC"):"",I.op==="C"&&I.kind!=="security"?"CENTRE OPENING":I.op==="LR"?"OPENS L → R":I.op==="RL"?"OPENS R → L":I.op==="HL"?"HINGED LEFT":I.op==="HR"?"HINGED RIGHT":""].filter(Boolean);
@@ -4427,12 +4430,15 @@ async function rcPdfLux(d){
     const PC=tone(I.pc),prof=Math.max(4,Math.min(8,Math.min(fw,fh)*0.04));const botH=I.sleek?Math.max(2,prof*0.35):prof*1.25;
     rect(pg,fx,fy,fw,fh,{color:PC,borderColor:K.ink,borderWidth:0.6});const ix=fx+prof,iy=fy+botH,iw=fw-2*prof,ih=fh-prof-botH;rect(pg,ix,iy,iw,ih,{color:K.white});
     const n=Math.max(1,I.panels);
-    if(I.kind==="security"){rect(pg,ix,iy,iw,ih,{color:rgb("#d7dbdf")});const st=9;for(let s0=-ih;s0<iw;s0+=st){const xA=Math.max(ix,ix+s0),xB=Math.min(ix+iw,ix+s0+ih);if(xB>xA)ln(pg,xA,iy+(xA-(ix+s0)),xB,iy+(xB-(ix+s0)),0.3,rgb("#6d747b"))}for(let s0=0;s0<iw+ih;s0+=st){const xA=Math.max(ix,ix+s0-ih),xB=Math.min(ix+iw,ix+s0);if(xB>xA)ln(pg,xA,iy+ih-(xA-(ix+s0-ih)),xB,iy+ih-(xB-(ix+s0-ih)),0.3,rgb("#6d747b"))}
-      const hl=I.op!=="HR";[0.15,0.5,0.85].forEach(f=>rect(pg,hl?fx-2:fx+fw-1,iy+ih*f-6,3,12,{color:K.gold}));rect(pg,hl?ix+iw-9:ix+4,iy+ih/2-10,5,20,{color:K.char2});rect(pg,hl?ix+iw-8:ix+5,iy+ih/2+2,3,4,{color:K.gold});
-      tx(pg,hl?"HINGES · LEFT":"HINGES · RIGHT",fx+fw/2,fy+fh+6,6.4,B,{a:"c",c:K.goldD})}
-    else if(I.kind==="fold"){const pw=iw/n;for(let k=0;k<n;k++){const px=ix+k*pw;rect(pg,px+1,iy+1,pw-2,ih-2,{color:I.frosted?rgb("#dfe3e6"):rgb("#e6f1f7"),borderColor:PC,borderWidth:2});if(!I.frosted){ln(pg,px+pw*0.2,iy+ih*0.75,px+pw*0.45,iy+ih*0.9,0.7,K.white);ln(pg,px+pw*0.25,iy+ih*0.62,px+pw*0.6,iy+ih*0.84,0.5,K.white)}else for(let yy=iy+4;yy<iy+ih;yy+=3)ln(pg,px+2,yy,px+pw-2,yy,0.2,rgb("#c4c9cd"),{op:0.6})}
-      rect(pg,I.op==="RL"?ix+3:ix+iw-6,iy+ih/2-12,3,24,{color:K.gold});
-      const py=fy+fh+8,zz=[];for(let k=0;k<=n;k++)zz.push([fx+fw*k/n,py+(k%2?7:0)]);for(let k=0;k<n;k++)ln(pg,zz[k][0],zz[k][1],zz[k+1][0],zz[k+1][1],1,K.char2);tx(pg,`PLAN · ${n} FOLDING PANELS`,fx+fw/2,py+10,5.2,B,{a:"c",c:K.mute})}
+    if(I.kind==="security"){view(pg,ix,iy,iw,ih);const bar=rgb("#1f2226"),st=Math.max(3,Math.min(5,iw/40));for(let xx=ix+st;xx<ix+iw-1;xx+=st)rect(pg,xx-0.6,iy,1.2,ih,{color:bar});[0.08,0.36,0.64,0.92].forEach(f=>rect(pg,ix,iy+ih*f-1,iw,2,{color:bar}));
+      const rl=I.op==="RL"||I.op==="HR";const hx=rl?ix+3:ix+iw-7;rect(pg,hx,iy,4,ih,{color:K.char2});rect(pg,hx+0.8,iy+ih*0.5-8,2.4,16,{color:K.gold});pg.drawCircle({x:hx+2,y:iy+ih*0.5-12,size:1.6,color:K.gold});
+      rect(pg,fx,fy+fh-prof*0.9,fw,prof*0.9,{color:K.char2});tx(pg,"SLIDING FOLDING · LOCK",fx+fw/2,fy+fh+6,6.2,B,{a:"c",c:K.goldD})}
+    else if(I.kind==="fold"){view(pg,ix,iy,iw,ih,I.frosted);if(I.frosted)rect(pg,ix,iy,iw,ih,{color:P.rgb(1,1,1),opacity:0.45});
+      const sw=Math.max(3,Math.min(6,5*sc));let k=0;for(let xx=ix;xx<ix+iw-0.5;xx+=sw,k++){if(k%2)rect(pg,xx,iy,sw,ih,{color:P.rgb(0.55,0.7,0.8),opacity:I.frosted?0.05:0.08});ln(pg,xx,iy,xx,iy+ih,0.3,rgb("#5c6b75"),{op:0.55});ln(pg,xx+0.7,iy,xx+0.7,iy+ih,0.2,K.white,{op:0.9})}
+      if(!I.frosted){ln(pg,ix+iw*0.12,iy+ih*0.72,ix+iw*0.3,iy+ih*0.9,0.8,K.white,{op:0.8});ln(pg,ix+iw*0.16,iy+ih*0.6,ix+iw*0.42,iy+ih*0.86,0.5,K.white,{op:0.7})}
+      const hs=I.op==="C"&&n>=2?[ix+iw/2-2.5,ix+iw/2+0.5]:[I.op==="RL"?ix+1:ix+iw-3];hs.forEach(h0=>{rect(pg,h0,iy,2.2,ih,{color:K.char2});rect(pg,h0+0.4,iy+ih*0.5-9,1.4,18,{color:K.gold})});
+      rect(pg,fx,fy+fh-prof*0.8,fw,prof*0.8,{color:K.char2});rect(pg,fx,fy,fw,botH*0.8,{color:K.char2});
+      const py=fy+fh+8,m=Math.min(24,Math.round(iw/sw));const zz=[];for(let q=0;q<=m;q++)zz.push([fx+fw*q/m,py+(q%2?4:0)]);for(let q=0;q<m;q++)ln(pg,zz[q][0],zz[q][1],zz[q+1][0],zz[q+1][1],0.7,K.char2);tx(pg,"PLAN · ACRYLIC FOLDS",fx+fw/2,py+8,5.2,B,{a:"c",c:K.mute})}
     else if(I.kind==="duet"||I.combo){const half=I.kind==="duet"?null:iw/2;
       if(I.kind==="duet"){pleatPanel(pg,ix,iy,iw,ih,I.op==="RL"?"r":"l",I,true);tx(pg,"FRONT: HONEYCOMB FABRIC  ·  BACK: PLEATED MESH",fx+fw/2,fy+fh+6,6.2,B,{a:"c",c:K.goldD,max:fw+60})}
       else{pleatPanel(pg,ix,iy,half,ih,"l",I,true);pleatPanel(pg,ix+half,iy,half,ih,"r",I,false);tx(pg,"HONEYCOMB",ix+half/2,fy+fh+6,6.2,B,{a:"c",c:K.goldD});tx(pg,"MESH",ix+half*1.5,fy+fh+6,6.2,B,{a:"c",c:K.goldD})}}
