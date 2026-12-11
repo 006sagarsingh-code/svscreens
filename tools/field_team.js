@@ -642,3 +642,58 @@ setInterval(()=>{try{trkCheck()}catch(e){console.warn("trkCheck",e)}},30000);
 @keyframes trkp{50%{box-shadow:0 0 0 6px rgba(185,28,28,.25)}}.trkco{font-size:11px;color:#64748b;margin-top:2px}
 .trkph{display:flex;flex-direction:column;align-items:center;cursor:pointer}.trkph img{width:38px;height:38px;object-fit:cover;border-radius:10px;border:2.5px solid var(--c);box-shadow:0 4px 10px rgba(0,0,0,.3);background:#eee}
 .trkph span{font:700 9.5px Manrope,system-ui;background:#fffdf8;color:#3a3122;padding:0 5px;border-radius:6px;margin-top:2px;white-space:nowrap}`;document.head.appendChild(st)}
+
+/* ===== SAATHI : bolne wala guide – har bande ko batata hai ab kya karna hai (zero cost, phone ki apni awaaz) ===== */
+const SAA={last:{},voice:null};
+const saaOn=()=>{try{return localStorage.getItem("svs-saathi")!=="off"}catch(_){return true}};
+const saaVoiceOn=()=>{try{return localStorage.getItem("svs-saathi-voice")!=="off"}catch(_){return true}};
+function saaSpeak(t){if(!saaOn()||!saaVoiceOn()||!t)return;try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="hi-IN";u.rate=0.95;
+  const v=(ss.getVoices()||[]).find(v=>/hi[-_]IN/i.test(v.lang));if(v)u.voice=v;ss.speak(u)}catch(_){}}
+function saaNext(slug){const E=execBy(slug);if(!E)return null;const T=tripToday(slug)||{},list=todayList(slug)||[],ev=eventsOf(slug)||{},inst=isInst(slug),fac=isFactory(slug);
+  if(T.finish)return {k:"fin",t:"Shabaash! Aaj ka kaam poora. Kal milte hain 👋",s:"शाबाश! आज का काम पूरा हुआ। कल मिलते हैं।"};
+  if(!T.start)return fac?{k:"in",t:"Good morning! Pehla kaam: neeche 'Check in' dabaiye aur selfie lijiye.",s:"गुड मॉर्निंग! सबसे पहले चेक इन दबाइए और सेल्फी लीजिए।",go:"tIn",b:"✅ Check in"}
+    :{k:"in"+list.length,t:list.length?`Aaj ${list.length} kaam hain. Pehle 'Check in' dabaiye – usi se live tracking chalu hogi.`:"Aaj abhi koi kaam assign nahi hai. Check in kar lijiye, naya kaam aate hi yahan dikhega.",s:list.length?`आज ${list.length} काम हैं। पहले चेक इन दबाइए, उसी से लाइव ट्रैकिंग चालू होगी।`:"अभी कोई काम नहीं है। चेक इन कर लीजिए।",go:"tIn",b:"✅ Check in"};
+  if(fac)return {k:"fac",t:"Aaj ke material ki list 'Jobs' tab me hai. Har job ka material ready karke tick kijiye – installation team ko turant pata chalega.",s:"आज के मटीरियल की लिस्ट जॉब्स टैब में है। हर जॉब का मटीरियल तैयार करके टिक कीजिए।"};
+  const lv=LIVE[slug];const gpsOk=GPS.state==="on"||(lv&&Date.now()-Math.max(lv.at||0,lv.hb||0)<5*60000);
+  if(!gpsOk)return {k:"gps",t:"Location band lag rahi hai! Phone ki location ON kijiye aur 'Allow all the time' chuniye – warna owner ko aap offline dikhenge.",s:"लोकेशन बंद लग रही है। फ़ोन की लोकेशन ऑन कीजिए, वरना आप ऑफ़लाइन दिखेंगे।",fn:()=>{try{gpsSettings()}catch(_){}},b:"📍 Location settings"};
+  const i=list.findIndex(s=>!(ev[s.id]&&ev[s.id].dep));
+  if(i<0)return list.length?{k:"done",t:"Saare kaam ho gaye 🎉 Wapas pahunch kar 'Check out' dabaiye.",s:"सारे काम हो गए। वापस पहुँच कर चेक आउट दबाइए।",go:"tOut",b:"🏁 Check out"}:{k:"none",t:"Abhi koi kaam nahi. Naya kaam aate hi main bataunga.",s:"अभी कोई काम नहीं है। नया काम आते ही मैं बताऊँगा।"};
+  const s=list[i],x=ev[s.id]||{};const nm=s.name||"customer";
+  if(x.arr){const m=(Date.now()-x.arr.at)/60000;
+    if(inst)return m>150?{k:"long"+s.id,t:`${nm} par ${Math.round(m)} min ho gaye. Kaam khatam karke photo lijiye aur 'Done' dabaiye.`,s:`${Math.round(m)} मिनट हो गए। काम ख़त्म करके फ़ोटो लीजिए और डन दबाइए।`,open:s.id,b:"✅ Done karo"}
+      :{k:"onsite"+s.id,t:`Kaam chalu hai – ${nm}. Khatam hote hi pehle customer ko demo dijiye, photo lijiye, phir 'Done' dabaiye.`,s:"काम चालू है। ख़त्म होते ही कस्टमर को डेमो दीजिए, फ़ोटो लीजिए, फिर डन दबाइए।",open:s.id,b:"Job kholo"};
+    return {k:"onsite"+s.id,t:`Aap ${nm} ke yahan hain. Samples dikhaiye, size lijiye, quotation dijiye – phir result chun kar 'Done' dabaiye.`,s:"सैंपल दिखाइए, साइज़ लीजिए, कोटेशन दीजिए, फिर रिज़ल्ट चुनकर डन दबाइए।",open:s.id,b:"Job kholo"}}
+  const near=lv&&s.ll&&gDist([lv.lat,lv.lng],s.ll)<0.25;
+  if(near)return {k:"near"+s.id,t:`Aap ${nm} ke paas pahunch gaye 📍 'Reached' dabaiye.`,s:"आप कस्टमर के पास पहुँच गए। रीच्ड दबाइए।",open:s.id,b:"📍 Reached"};
+  const nav="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(s.ll?s.ll.join(","):s.addr||"");
+  return {k:"go"+s.id,t:`Agla kaam: ${nm}${s.addr?" – "+s.addr:""}${s.time?" ("+s.time+")":""}. Navigation kholiye aur nikaliye. Customer ko call karke bata dijiye.`,s:`अगला काम ${nm}। नेविगेशन खोलिए और निकलिए। कस्टमर को कॉल करके बता दीजिए।`,url:nav,b:"🧭 Navigation",tel:s.tel}}
+function saaCard(slug){if(!saaOn())return `<button class="saaoff" id="saaOn">🤖 Saathi guide chalu karo</button>`;const n=saaNext(slug);if(!n)return "";
+  return `<div class="saa anim"><div class="saah"><span class="saai">🤖</span><b>Saathi</b><span class="saal">LIVE GUIDE</span><button id="saaRep" title="Dobara suno">🔊</button><button id="saaMute">${saaVoiceOn()?"🔈 Awaaz band":"🔇 Awaaz chalu"}</button></div>
+  <div class="saat">${esc(n.t)}</div><div class="saab">${n.b?`<button id="saaGo">${esc(n.b)}</button>`:""}${n.tel?`<a href="tel:${esc(n.tel)}">📞 Call</a>`:""}</div>
+  <div class="saaf"><span>Seekh gaye? </span><button id="saaOff">Guide band karo</button></div></div>`}
+function saaBind(slug){const n=saaNext(slug);const on=$("saaOn");if(on)on.onclick=()=>{try{localStorage.setItem("svs-saathi","on")}catch(_){}SAA.last={};render()};if(!n||!saaOn())return;
+  if($("saaRep"))$("saaRep").onclick=()=>{const v=saaVoiceOn();if(!v)try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(n.s);if(!v)render()};
+  if($("saaMute"))$("saaMute").onclick=()=>{try{localStorage.setItem("svs-saathi-voice",saaVoiceOn()?"off":"on")}catch(_){}try{speechSynthesis.cancel()}catch(_){}render()};
+  if($("saaOff"))$("saaOff").onclick=()=>{if(!confirm("Saathi guide band karein? More/Me se kabhi bhi wapas chalu kar sakte ho."))return;try{localStorage.setItem("svs-saathi","off");speechSynthesis.cancel()}catch(_){}render()};
+  if($("saaGo"))$("saaGo").onclick=()=>{if(n.go&&$(n.go))return $(n.go).click();if(n.open){JOPEN=n.open;render();window.scrollTo(0,0);return}if(n.url)return window.open(n.url,"_blank");if(n.fn)n.fn()};
+  if(SAA.last[slug]!==n.k){SAA.last[slug]=n.k;setTimeout(()=>saaSpeak(n.s),600)}}
+{const _re=renderExec;renderExec=function(slug){_re.apply(this,arguments);try{if(JOPEN||TTAB==="jobs"||TTAB==="att"||TTAB==="me")return;const v=$("view");if(!v||!execBy(slug))return;
+  const th=v.querySelector(".thead");const html=saaCard(slug);if(th)th.insertAdjacentHTML("afterend",html);else v.insertAdjacentHTML("afterbegin",html);saaBind(slug)}catch(e){console.warn("saathi",e)}}}
+/* owner: Saathi bolke batata hai poore business ka haal */
+function saaOwnerSay(){const ex=(CFG.execs||[]).filter(E=>!isFactory(E.slug));let live=0,off=0,offPlan=0,notIn=0;ex.forEach(E=>{const T=tripToday(E.slug)||{};const n=(todayList(E.slug)||[]).length;if(!T.start){if(n)notIn++;return}const st=l3State(E.slug);if(st.k==="live")live++;else if(st.k!=="off")off++;try{const I=trkInfo(E.slug);if(I&&I.off)offPlan++}catch(_){}});
+  let appr=0;try{appr=pendingApprovals().length}catch(_){}const al=(typeof ownerAlerts==="function"?ownerAlerts():[]).length;
+  const t=`${live} log live hain${off?`, ${off} ka signal nahi aa raha`:""}${offPlan?`, ${offPlan} plan ke bahar ruke hain`:""}${notIn?`, ${notIn} ne abhi tak din shuru nahi kiya`:""}. ${appr?appr+" attendance approval baaki. ":""}${al?al+" zaroori alert dekhiye.":""}`;
+  const s=`${live} लोग लाइव हैं${off?`, ${off} का सिग्नल नहीं आ रहा`:""}${offPlan?`, ${offPlan} प्लान के बाहर रुके हैं`:""}${notIn?`, ${notIn} ने अभी तक दिन शुरू नहीं किया`:""}। ${appr?appr+" अटेंडेंस अप्रूवल बाकी। ":""}${al?al+" ज़रूरी अलर्ट देखिए।":""}`;return {t,s}}
+{const _ro=renderOwner;renderOwner=function(){_ro.apply(this,arguments);try{if(!isOwner)return;const v=$("view");const k=v&&v.querySelector(".kpis");if(!k)return;const o=saaOwnerSay();
+  k.insertAdjacentHTML("afterend",`<div class="saa own anim"><div class="saah"><span class="saai">🤖</span><b>Saathi · business ka haal</b><button id="saaOR">🔊 Suno</button></div><div class="saat">${esc(o.t)}</div></div>`);
+  $("saaOR").onclick=()=>{try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(saaOwnerSay().s)}}catch(e){console.warn("saathi owner",e)}}}
+{const _ta=trkAlert;trkAlert=function(slug,key,title,body){const fresh=!TRK.alerted[key];_ta.apply(this,arguments);if(fresh){const E=execBy(slug)||{name:slug};saaSpeak(`ध्यान दीजिए। ${E.name} ${/door/.test(title)?"अगली साइट से दूर जा रहे हैं":"प्लान के बाहर रुके हैं"}।`)}}}
+try{speechSynthesis&&speechSynthesis.getVoices()}catch(_){}
+{const st=document.createElement("style");st.textContent=`.saa{margin:10px 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#17130d,#2a2216);color:#f6ecd6;box-shadow:0 10px 26px rgba(40,28,10,.28);border:1px solid #6b5426}
+.saa.own{background:linear-gradient(135deg,#0f1f1b,#18302a);border-color:#2f5d50}.saah{display:flex;align-items:center;gap:8px;font-size:13px}.saah b{font-size:14px;color:#f4d58d}.saai{font-size:20px}
+.saal{font:800 9.5px/1 Manrope,system-ui;letter-spacing:.12em;padding:4px 7px;border-radius:999px;background:#16a34a;color:#fff;animation:pulse 1.8s infinite}
+.saah button{margin-left:auto;background:#3b3020;color:#f6ecd6;border:1px solid #6b5426;border-radius:999px;padding:5px 10px;font:600 11.5px Manrope,system-ui}.saah button+button{margin-left:6px}
+.saat{font:600 15.5px/1.45 Manrope,system-ui;margin:10px 0}.saab{display:flex;gap:8px}.saab button,.saab a{flex:1;text-align:center;padding:13px;border-radius:14px;border:0;font:800 15px Manrope,system-ui;text-decoration:none;background:linear-gradient(180deg,#f1d184,#c9a14f);color:#1c1408}
+.saab a{flex:0 0 auto;padding:13px 16px;background:#fffaf0}.saaf{margin-top:10px;font-size:11.5px;color:#bfae8a;display:flex;gap:6px;align-items:center}.saaf button{background:none;border:0;color:#f4d58d;text-decoration:underline;font:600 11.5px Manrope,system-ui}
+.saaoff{display:block;width:100%;margin:8px 0 12px;padding:10px;border-radius:14px;border:1px dashed #c9a14f;background:#fffaf0;color:#6b5426;font:700 13px Manrope,system-ui}`;document.head.appendChild(st)}
+setInterval(()=>{try{if(view==="exec"&&typeof session!=="undefined"&&session&&!JOPEN&&TTAB==="home"&&saaOn()&&!$("mask").classList.contains("on")&&!document.hidden){const n=saaNext(session.slug);if(n&&SAA.last[session.slug]!==n.k)render()}}catch(_){}},20000);
