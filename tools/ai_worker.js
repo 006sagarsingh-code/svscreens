@@ -1,4 +1,4 @@
-// SV Screens – Saathi AI bridge (Cloudflare Worker, free plan)
+// SV Screens – SV AI bridge (Cloudflare Worker, free plan)
 // Paste this whole file in Cloudflare → Workers → your worker → Edit code → Deploy.
 // Then Settings → Variables and Secrets → add SECRET named ANTHROPIC_API_KEY (paste your key there yourself).
 // Only people logged in to the SV Screens app (Firebase project sv-screens-field) can use it.
@@ -35,7 +35,7 @@ export default {
   async fetch(req, env) {
     const o = req.headers.get("origin");
     if (req.method === "OPTIONS") return new Response("", { headers: cors(o) });
-    if (req.method !== "POST") return new Response(JSON.stringify({ ok: true, saathi: "ready" }), { headers: cors(o) });
+    if (req.method !== "POST") return new Response(JSON.stringify({ ok: true, svai: "ready" }), { headers: cors(o) });
     try {
       const user = await verify((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
       const day = new Date().toISOString().slice(0, 10), k = day + user.sub, n = (used.get(k) || 0) + 1;

@@ -667,14 +667,14 @@ function saaNext(slug){const E=execBy(slug);if(!E)return null;const T=tripToday(
   if(near)return {k:"near"+s.id,t:`Aap ${nm} ke paas pahunch gaye 📍 'Reached' dabaiye.`,s:"आप कस्टमर के पास पहुँच गए। रीच्ड दबाइए।",open:s.id,b:"📍 Reached"};
   const nav="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(s.ll?s.ll.join(","):s.addr||"");
   return {k:"go"+s.id,t:`Agla kaam: ${nm}${s.addr?" – "+s.addr:""}${s.time?" ("+s.time+")":""}. Navigation kholiye aur nikaliye. Customer ko call karke bata dijiye.`,s:`अगला काम ${nm}। नेविगेशन खोलिए और निकलिए। कस्टमर को कॉल करके बता दीजिए।`,url:nav,b:"🧭 Navigation",tel:s.tel}}
-function saaCard(slug){if(!saaOn())return `<button class="saaoff" id="saaOn">🤖 Saathi guide chalu karo</button>`;const n=saaNext(slug);if(!n)return "";
-  return `<div class="saa anim"><div class="saah"><span class="saai">🤖</span><b>Saathi</b><span class="saal">LIVE GUIDE</span><button id="saaRep" title="Dobara suno">🔊</button><button id="saaMute">${saaVoiceOn()?"🔈 Awaaz band":"🔇 Awaaz chalu"}</button></div>
+function saaCard(slug){if(!saaOn())return `<button class="saaoff" id="saaOn">🤖 SV AI guide chalu karo</button>`;const n=saaNext(slug);if(!n)return "";
+  return `<div class="saa anim"><div class="saah"><span class="saai">🤖</span><b>SV AI</b><span class="saal">LIVE GUIDE</span><button id="saaRep" title="Dobara suno">🔊</button><button id="saaMute">${saaVoiceOn()?"🔈 Awaaz band":"🔇 Awaaz chalu"}</button></div>
   <div class="saat">${esc(n.t)}</div><div class="saab">${n.b?`<button id="saaGo">${esc(n.b)}</button>`:""}${n.tel?`<a href="tel:${esc(n.tel)}">📞 Call</a>`:""}</div>
   <div class="saaf"><span>Seekh gaye? </span><button id="saaOff">Guide band karo</button></div></div>`}
 function saaBind(slug){const n=saaNext(slug);const on=$("saaOn");if(on)on.onclick=()=>{try{localStorage.setItem("svs-saathi","on")}catch(_){}SAA.last={};render()};if(!n||!saaOn())return;
   if($("saaRep"))$("saaRep").onclick=()=>{const v=saaVoiceOn();if(!v)try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(n.s);if(!v)render()};
   if($("saaMute"))$("saaMute").onclick=()=>{try{localStorage.setItem("svs-saathi-voice",saaVoiceOn()?"off":"on")}catch(_){}try{speechSynthesis.cancel()}catch(_){}render()};
-  if($("saaOff"))$("saaOff").onclick=()=>{if(!confirm("Saathi guide band karein? More/Me se kabhi bhi wapas chalu kar sakte ho."))return;try{localStorage.setItem("svs-saathi","off");speechSynthesis.cancel()}catch(_){}render()};
+  if($("saaOff"))$("saaOff").onclick=()=>{if(!confirm("SV AI guide band karein? More/Me se kabhi bhi wapas chalu kar sakte ho."))return;try{localStorage.setItem("svs-saathi","off");speechSynthesis.cancel()}catch(_){}render()};
   if($("saaGo"))$("saaGo").onclick=()=>{if(n.go&&$(n.go))return $(n.go).click();if(n.open){JOPEN=n.open;render();window.scrollTo(0,0);return}if(n.url)return window.open(n.url,"_blank");if(n.fn)n.fn()};
   if(SAA.last[slug]!==n.k){SAA.last[slug]=n.k;setTimeout(()=>saaSpeak(n.s),600)}}
 {const _re=renderExec;renderExec=function(slug){_re.apply(this,arguments);try{if(JOPEN||TTAB==="jobs"||TTAB==="att"||TTAB==="me")return;const v=$("view");if(!v||!execBy(slug))return;
@@ -685,7 +685,7 @@ function saaOwnerSay(){const ex=(CFG.execs||[]).filter(E=>!isFactory(E.slug));le
   const t=`${live} log live hain${off?`, ${off} ka signal nahi aa raha`:""}${offPlan?`, ${offPlan} plan ke bahar ruke hain`:""}${notIn?`, ${notIn} ne abhi tak din shuru nahi kiya`:""}. ${appr?appr+" attendance approval baaki. ":""}${al?al+" zaroori alert dekhiye.":""}`;
   const s=`${live} लोग लाइव हैं${off?`, ${off} का सिग्नल नहीं आ रहा`:""}${offPlan?`, ${offPlan} प्लान के बाहर रुके हैं`:""}${notIn?`, ${notIn} ने अभी तक दिन शुरू नहीं किया`:""}। ${appr?appr+" अटेंडेंस अप्रूवल बाकी। ":""}${al?al+" ज़रूरी अलर्ट देखिए।":""}`;return {t,s}}
 {const _ro=renderOwner;renderOwner=function(){_ro.apply(this,arguments);try{if(!isOwner)return;const v=$("view");const k=v&&v.querySelector(".kpis");if(!k)return;const o=saaOwnerSay();
-  k.insertAdjacentHTML("afterend",`<div class="saa own anim"><div class="saah"><span class="saai">🤖</span><b>Saathi · business ka haal</b><button id="saaOR">🔊 Suno</button></div><div class="saat">${esc(o.t)}</div></div>`);
+  k.insertAdjacentHTML("afterend",`<div class="saa own anim"><div class="saah"><span class="saai">🤖</span><b>SV AI · business ka haal</b><button id="saaOR">🔊 Suno</button></div><div class="saat">${esc(o.t)}</div></div>`);
   $("saaOR").onclick=()=>{try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(saaOwnerSay().s)}}catch(e){console.warn("saathi owner",e)}}}
 {const _ta=trkAlert;trkAlert=function(slug,key,title,body){const fresh=!TRK.alerted[key];_ta.apply(this,arguments);if(fresh){const E=execBy(slug)||{name:slug};saaSpeak(`ध्यान दीजिए। ${E.name} ${/door/.test(title)?"अगली साइट से दूर जा रहे हैं":"प्लान के बाहर रुके हैं"}।`)}}}
 try{speechSynthesis&&speechSynthesis.getVoices()}catch(_){}
@@ -715,7 +715,7 @@ function saiCtx(){const now=new Date();const L=[];const me=!isOwner&&typeof sess
   try{L.push("\nRates (per sq.ft, customer): "+rates().map(r=>`${r.n} ₹${r.r}${r.min?" (min "+r.min+" sqft)":""}`).join("; "))}catch(_){}
   return L.join("\n").slice(0,24000)}
 function saiSystem(){const who=isOwner?"OWNER (Sagar) – poore business ka data dekh sakta hai":`TEAM MEMBER ${(execBy((session||{}).slug)||{}).name||""} – sirf apna kaam`;
-  return `Tum "Saathi" ho – SV Screens (Delhi NCR, pleated mosquito mesh, honeycomb partition, Duet, crystal/frosted/security doors, invisible grill; factory Ghitorni) ki field app ke andar ka AI assistant.
+  return `Tum "SV AI" ho – SV Screens (Delhi NCR, pleated mosquito mesh, honeycomb partition, Duet, crystal/frosted/security doors, invisible grill; factory Ghitorni) ki field app ke andar ka AI assistant.
 Baat karne wala: ${who}.
 Niyam: Hinglish (Roman) me chhote, saaf jawab – 2 se 6 line. Pehle seedha jawab, phir agar zaroori ho to agla step. Sirf neeche diye LIVE DATA se facts batao; data me nahi hai to saaf bolo "app me ye data nahi hai". Kabhi number/naam ghadna nahi.
 Rate: sirf rates list se; koi discount ya kam rate ka vaada nahi (discount owner approve karta hai). Customer se baat ke liye line sujhao to premium, chhoti, bina "ji" ke.
@@ -724,7 +724,7 @@ App guide: Check in se din aur live tracking shuru; site par 'Reached'; kaam ke 
 
 LIVE DATA:
 ${saiCtx()}`}
-async function saiAsk(q){if(SAI.busy||!q)return;const url=(CONF&&CONF.aiUrl)||"";if(!url){saiAdd("assistant",isOwner?"AI abhi juda nahi hai. Neeche apna Saathi AI link daalo (setup ke baad milega).":"AI abhi setup nahi hua – owner se bolo.");return}
+async function saiAsk(q){if(SAI.busy||!q)return;const url=(CONF&&CONF.aiUrl)||"";if(!url){saiAdd("assistant",isOwner?"AI abhi juda nahi hai. Neeche apna SV AI link daalo (setup ke baad milega).":"AI abhi setup nahi hua – owner se bolo.");return}
   SAI.busy=true;saiAdd("user",q);saiAdd("assistant","…");try{const tok=await firebase.auth().currentUser.getIdToken();
     const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+tok},body:JSON.stringify({system:saiSystem(),messages:SAI.msgs.filter(m=>m.content!=="…").slice(-10)})});
     const j=await r.json().catch(()=>({}));SAI.msgs.pop();saiAdd("assistant",j.text||("⚠️ "+(j.error||"AI se jawab nahi aaya")));if(j.text)saaSpeak(j.text.replace(/[*#_`>]/g,"").slice(0,400))}
@@ -733,15 +733,15 @@ function saiAdd(role,content){SAI.msgs.push({role,content});saiDraw()}
 function saiDraw(){const b=$("saiMsgs");if(!b)return;b.innerHTML=SAI.msgs.length?SAI.msgs.map(m=>`<div class="sai-m ${m.role}">${esc(m.content).replace(/\n/g,"<br>")}</div>`).join(""):`<div class="sai-hint">Kuch bhi poochho – bol kar 🎤 ya likh kar.<br>${isOwner?"\"Govind abhi kahan hai?\" · \"Kal ke material me kya baaki hai?\" · \"Aaj kaun late hai?\"":"\"Agla kaam kya hai?\" · \"Customer bol raha rate zyada hai, kya bolun?\" · \"Duet aur Honeycomb me farak?\""}</div>`;b.scrollTop=b.scrollHeight}
 function saiOpen(){let o=$("saiBox");if(!o){o=document.createElement("div");o.id="saiBox";document.body.appendChild(o)}
   const needUrl=isOwner&&!(CONF&&CONF.aiUrl);
-  o.innerHTML=`<div class="sai-in"><div class="sai-h"><span>🤖</span><b>Saathi AI</b><small>Claude</small><button id="saiX">✕</button></div>${needUrl?`<div class="sai-set">Saathi AI link (Cloudflare worker): <input id="saiUrl" placeholder="https://saathi….workers.dev"><button id="saiSave">Save</button></div>`:""}<div id="saiMsgs" class="sai-msgs"></div>
-  <div class="sai-bar"><button id="saiMic" title="Bol kar poochho">🎤</button><input id="saiQ" placeholder="Saathi se poochho…" autocomplete="off"><button id="saiSend">➤</button></div></div>`;o.classList.add("on");saiDraw();
+  o.innerHTML=`<div class="sai-in"><div class="sai-h"><span>🤖</span><b>SV AI</b><small>Claude</small><button id="saiX">✕</button></div>${needUrl?`<div class="sai-set">SV AI link (Cloudflare worker): <input id="saiUrl" placeholder="https://saathi….workers.dev"><button id="saiSave">Save</button></div>`:""}<div id="saiMsgs" class="sai-msgs"></div>
+  <div class="sai-bar"><button id="saiMic" title="Bol kar poochho">🎤</button><input id="saiQ" placeholder="SV AI se poochho…" autocomplete="off"><button id="saiSend">➤</button></div></div>`;o.classList.add("on");saiDraw();
   $("saiX").onclick=()=>{o.classList.remove("on");try{speechSynthesis.cancel()}catch(_){}};
   const send=()=>{const q=$("saiQ").value.trim();$("saiQ").value="";saiAsk(q)};$("saiSend").onclick=send;$("saiQ").onkeydown=e=>{if(e.key==="Enter")send()};
-  if($("saiSave"))$("saiSave").onclick=async()=>{const u=$("saiUrl").value.trim();if(!/^https:\/\/[^ ]+$/.test(u))return toast("Sahi https link daalo");try{await db.doc("config/app").set({aiUrl:u},{merge:true});CONF.aiUrl=u;toast("✅ Saathi AI jud gaya");saiOpen()}catch(e){toast("Save nahi hua")}};
+  if($("saiSave"))$("saiSave").onclick=async()=>{const u=$("saiUrl").value.trim();if(!/^https:\/\/[^ ]+$/.test(u))return toast("Sahi https link daalo");try{await db.doc("config/app").set({aiUrl:u},{merge:true});CONF.aiUrl=u;toast("✅ SV AI jud gaya");saiOpen()}catch(e){toast("Save nahi hua")}};
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const mic=$("saiMic");if(!SR){mic.style.display="none"}else mic.onclick=()=>{try{const r=new SR();r.lang="hi-IN";r.interimResults=false;mic.classList.add("rec");r.onresult=e=>{const t=e.results[0][0].transcript;$("saiQ").value=t;send()};r.onend=()=>mic.classList.remove("rec");r.start()}catch(_){mic.classList.remove("rec")}}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-sai]");if(b){e.preventDefault();saiOpen()}});
-{const _sc=saaCard;saaCard=function(slug){const h=_sc(slug);return h.replace('<div class="saaf">','<button class="saiask" data-sai="1">💬 Saathi se kuch bhi poochho · 🎤</button><div class="saaf">')}}
-{const _ro2=renderOwner;renderOwner=function(){_ro2.apply(this,arguments);try{const c=document.querySelector(".saa.own");if(c&&!c.querySelector(".saiask"))c.insertAdjacentHTML("beforeend",'<button class="saiask" data-sai="1">💬 Saathi AI se poochho · 🎤</button>')}catch(_){}}}
+{const _sc=saaCard;saaCard=function(slug){const h=_sc(slug);return h.replace('<div class="saaf">','<button class="saiask" data-sai="1">💬 SV AI se kuch bhi poochho · 🎤</button><div class="saaf">')}}
+{const _ro2=renderOwner;renderOwner=function(){_ro2.apply(this,arguments);try{const c=document.querySelector(".saa.own");if(c&&!c.querySelector(".saiask"))c.insertAdjacentHTML("beforeend",'<button class="saiask" data-sai="1">💬 SV AI se poochho · 🎤</button>')}catch(_){}}}
 {const st=document.createElement("style");st.textContent=`.saiask{display:block;width:100%;margin-top:10px;padding:12px;border-radius:14px;border:1px solid #c9a14f;background:rgba(255,255,255,.06);color:#f4d58d;font:800 14px Manrope,system-ui}
 #saiBox{position:fixed;inset:0;z-index:9999;background:rgba(10,8,4,.55);display:none;align-items:flex-end;justify-content:center}#saiBox.on{display:flex}
 .sai-in{width:100%;max-width:560px;height:86vh;background:#fffaf0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
