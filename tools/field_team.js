@@ -598,3 +598,47 @@ if(typeof jobCard2==="function"){const _jc2=jobCard2;jobCard2=function(slug,s,i,
     const st=[["Material",rd===true||!!dep,rd===false&&!dep],["Nikle",!!T.start||!!(x&&x.arr)||!!dep,false],["Site pe",!!(x&&x.arr)||!!dep,false],[o==="ipend"?"Rework":"Complete",!!dep&&o!=="ipend",o==="ipend"]];
     const bar=`<div class="istep">${st.map(([l,on,bad])=>`<i class="${bad?"bad":on?"on":""}"></i>`).join("")}</div><div class="istepl">${st.map(([l])=>`<span>${l}</span>`).join("")}</div>${rd===false&&!dep?`<div class="matno">🧰 Material abhi ready nahi – factory se confirm karo</div>`:""}`;
     h=h.replace(/<div class="steps">[\s\S]*?<\/div><div class="stepl">[\s\S]*?<\/div>/,bar)}}catch(e){console.warn("istep",e)}return h}}
+
+/* ===== TRACK+ : check-in → check-out live, dwell timer per stop, off-plan alerts, photo pins on map ===== */
+const TRK={raw:{},subs:{},alerted:{},photoMk:{},log:[]};const TRK_R=0.15,TRK_OFF_MIN=10,TRK_AWAY_KM=2;
+{const _s=l3State;l3State=function(slug){const T=tripToday(slug)||{};if(!T.start||T.finish)return {k:"off",age:null,done:!!T.finish};return _s(slug)}}
+function trkSub(){if(!isOwner||typeof RDB==="undefined")return;(CFG.execs||[]).forEach(E=>{if(isFactory(E.slug))return;const k=TODAY+"-"+E.slug;if(TRK.subs[E.slug]===k)return;
+  try{if(TRK.subs[E.slug])RDB.ref("path/"+TRK.subs[E.slug]).off()}catch(_){}TRK.subs[E.slug]=k;TRK.raw[E.slug]=[];
+  RDB.ref("path/"+k).on("child_added",c=>{const v=c.val();if(Array.isArray(v)&&v.length>=3)TRK.raw[E.slug].push(v)})})}
+function trkSiteLL(slug,s){if(s.ll)return s.ll;const x=(eventsOf(slug)||{})[s.id]||{};const g=(x.arr&&x.arr.gps)||(x.dep&&x.dep.gps);return g&&g.length?[g[0],g[1]]:null}
+function trkDwell(slug){const lv=LIVE[slug];if(!lv||lv.date!==TODAY||lv.lat==null)return null;const cur=[lv.lat,lv.lng];let since=lv.at;const pts=TRK.raw[slug]||[];
+  for(let i=pts.length-1;i>=0;i--){const p=pts[i];if(p[2]>lv.at)continue;if(gDist([p[0],p[1]],cur)<=TRK_R)since=Math.min(since,p[2]);else break}
+  return {since,min:(Date.now()-since)/60000,cur,moving:lv.spd!=null&&lv.spd>=5}}
+function trkPlace(slug,ll){let best=null;(todayList(slug)||[]).forEach(s=>{const p=trkSiteLL(slug,s);if(!p)return;const d=gDist(p,ll);if(d<0.3&&(!best||d<best.d))best={d,n:s.name,site:1}});
+  if(best)return best;if(FACT.ll&&gDist(FACT.ll,ll)<0.3)return {n:"Factory",fac:1};return null}
+function trkInfo(slug){const st=l3State(slug);if(st.k==="off")return null;const d=trkDwell(slug);if(!d)return null;const pl=trkPlace(slug,d.cur);
+  const noPin=(todayList(slug)||[]).some(s=>!trkSiteLL(slug,s)&&!((eventsOf(slug)||{})[s.id]||{}).dep);
+  let away=null;const D=l3Doing(execBy(slug)||{slug});const nx=D&&D.next;if(nx&&nx.ll&&d.moving){const pts=TRK.raw[slug]||[];const old=pts.filter(p=>p[2]<=Date.now()-10*60000).pop();
+    if(old){const a=gDist([old[0],old[1]],nx.ll),b=gDist(d.cur,nx.ll);if(b-a>=TRK_AWAY_KM)away={from:a,to:b,n:nx.name}}}
+  const off=!pl&&!d.moving&&d.min>=TRK_OFF_MIN;return {d,pl,off,noPin,away}}
+function trkFmt(ms){const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h ${String(m).padStart(2,"0")}m`:`${m}:${String(x).padStart(2,"0")}`}
+function trkAlert(slug,key,title,body){if(TRK.alerted[key])return;TRK.alerted[key]=1;const E=execBy(slug)||{name:slug};const t=`${E.name}: ${title}`;TRK.log.unshift({t,body,at:Date.now(),slug});TRK.log=TRK.log.slice(0,30);
+  try{toast("🚨 "+t)}catch(_){}try{notify("🚨 "+t,body)}catch(_){}try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(_){}
+  try{RDB.ref("flags/trk-"+TODAY+"-"+slug+"-"+key.replace(/[.#$\[\]\/]/g,"_")).set({slug,date:TODAY,kind:title,body,at:Date.now()}).catch(()=>{})}catch(_){}}
+function trkCheck(){if(!isOwner)return;trkSub();(CFG.execs||[]).forEach(E=>{if(isFactory(E.slug))return;const I=trkInfo(E.slug);if(!I)return;
+  if(I.off){const k="off-"+I.d.cur[0].toFixed(3)+","+I.d.cur[1].toFixed(3);trkAlert(E.slug,k,`plan ke bahar ${Math.round(I.d.min)} min se ruka hai`,(I.noPin?"(Kuch sites ka pin nahi hai – ho sakta hai site ho) ":"")+`Location: https://maps.google.com/?q=${I.d.cur[0]},${I.d.cur[1]}`)}
+  if(I.away)trkAlert(E.slug,"away-"+Math.floor(Date.now()/1800000),`agli site (${I.away.n}) se door ja raha hai`,`10 min me ${I.away.from.toFixed(1)} km se ${I.away.to.toFixed(1)} km`)})}
+function trkDecorate(){(CFG.execs||[]).forEach(E=>{if(isFactory(E.slug))return;const I=trkInfo(E.slug);const mk=L3.mk[E.slug];
+  const lbl=I&&I.d.min>=1?`<div class="trkdw ${I.off?"off":I.pl&&I.pl.site?"site":""}">⏱ <b data-dws="${I.d.since}">${trkFmt(Date.now()-I.d.since)}</b> · ${esc(I.pl?I.pl.n:I.d.moving?"chal raha hai":I.off?"❗ PLAN KE BAHAR":"ruka hai")}</div>`:"";
+  if(mk){const el=mk.getElement();const o=el.querySelector(".trkdw");if(o)o.remove();if(lbl)el.insertAdjacentHTML("afterbegin",lbl)}
+  const c=document.querySelector(`[data-l3="${E.slug}"] .t`);if(c){const o=c.querySelector(".trkdw");if(o)o.remove();if(lbl)c.insertAdjacentHTML("beforeend",lbl)}
+  const st=tripToday(E.slug)||{};if(st.finish&&c&&!c.querySelector(".trkco"))c.insertAdjacentHTML("beforeend",`<div class="trkco">🏁 Checked out ${fmt(toMin(st.finish.at))}</div>`)});
+  trkPhotos()}
+function trkPhotos(){const m=L3.map;if(!m||!L3.ready)return;(CFG.execs||[]).forEach(E=>{const ev=eventsOf(E.slug)||{},T=tripToday(E.slug)||{};const all=[];
+  Object.values(ev).forEach(x=>["arr","dep"].forEach(k=>{if(x&&x[k]&&x[k].shot&&x[k].gps)all.push(x[k])}));["start","finish"].forEach(k=>{if(T[k]&&T[k].shot&&T[k].gps)all.push(T[k])});
+  all.forEach(e=>{const id=E.slug+"|"+e.shot;if(TRK.photoMk[id])return;const el=document.createElement("div");el.className="trkph";el.style.setProperty("--c",E.color);
+    el.innerHTML=`<img src="/_blob/${safeId(e.shot)}" alt=""><span>${esc(E.name.split(" ")[0])} · ${fmt(toMin(e.at))}</span>`;el.onclick=ev2=>{ev2.stopPropagation();window.open(`/_blob/${safeId(e.shot)}`,"_blank")};
+    TRK.photoMk[id]=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([e.gps[1],e.gps[0]]).addTo(m)})})}
+{const _u=l3Update;l3Update=function(){_u.apply(this,arguments);try{trkDecorate()}catch(e){console.warn("trk",e)}}}
+setInterval(()=>{document.querySelectorAll("[data-dws]").forEach(b=>{b.textContent=trkFmt(Date.now()-Number(b.dataset.dws))})},1000);
+setInterval(()=>{try{trkCheck()}catch(e){console.warn("trkCheck",e)}},30000);
+{const st=document.createElement("style");st.textContent=`.trkdw{display:inline-flex;gap:4px;align-items:center;margin-top:3px;padding:2px 8px;border-radius:999px;background:#1c1917;color:#f5e7c6;font:600 11px/1.5 Manrope,system-ui;white-space:nowrap}
+.trkdw b{font-variant-numeric:tabular-nums;color:#ffd977}.trkdw.site{background:#0b6b5c;color:#e7fff8}.trkdw.site b{color:#fff}.trkdw.off{background:#b91c1c;color:#fff;animation:trkp 1.2s infinite}.trkdw.off b{color:#fff}
+@keyframes trkp{50%{box-shadow:0 0 0 6px rgba(185,28,28,.25)}}.trkco{font-size:11px;color:#64748b;margin-top:2px}
+.trkph{display:flex;flex-direction:column;align-items:center;cursor:pointer}.trkph img{width:38px;height:38px;object-fit:cover;border-radius:10px;border:2.5px solid var(--c);box-shadow:0 4px 10px rgba(0,0,0,.3);background:#eee}
+.trkph span{font:700 9.5px Manrope,system-ui;background:#fffdf8;color:#3a3122;padding:0 5px;border-radius:6px;margin-top:2px;white-space:nowrap}`;document.head.appendChild(st)}

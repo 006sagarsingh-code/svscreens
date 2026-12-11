@@ -26,6 +26,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "luxpdf.py": ["PDF quote grand", "PDF final grand", "PAGES quote 10", "PAGES order 8"],
   "prodsheet.py": ["PROD OK"],
   "slab.py": ["SLAB OK", "field ok"],
+  "track.py": ["TRK OK", "PLAN KE BAHAR"],
   "pub.py": ['"me": {"id": "s1"'],
   "notif.py": [],
   "native.py": [],
