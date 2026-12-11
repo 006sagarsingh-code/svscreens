@@ -165,7 +165,7 @@ setInterval(()=>{if(typeof DATA_ON!=="undefined"&&DATA_ON)apprNotify()},60000);s
 // owner corrections live on the day itself (trips/<date-slug>/adj) so the employee sees them; full old/new history goes to private/audit
 if(typeof attRows==="function"){const _attRowsAdj=attRows;
   attRows=function(slug,month){return _attRowsAdj(slug,month).map(x=>{const t=TRIPS[x.date+"-"+slug];const a=t&&t.adj;if(!a)return x;if(a.del)return null;const y={...x,adj:a};
-      if(a.inM!=null){y.inM=a.inM;y.late=a.inM-SHIFT_IN>GRACE?Math.round(a.inM-SHIFT_IN):0}if(a.outM!=null){y.outM=a.outM;y.ao="ok"}if(y.outM!=null)y.hrs=(y.outM-y.inM)/60;
+      if(a.inM!=null){y.inM=a.inM;y.late=a.inM-shIn(slug)>GRACE?Math.round(a.inM-shIn(slug)):0}if(a.outM!=null){y.outM=a.outM;y.ao="ok"}if(y.outM!=null)y.hrs=(y.outM-y.inM)/60;
       if(a.wl)y.la="ok";if(a.we)y.ea="ok";return y}).filter(Boolean)}}
 const hm2m=v=>{const m=String(v||"").match(/^(\d{1,2}):(\d{2})$/);return m?(+m[1])*60+(+m[2]):null};
 const m2hm=m=>m==null?"":String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
@@ -209,7 +209,7 @@ let MYSAL=null;
 async function openMySalary(slug,month){month=month||TODAY.slice(0,7);try{if(MYSAL==null){const u=firebase.auth().currentUser;MYSAL=+((await RDB.ref("users/"+u.uid+"/sal").get()).val()||0)}}catch(_){MYSAL=0}
   PRIV.salary=PRIV.salary||{};if(!isOwner)PRIV.salary[slug]=MYSAL;const c=salaryCalc(slug,month);const R=attRows(slug,month);const pm=c.perMin||0;
   const st=x=>x==="ok"?`<span class="d g">Approved</span>`:x==="rej"?`<span class="d r">Rejected</span>`:`<span class="d">Pending</span>`;
-  const rows=R.map(x=>{const lb=x.late>(payRules().grace||0)?Math.ceil(x.late/15)*15:0;const eb=x.outM!=null&&x.outM<SHIFT_OUT?Math.ceil((SHIFT_OUT-x.outM)/15)*15:0;const ot=x.outM!=null&&x.outM>SHIFT_OUT?Math.floor((x.outM-SHIFT_OUT)/15)*15:0;
+  const rows=R.map(x=>{const lb=x.late>(payRules().grace||0)?Math.ceil(x.late/15)*15:0;const eb=x.outM!=null&&x.outM<shOut(slug)?Math.ceil((shOut(slug)-x.outM)/15)*15:0;const ot=x.outM!=null&&x.outM>shOut(slug)?Math.floor((x.outM-shOut(slug))/15)*15:0;
     const cut=(lb&&x.la!=="ok"?lb:0)+(eb&&x.ea!=="ok"?eb:0);return `<tr><td>${esc(nice(x.date))}${x.adj?`<div class="sub">edited by owner</div>`:""}</td><td>${fmt(x.inM)}</td><td>${x.outM!=null?fmt(x.outM):"–"}</td><td>${lb?`${dur(lb)}<br>${st(x.la)}`:"–"}</td><td>${eb?`${dur(eb)}<br>${st(x.ea)}`:"–"}</td><td>${ot?dur(ot):"–"}</td><td class="${cut?"r":""}">${cut?"−"+rup(Math.round(cut*pm)):""}${ot?`<div class="g">+${rup(Math.round(ot*pm*payRules().ot))}</div>`:""}</td></tr>`}).join("");
   $("sheet").innerHTML=`<h2>💵 My salary · ${esc(month)}</h2><div class="hint">Only you and the owner can see this. You cannot edit it – if something is wrong, tap Raise request.</div>
    <div class="srow"><span>Monthly salary</span><b>${MYSAL?rup(MYSAL):"Not set yet"}</b></div><div class="srow"><span>Per day (÷ ${c.work} days)</span><b>${rup(Math.round(c.perDay))}</b></div>
@@ -756,14 +756,14 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 /* ===== CREW: installer + helper / do installer saath – owner chunta hai, helper ke phone me wahi jobs aa jaate hain ===== */
 function crewOf(slug,date){const r=ROUTES[(date||TODAY)+"-"+slug];return (r&&r.crew)||[]}
 function crewLeadOf(slug,date){date=date||TODAY;for(const [k,r] of Object.entries(ROUTES||{})){if(k.startsWith(date+"-")&&r&&(r.crew||[]).includes(slug))return r.exec}return null}
-function openCrew(slug){const E=execBy(slug)||{name:slug};const cur=new Set(crewOf(slug));const busy={};(CFG.execs||[]).forEach(x=>{const l=crewLeadOf(x.slug);if(l&&l!==slug)busy[x.slug]=l});
+function openCrew(slug,D){D=D||TODAY;const E=execBy(slug)||{name:slug};const cur=new Set(crewOf(slug,D));const busy={};(CFG.execs||[]).forEach(x=>{const l=crewLeadOf(x.slug,D);if(l&&l!==slug)busy[x.slug]=l});
   const opts=(CFG.execs||[]).filter(x=>x.kind==="install"&&x.slug!==slug).sort((a,b)=>(isHelper(b.slug)?1:0)-(isHelper(a.slug)?1:0));
-  $("sheet").innerHTML=`<h2>👥 ${esc(E.name)} ke saath aaj kaun?</h2><div class="hint">Helper chuno – ya doosra installer bhi chun sakte ho. Chune gaye logon ke phone me ${esc(E.name)} ke saare aaj ke jobs apne-aap aa jaayenge.</div>
+  $("sheet").innerHTML=`<h2>👥 ${esc(E.name)} ke saath ${D===TODAY?"aaj":niceDay(D)} kaun?</h2><div class="hint">Helper chuno – ya doosra installer bhi chun sakte ho. Chune gaye logon ke phone me ${esc(E.name)} ke saare aaj ke jobs apne-aap aa jaayenge.</div>
   <div class="crewl">${opts.map(x=>`<label class="crewi"><input type="checkbox" value="${x.slug}" ${cur.has(x.slug)?"checked":""}><b>${esc(x.name)}</b><span>${isHelper(x.slug)?"🧰 Helper":"🔧 Installer"}${busy[x.slug]?` · abhi ${esc((execBy(busy[x.slug])||{}).name||busy[x.slug])} ke saath`:""}</span></label>`).join("")||'<div class="sub">Koi helper/installer nahi mila – Team access me role "Helper" set karo.</div>'}</div>
   <button class="sbtn" id="crOk">✓ Save</button><button class="sbtn ghost" id="crC">Cancel</button>`;$("mask").classList.add("on");$("crC").onclick=closeSheet;
   $("crOk").onclick=async()=>{const sel=[...document.querySelectorAll(".crewl input:checked")].map(i=>i.value);try{
-      for(const m of sel){const l=crewLeadOf(m);if(l&&l!==slug){const r=ROUTES[TODAY+"-"+l];await RDB.ref("routes/"+TODAY+"-"+l+"/crew").set(((r&&r.crew)||[]).filter(x=>x!==m))}}
-      await RDB.ref("routes/"+TODAY+"-"+slug).update({exec:slug,date:TODAY,crew:sel.length?sel:null});closeSheet();toast("✅ Team set – "+(sel.map(x=>(execBy(x)||{}).name||x).join(", ")||"koi nahi"));setTimeout(crewMirror,1200)}catch(e){toast("Save nahi hua")}}}
+      for(const m of sel){const l=crewLeadOf(m,D);if(l&&l!==slug){const r=ROUTES[D+"-"+l];await RDB.ref("routes/"+D+"-"+l+"/crew").set(((r&&r.crew)||[]).filter(x=>x!==m))}}
+      await RDB.ref("routes/"+D+"-"+slug).update({exec:slug,date:D,crew:sel.length?sel:null});closeSheet();toast("✅ Team set – "+(sel.map(x=>(execBy(x)||{}).name||x).join(", ")||"koi nahi"));setTimeout(crewMirror,1200)}catch(e){toast("Save nahi hua")}}}
 async function crewMirror(){if(!isOwner||typeof RDB==="undefined")return;const D=TODAY;const want={};
   Object.entries(ROUTES||{}).forEach(([k,r])=>{if(!k.startsWith(D+"-")||!r||!(r.crew||[]).length)return;const lead=r.exec;const st=(r.stops||[]).filter(s=>!s.mirror).map(s=>Object.assign({},s,{mirror:lead}));(r.crew||[]).forEach(m=>{want[m]=(want[m]||[]).concat(st)})});
   for(const E of (CFG.execs||[])){const k=D+"-"+E.slug,r=ROUTES[k]||{};const own=(r.stops||[]).filter(s=>!s.mirror);const next=own.concat(want[E.slug]||[]);const had=(r.stops||[]).some(s=>s.mirror);
@@ -848,19 +848,19 @@ setInterval(()=>{try{if(!isOwner||!CONF||!CONF.aiUrl||AIO.busy||document.hidden&
 .aiof{margin-top:8px;font-size:11px;color:#8a7b5e}@media(max-width:420px){.aioag{grid-template-columns:1fr}}`;document.head.appendChild(st)}
 
 /* ===== OUT LOOPHOLE FIX : ghar pahunch kar check-out se overtime nahi banega; check-out bhoolne par auto check-out ===== */
-const OUT_RULE_FROM="2026-12-11";const outAllow=()=>+((CONF||{}).outAllow)||15;
+const OUT_RULE_FROM="2026-12-11";const outAllow=()=>{const v=(CONF||{}).outAllow;return v==null?0:+v||0};
 function outEffective(t){if(!t||!t.start||!t.date||t.date<OUT_RULE_FROM)return null;const deps=Object.values(t.stops||{}).map(x=>x&&x.dep&&x.dep.at).filter(Boolean);const lastDep=deps.length?Math.max(...deps):null;const f=t.finish;
-  if(f&&!f.auto){if(f.ownerOk)return null;const g=f.gps;const atFac=g&&FACT.ll&&gDist([g[0],g[1]],FACT.ll)*1000<=factR()+150;if(atFac)return null;if(!lastDep)return {eff:SHIFT_OUT,why:"OUT factory se door aur aaj koi site Done nahi – overtime nahi"};
-    if(f.at>lastDep+outAllow()*60000)return {eff:toMin(lastDep)+outAllow(),why:`OUT factory se door (${g?gDist([g[0],g[1]],FACT.ll).toFixed(1)+" km":"location nahi"}) – duty last site Done + ${outAllow()} min tak`};return null}
+  if(f&&!f.auto){if(f.ownerOk)return null;const g=f.gps;const atFac=g&&FACT.ll&&gDist([g[0],g[1]],FACT.ll)*1000<=factR()+150;if(atFac)return null;if(!lastDep)return {eff:shOut(t.exec),why:"OUT factory se door aur aaj koi site Done nahi – overtime nahi"};
+    if(f.at>lastDep+outAllow()*60000)return {eff:toMin(lastDep)+outAllow(),why:`OUT factory se door (${g?gDist([g[0],g[1]],FACT.ll).toFixed(1)+" km":"location nahi"}) – duty last site Done time tak`};return null}
   if(f&&f.auto)return {eff:lastDep?toMin(lastDep)+outAllow():null,why:"Check-out nahi kiya – auto close",auto:true};return null}
 {const _ar=attRows;attRows=function(slug,month){return _ar(slug,month).map(x=>{const t=TRIPS[x.date+"-"+slug];const e=outEffective(t);if(!e)return x;const y=Object.assign({},x,{outActual:x.outM,outFix:e.why});
-  if(x.outM!=null&&e.eff!=null&&x.outM>SHIFT_OUT){y.outM=Math.max(SHIFT_OUT,Math.min(x.outM,e.eff))}else if(e.auto){y.outM=e.eff!=null&&e.eff>=SHIFT_OUT?e.eff:(e.eff!=null?SHIFT_OUT:null);y.ao=y.outM!=null?"ok":x.ao}
+  const SO=shOut(slug);if(x.outM!=null&&e.eff!=null&&x.outM>SO){y.outM=Math.max(SO,Math.min(x.outM,e.eff))}else if(e.auto){y.outM=e.eff!=null&&e.eff>=SO?e.eff:(e.eff!=null?SO:null);y.ao=y.outM!=null?"ok":x.ao}
   if(y.outM!=null)y.hrs=(y.outM-x.inM)/60;return y})}}
 /* 9 PM ke baad jo check-out bhool gaye – unka din auto band (last site Done + allowance par); 7:30 PM reminder */
 async function outAuto(){if(!isOwner||typeof RDB==="undefined")return;if(navigator.webdriver&&!window.__SVS_SERVER&&!window.__OUTAUTO_TEST)return;const m=nowMin();
   for(const E of (CFG.execs||[])){const k=TODAY+"-"+E.slug,T=TRIPS[k];if(!T||!T.start||T.finish)continue;const list=todayList(E.slug)||[],ev=eventsOf(E.slug)||{};const allDone=list.length&&list.every(s=>(ev[s.id]||{}).dep||s.movedTo||s.cancelled);
-    if(m>=19*60+30&&(allDone||isFactory(E.slug))&&window.SVN){try{const r=RDB.ref("private/cron/outrem/"+k);if(!(await r.get()).val()){await r.set(Date.now());await Promise.race([SVN.toSlug(E.slug,{title:"🏁 Check-out baaki hai",body:"Aaj ka kaam ho gaya – app me 'Check out' dabaiye. Bina check-out din auto band hoga aur overtime nahi judega.",kind:"out"}),new Promise(z=>setTimeout(z,8000))])}}catch(_){}}
-    if(m>=21*60){const deps=Object.values(T.stops||{}).map(x=>x&&x.dep&&x.dep.at).filter(Boolean);const at=deps.length?Math.max(...deps)+outAllow()*60000:Date.now();
+    if(m>=shOut(E.slug)+15&&(allDone||isFactory(E.slug))&&window.SVN){try{const r=RDB.ref("private/cron/outrem/"+k);if(!(await r.get()).val()){await r.set(Date.now());await Promise.race([SVN.toSlug(E.slug,{title:"🏁 Check-out baaki hai",body:"Aaj ka kaam ho gaya – app me 'Check out' dabaiye. Bina check-out din aakhri site Done ke time par band hoga.",kind:"out"}),new Promise(z=>setTimeout(z,8000))])}}catch(_){}}
+    const lastDone=Object.values(T.stops||{}).map(x=>x&&x.dep&&x.dep.at).filter(Boolean);const onSite=(()=>{try{const I=trkInfo(E.slug);return I&&I.pl&&I.pl.site&&!I.d.moving}catch(_){return false}})();if(m>=23*60+45&&!onSite){const deps=lastDone;const at=deps.length?Math.max(...deps):Date.now();
       try{await RDB.ref("trips/"+k+"/finish").set({at,auto:true,reason:"Auto check-out – OUT nahi dabaya",loc:null});await privUpd("audit/"+Date.now().toString(36),{what:"auto-out",slug:E.slug,at:Date.now()})}catch(e){console.warn("auto out",e)}}}}
 setInterval(()=>{try{outAuto()}catch(_){}},5*60000);
 {const _cr=ownerCron;ownerCron=async function(){const r=await _cr.apply(this,arguments);try{await Promise.race([outAuto(),new Promise(z=>setTimeout(z,20000))])}catch(_){}return r}}
@@ -869,3 +869,17 @@ setInterval(()=>{try{outAuto()}catch(_){}},5*60000);
 const BKW={at:null,sub:false};
 function bkwSub(){if(BKW.sub||!isOwner||typeof RDB==="undefined")return;BKW.sub=true;RDB.ref("lkt/config/db/at").on("value",s=>{BKW.at=s.val()||0},()=>{})}
 {const _oa=ownerAlerts;ownerAlerts=function(){const A=_oa.apply(this,arguments)||[];try{bkwSub();if(BKW.at!==null){const h=(Date.now()-BKW.at)/36e5;if(h>30)A.unshift({c:"r",t:`💾 Data backup ${BKW.at?Math.round(h)+" ghante purana":"nahi mila"} – GitHub Actions me "Nightly backup" check karo`,go:"more"})}}catch(_){}return A}}
+
+/* ===== SHIFTS + EARLY-OUT LOCK + KAL KE JOBS ===== */
+{const _re3=renderExec;renderExec=function(slug){_re3.apply(this,arguments);try{const b=$("tOut");if(!b)return;const T=tripToday(slug)||{};if(!T.start||T.finish)return;const so=shOut(slug),m=nowMin();
+  const card=b.closest(".attc")||b.parentElement;if(card&&!card.querySelector(".shtag"))card.insertAdjacentHTML("beforeend",`<div class="shtag">⏱ ${SHIFTS[shiftKey(slug)].label} · ${m<so?"OUT "+fmt(so)+" ke baad":"shift poori ✓"}</div>`);
+  if(m<so){const orig=b.onclick;b.textContent="⏳ Early OUT – owner approval";b.onclick=()=>{if(!confirm(`Aapki shift ${fmt(so)} baje khatam hoti hai.\n\nAbhi OUT karna = EARLY OUT request. Owner approve karenge to theek, warna jitne minute pehle gaye utne ka paisa katega.\n\nRequest bhejein?`))return;orig&&orig()}}}catch(e){console.warn("shift lock",e)}}}
+{const _or=openRole;openRole=function(uid){_or.apply(this,arguments);try{const u=USERS[uid];if(!u||!u.slug)return;const sl=u.slug;const f=$("roVn")&&$("roVn").closest(".fld");if(!f)return;
+  f.insertAdjacentHTML("beforebegin",`<div class="fld"><label>Shift (9 ghante)</label><select id="roSh"><option value="A" ${shiftKey(sl)==="A"?"selected":""}>${SHIFTS.A.label}</option><option value="B" ${shiftKey(sl)==="B"?"selected":""}>${SHIFTS.B.label}</option></select></div>`);
+  const ok=$("roOk");const prev=ok.onclick;ok.onclick=async()=>{try{await RDB.ref("config/app/roster/"+sl+"/shift").set($("roSh").value)}catch(_){}return prev&&prev()}}catch(e){console.warn("shift role",e)}}}
+function kalCard(){const D=addDays(TODAY,1);const T=(CFG.execs||[]).filter(e=>isInst(e.slug)&&!isHelper(e.slug)).map(E=>{const r=ROUTES[D+"-"+E.slug]||{};const st=(r.stops||[]).filter(s=>!s.cancelled&&!s.movedTo&&!s.mirror);return {E,st,crew:r.crew||[]}}).filter(x=>x.st.length);
+  if(!T.length)return `<div class="card kal anim"><b>📅 Kal (${niceDay(D)}) ke installation jobs</b><div class="sub">Kal ke liye abhi koi job scheduled nahi.</div></div>`;
+  return `<div class="card kal anim"><b>📅 Kal (${niceDay(D)}) ke installation jobs</b>${T.map(({E,st,crew})=>`<div class="kalr"><div class="kalh"><b style="color:${E.color}">🔧 ${esc(E.name)}</b><span>${st.length} job</span></div>${st.map(s=>`<div class="kals">• ${esc(s.name)}${s.addr?` <small>(${esc(saiArea(s.addr))})</small>`:""}${s.time?` · ${esc(s.time)}`:""}</div>`).join("")}<button class="crewb" data-kcrew="${E.slug}">👥 Saath mein: <b>${crew.length?crew.map(x=>esc((execBy(x)||{}).name||x)).join(", "):"koi nahi chuna"}</b> · badlo</button></div>`).join("")}</div>`}
+{const _ro5=renderOwner;renderOwner=function(){_ro5.apply(this,arguments);try{if(!isOwner)return;const anc=document.querySelector(".aio")||document.querySelector(".kpis");if(!anc)return;anc.insertAdjacentHTML("afterend",kalCard());
+  document.querySelectorAll("[data-kcrew]").forEach(b=>b.onclick=()=>openCrew(b.dataset.kcrew,addDays(TODAY,1)))}catch(e){console.warn("kal",e)}}}
+{const st=document.createElement("style");st.textContent=`.shtag{margin-top:8px;font:600 12px Manrope,system-ui;color:#5b4520;background:#fff6e0;border-radius:10px;padding:6px 10px}.kal b{font-size:15px}.kalr{margin-top:10px;padding:10px;border:1px solid #eadfc6;border-radius:12px;background:#fff}.kalh{display:flex;justify-content:space-between;align-items:center}.kalh span{font-size:12px;color:#7a6a4a}.kals{font-size:13px;margin-top:4px}.kals small{color:#7a6a4a}`;document.head.appendChild(st)}
