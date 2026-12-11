@@ -883,3 +883,51 @@ function kalCard(){const D=addDays(TODAY,1);const T=(CFG.execs||[]).filter(e=>is
 {const _ro5=renderOwner;renderOwner=function(){_ro5.apply(this,arguments);try{if(!isOwner)return;const anc=document.querySelector(".aio")||document.querySelector(".kpis");if(!anc)return;anc.insertAdjacentHTML("afterend",kalCard());
   document.querySelectorAll("[data-kcrew]").forEach(b=>b.onclick=()=>openCrew(b.dataset.kcrew,addDays(TODAY,1)))}catch(e){console.warn("kal",e)}}}
 {const st=document.createElement("style");st.textContent=`.shtag{margin-top:8px;font:600 12px Manrope,system-ui;color:#5b4520;background:#fff6e0;border-radius:10px;padding:6px 10px}.kal b{font-size:15px}.kalr{margin-top:10px;padding:10px;border:1px solid #eadfc6;border-radius:12px;background:#fff}.kalh{display:flex;justify-content:space-between;align-items:center}.kalh span{font-size:12px;color:#7a6a4a}.kals{font-size:13px;margin-top:4px}.kals small{color:#7a6a4a}`;document.head.appendChild(st)}
+
+/* ===== OWNER TIME EDIT : galat jagah OUT / IN bhool gaye / phone band – owner exact IN-OUT time set kare; salary usi se. Original data kabhi delete nahi ===== */
+const ATE={};let ATE_SUB=false;
+function ateSub(){if(ATE_SUB||!isOwner||typeof RDB==="undefined")return;ATE_SUB=true;RDB.ref("private/attEdit").on("value",s=>{const v=s.val()||{};for(const k in ATE)delete ATE[k];Object.assign(ATE,v)},()=>{})}
+{const _ps=privSubscribe;privSubscribe=function(){const r=_ps.apply(this,arguments);try{ateSub()}catch(_){}return r}}
+function ateOf(k){if(isOwner)return ATE[k]||null;const t=TRIPS[k];return t&&t.oe||null}
+const hhmm=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+":"+pad(m%60)};
+{const _ar=attRows;attRows=function(slug,month){const R=_ar(slug,month),have={};
+  const out=R.map(x=>{have[x.date]=1;const e=ateOf(x.date+"-"+slug);if(!e||e.off)return x;const y=Object.assign({},x,{edited:true,editWhy:e.why||""});
+    if(e.inM!=null){y.inActual=x.inM;y.inM=+e.inM;const l=y.inM-shIn(slug);y.late=l>GRACE?Math.round(l):0;y.ai="ok"}
+    if(e.outM!=null){y.outActual=x.outActual!=null?x.outActual:x.outM;y.outM=+e.outM;y.ao="ok";y.outFix="✏️ Owner edit"+(e.why?" – "+e.why:"")}
+    if(y.outM!=null)y.hrs=(y.outM-y.inM)/60;return y});
+  const src=isOwner?ATE:{};for(const k in src){const e=src[k];if(!e||e.off||!k.endsWith("-"+slug))continue;const d=k.slice(0,10);if(d.slice(0,7)!==month||have[d]||e.inM==null)continue;
+    const l=+e.inM-shIn(slug);out.push({date:d,inM:+e.inM,outM:e.outM!=null?+e.outM:null,hrs:e.outM!=null?(e.outM-e.inM)/60:null,late:l>GRACE?Math.round(l):0,reason:"",km:0,sites:0,ord:0,loc:"",ai:"ok",ao:e.outM!=null?"ok":"none",la:"none",ea:"none",edited:true,editWhy:e.why||"",outFix:"✏️ Owner ne din joda"+(e.why?" – "+e.why:"")})}
+  return out.sort((a,b)=>a.date<b.date?-1:1)}}
+function ateInfo(slug,d){const t=TRIPS[d+"-"+slug]||{};const deps=Object.values(t.stops||{}).map(x=>x&&x.dep&&x.dep.at).filter(Boolean);const last=deps.length?Math.max(...deps):null;
+  const f=t.finish||{},g=f.gps;const km=g&&FACT.ll?gDist([g[0],g[1]],FACT.ll):null;
+  return {inRaw:t.start?toMin(t.start.at):null,outRaw:f.at?toMin(f.at):null,last:last?toMin(last):null,outKm:km,outMap:g?`https://maps.google.com/?q=${g[0]},${g[1]}`:null,auto:!!f.auto}}
+function ateList(slug,month){const R=attRows(slug,month),by={};R.forEach(x=>by[x.date]=x);const [y,m]=month.split("-").map(Number),dim=new Date(y,m,0).getDate();let h="";
+  for(let d=dim;d>=1;d--){const k=`${month}-${pad(d)}`;if(k>TODAY)continue;const x=by[k],I=ateInfo(slug,k);
+    h+=`<div class="ateR${x&&x.edited?" ed":""}"><div><b>${esc(nice(k))}</b> <span class="sub">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(k+"T00:00:00").getDay()]}</span><br>
+     ${x?`IN <b>${fmt(x.inM)}</b> · OUT <b>${x.outM!=null?fmt(x.outM):"<span class='r'>nahi</span>"}</b>`:`<span class="sub">Koi entry nahi</span>`}
+     ${I.last!=null?`<div class="sub">✅ Last site Done ${fmt(I.last)}</div>`:""}${I.outRaw!=null?`<div class="sub">${I.auto?"🤖 Auto":"📍"} OUT dabaya ${fmt(I.outRaw)}${I.outKm!=null?` · factory se ${I.outKm.toFixed(1)} km`:""}${I.outMap?` · <a href="${esc(I.outMap)}" target="_blank" rel="noopener">map</a>`:""}</div>`:""}
+     ${x&&x.edited?`<div class="sub" style="color:#b45309">✏️ Edited${x.editWhy?" – "+esc(x.editWhy):""}</div>`:""}</div><button class="mini" data-ate="${k}">✏️</button></div>`}
+  return `<div class="ateBox"><h3 style="margin:14px 0 4px">🕒 Daily IN / OUT – edit</h3><div class="hint">Galat jagah se OUT, OUT bhool gaye ya phone band – yahan exact time daalo. Salary isi se banegi. Asli punch hamesha saath dikhta rahega.</div>${h}</div>`}
+function ateEdit(slug,month,k){const x=attRows(slug,month).find(r=>r.date===k),I=ateInfo(slug,k),E=execBy(slug)||{name:slug},cur=ATE[k+"-"+slug]||{};
+  const inV=x?hhmm(x.inM):hhmm(shIn(slug)),outV=x&&x.outM!=null?hhmm(x.outM):"";
+  const box=document.createElement("div");box.className="ateEd";box.innerHTML=`<h3 style="margin:0 0 6px">✏️ ${esc(E.name)} · ${esc(nice(k))}</h3>
+   <div class="sub">Shift ${fmt(shIn(slug))} – ${fmt(shOut(slug))}${I.inRaw!=null?` · Asli IN ${fmt(I.inRaw)}`:""}${I.outRaw!=null?` · Asli OUT ${fmt(I.outRaw)}`:""}</div>
+   <div class="fld two"><div><label>IN time</label><input type="time" id="aeIn" value="${inV}"></div><div><label>OUT time</label><input type="time" id="aeOut" value="${outV}"></div></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">${I.last!=null?`<button class="mini" id="aeLast">OUT = last site Done ${fmt(I.last)}</button>`:""}<button class="mini" id="aeShift">OUT = shift end ${fmt(shOut(slug))}</button><label class="sub" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="aeNext"> OUT agle din (raat 12 ke baad)</label></div>
+   <div class="fld"><label>Wajah (zaroori)</label><input id="aeWhy" placeholder="Jaise: ghar se OUT kiya, last site 7:40 par complete" value="${esc(cur.why||"")}"></div>
+   <button class="sbtn" id="aeSave">Save time</button>${cur.inM!=null||cur.outM!=null?`<button class="cbtn" id="aeUndo">Edit hatao (asli time wapas)</button>`:""}<button class="cbtn" id="aeX">Cancel</button>`;
+  const old=$("sheet").querySelector(".ateEd");if(old)old.remove();$("sheet").querySelector(".ateBox").before(box);box.scrollIntoView({behavior:"smooth",block:"start"});
+  const tm=v=>{if(!v)return null;const [a,b]=v.split(":").map(Number);return a*60+b};
+  if($("aeLast"))$("aeLast").onclick=()=>{$("aeOut").value=hhmm(I.last);if(!$("aeWhy").value)$("aeWhy").value="OUT = last site Done time"};
+  $("aeShift").onclick=()=>{$("aeOut").value=hhmm(shOut(slug))};$("aeX").onclick=()=>box.remove();
+  const save=async rec=>{const key=k+"-"+slug;try{await RDB.ref("private/attEdit/"+key).set(rec);await privUpd("audit/"+Date.now().toString(36),{what:"att-edit",key,rec:JSON.stringify(rec),at:Date.now()});
+      if(TRIPS[key]&&TRIPS[key].start)await RDB.ref("trips/"+key+"/oe").set(rec.off?null:{inM:rec.inM,outM:rec.outM,why:rec.why}).catch(()=>{});
+      ATE[key]=rec;toast(rec.off?"Asli time wapas":"✅ Time save – salary update");openSlip(slug,month)}catch(e){toast("Save nahi hua: "+(e.message||e))}};
+  $("aeSave").onclick=()=>{const i=tm($("aeIn").value);let o=tm($("aeOut").value);const why=$("aeWhy").value.trim();
+    if(i==null){toast("IN time daalo");return}if(!why){toast("Wajah likho – staff ko bhi dikhegi");return}
+    if(o!=null&&($("aeNext").checked||o<i))o+=1440;if(o!=null&&o-i>20*60){toast("OUT time check karo");return}
+    save({inM:i,outM:o,why,at:Date.now(),prev:cur.inM!=null||cur.outM!=null?{inM:cur.inM??null,outM:cur.outM??null,why:cur.why||""}:null})};
+  if($("aeUndo"))$("aeUndo").onclick=()=>save({off:true,at:Date.now(),prev:{inM:cur.inM??null,outM:cur.outM??null,why:cur.why||""}})}
+{const _os=openSlip;openSlip=function(slug,month){const r=_os.apply(this,arguments);try{if(isOwner){ateSub();const s=$("sheet"),c=$("slC");const w=document.createElement("div");w.innerHTML=ateList(slug,month);c?c.before(w.firstChild):s.appendChild(w.firstChild);
+  s.querySelectorAll("[data-ate]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();ateEdit(slug,month,b.dataset.ate)})}}catch(e){console.warn("ate",e)}return r}}
+(()=>{const st=document.createElement("style");st.textContent=`.ateR{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:13px}.ateR.ed{background:#fffbeb}.ateEd{border:1.5px solid #e8cf8a;border-radius:12px;padding:12px;margin:12px 0;background:#fffdf6}.ateR .r{color:#dc2626}`;document.head.appendChild(st)})();
