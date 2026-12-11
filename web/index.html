@@ -2755,6 +2755,61 @@ try{speechSynthesis&&speechSynthesis.getVoices()}catch(_){}
 .saab a{flex:0 0 auto;padding:13px 16px;background:#fffaf0}.saaf{margin-top:10px;font-size:11.5px;color:#bfae8a;display:flex;gap:6px;align-items:center}.saaf button{background:none;border:0;color:#f4d58d;text-decoration:underline;font:600 11.5px Manrope,system-ui}
 .saaoff{display:block;width:100%;margin:8px 0 12px;padding:10px;border-radius:14px;border:1px dashed #c9a14f;background:#fffaf0;color:#6b5426;font:700 13px Manrope,system-ui}`;document.head.appendChild(st)}
 setInterval(()=>{try{if(view==="exec"&&typeof session!=="undefined"&&session&&!JOPEN&&TTAB==="home"&&saaOn()&&!$("mask").classList.contains("on")&&!document.hidden){const n=saaNext(session.slug);if(n&&SAA.last[session.slug]!==n.k)render()}}catch(_){}},20000);
+
+/* ===== SAATHI AI : Claude se baat (Max plan ke monthly API credits, Cloudflare worker ke through – key app me kabhi nahi) ===== */
+const SAI={msgs:[],busy:false};
+function saiArea(a){try{return landName(a)}catch(_){return ""}}
+function saiCtx(){const now=new Date();const L=[];const me=!isOwner&&typeof session!=="undefined"&&session?session.slug:null;
+  L.push(`Aaj: ${now.toLocaleString("en-IN",{weekday:"long",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} (IST).`);
+  const ex=(CFG.execs||[]).filter(E=>!me||E.slug===me);
+  ex.forEach(E=>{const T=tripToday(E.slug)||{},list=todayList(E.slug)||[],ev=eventsOf(E.slug)||{};let st={};try{st=status(E.slug)}catch(_){}
+    let tr="";try{const I=trkInfo(E.slug);if(I)tr=` · ${Math.round(I.d.min)} min se ${I.pl?I.pl.n+" par":I.off?"PLAN KE BAHAR":"ek jagah"}${I.d.moving?" (chal raha)":""}`}catch(_){}
+    L.push(`\n[${E.name} · ${ROLE?ROLE(E.slug):E.kind}] ${T.finish?"checked out":T.start?"on duty since "+fmt(toMin(T.start.at)):"not checked in"} · ${st.txt||""}${tr} · done ${list.filter(s=>(ev[s.id]||{}).dep).length}/${list.length}`);
+    list.forEach((s,i)=>{const x=ev[s.id]||{};L.push(`  ${i+1}. ${s.name} (${saiArea(s.addr)}) ${s.time||""} – ${x.dep?"DONE"+(x.dep.outcome?" ("+x.dep.outcome+")":""):x.arr?"on site":"pending"}${s.ll?"":" [pin nahi]"}${s.product?" · "+s.product:""}`)})});
+  if(isOwner){try{L.push("\nAlerts: "+ownerAlerts().map(a=>a.t).join(" | "))}catch(_){}try{L.push("Attendance approvals pending: "+pendingApprovals().length)}catch(_){}
+    try{const J=Object.values(PRIV.jobs||{}).filter(j=>!["installed","cancelled"].includes(j.status));L.push(`\nOpen jobs ${J.length}:`);J.slice(0,40).forEach(j=>L.push(`  ${j.name} · ${j.status}${j.date?" · install "+j.date:""}${j.date?(MAT.every(([k])=>(j.mat||{})[k])?" · material ready":" · material NOT ready"):""}`))}catch(_){}
+    try{const Ld=Object.values(PRIV.leads||{});const c={};Ld.forEach(l=>c[l.status]=(c[l.status]||0)+1);L.push("\nLeads by status: "+JSON.stringify(c))}catch(_){}
+    try{L.push("Recent alerts: "+TRK.log.slice(0,8).map(x=>x.t).join(" | "))}catch(_){}}
+  try{L.push("\nRates (per sq.ft, customer): "+rates().map(r=>`${r.n} ₹${r.r}${r.min?" (min "+r.min+" sqft)":""}`).join("; "))}catch(_){}
+  return L.join("\n").slice(0,24000)}
+function saiSystem(){const who=isOwner?"OWNER (Sagar) – poore business ka data dekh sakta hai":`TEAM MEMBER ${(execBy((session||{}).slug)||{}).name||""} – sirf apna kaam`;
+  return `Tum "Saathi" ho – SV Screens (Delhi NCR, pleated mosquito mesh, honeycomb partition, Duet, crystal/frosted/security doors, invisible grill; factory Ghitorni) ki field app ke andar ka AI assistant.
+Baat karne wala: ${who}.
+Niyam: Hinglish (Roman) me chhote, saaf jawab – 2 se 6 line. Pehle seedha jawab, phir agar zaroori ho to agla step. Sirf neeche diye LIVE DATA se facts batao; data me nahi hai to saaf bolo "app me ye data nahi hai". Kabhi number/naam ghadna nahi.
+Rate: sirf rates list se; koi discount ya kam rate ka vaada nahi (discount owner approve karta hai). Customer se baat ke liye line sujhao to premium, chhoti, bina "ji" ke.
+Tum khud app me koi button nahi daba sakte – user ko batao kahan dabana hai (Check in, Reached, Done, Check out, Jobs, Leads, Live tab, Quotation).
+App guide: Check in se din aur live tracking shuru; site par 'Reached'; kaam ke baad photo + 'Done'; din khatam 'Check out'. Quotation 'My quotations' me. Owner: Live tab me map, timer, plan-ke-bahar alert; Jobs me material/installation; Leads me follow-up.
+
+LIVE DATA:
+${saiCtx()}`}
+async function saiAsk(q){if(SAI.busy||!q)return;const url=(CONF&&CONF.aiUrl)||"";if(!url){saiAdd("assistant",isOwner?"AI abhi juda nahi hai. Neeche apna Saathi AI link daalo (setup ke baad milega).":"AI abhi setup nahi hua – owner se bolo.");return}
+  SAI.busy=true;saiAdd("user",q);saiAdd("assistant","…");try{const tok=await firebase.auth().currentUser.getIdToken();
+    const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+tok},body:JSON.stringify({system:saiSystem(),messages:SAI.msgs.filter(m=>m.content!=="…").slice(-10)})});
+    const j=await r.json().catch(()=>({}));SAI.msgs.pop();saiAdd("assistant",j.text||("⚠️ "+(j.error||"AI se jawab nahi aaya")));if(j.text)saaSpeak(j.text.replace(/[*#_`>]/g,"").slice(0,400))}
+  catch(e){SAI.msgs.pop();saiAdd("assistant","⚠️ Net ya AI connection me dikkat – dobara try karo.")}SAI.busy=false;saiDraw()}
+function saiAdd(role,content){SAI.msgs.push({role,content});saiDraw()}
+function saiDraw(){const b=$("saiMsgs");if(!b)return;b.innerHTML=SAI.msgs.length?SAI.msgs.map(m=>`<div class="sai-m ${m.role}">${esc(m.content).replace(/\n/g,"<br>")}</div>`).join(""):`<div class="sai-hint">Kuch bhi poochho – bol kar 🎤 ya likh kar.<br>${isOwner?"\"Govind abhi kahan hai?\" · \"Kal ke material me kya baaki hai?\" · \"Aaj kaun late hai?\"":"\"Agla kaam kya hai?\" · \"Customer bol raha rate zyada hai, kya bolun?\" · \"Duet aur Honeycomb me farak?\""}</div>`;b.scrollTop=b.scrollHeight}
+function saiOpen(){let o=$("saiBox");if(!o){o=document.createElement("div");o.id="saiBox";document.body.appendChild(o)}
+  const needUrl=isOwner&&!(CONF&&CONF.aiUrl);
+  o.innerHTML=`<div class="sai-in"><div class="sai-h"><span>🤖</span><b>Saathi AI</b><small>Claude</small><button id="saiX">✕</button></div>${needUrl?`<div class="sai-set">Saathi AI link (Cloudflare worker): <input id="saiUrl" placeholder="https://saathi….workers.dev"><button id="saiSave">Save</button></div>`:""}<div id="saiMsgs" class="sai-msgs"></div>
+  <div class="sai-bar"><button id="saiMic" title="Bol kar poochho">🎤</button><input id="saiQ" placeholder="Saathi se poochho…" autocomplete="off"><button id="saiSend">➤</button></div></div>`;o.classList.add("on");saiDraw();
+  $("saiX").onclick=()=>{o.classList.remove("on");try{speechSynthesis.cancel()}catch(_){}};
+  const send=()=>{const q=$("saiQ").value.trim();$("saiQ").value="";saiAsk(q)};$("saiSend").onclick=send;$("saiQ").onkeydown=e=>{if(e.key==="Enter")send()};
+  if($("saiSave"))$("saiSave").onclick=async()=>{const u=$("saiUrl").value.trim();if(!/^https:\/\/[^ ]+$/.test(u))return toast("Sahi https link daalo");try{await db.doc("config/app").set({aiUrl:u},{merge:true});CONF.aiUrl=u;toast("✅ Saathi AI jud gaya");saiOpen()}catch(e){toast("Save nahi hua")}};
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const mic=$("saiMic");if(!SR){mic.style.display="none"}else mic.onclick=()=>{try{const r=new SR();r.lang="hi-IN";r.interimResults=false;mic.classList.add("rec");r.onresult=e=>{const t=e.results[0][0].transcript;$("saiQ").value=t;send()};r.onend=()=>mic.classList.remove("rec");r.start()}catch(_){mic.classList.remove("rec")}}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-sai]");if(b){e.preventDefault();saiOpen()}});
+{const _sc=saaCard;saaCard=function(slug){const h=_sc(slug);return h.replace('<div class="saaf">','<button class="saiask" data-sai="1">💬 Saathi se kuch bhi poochho · 🎤</button><div class="saaf">')}}
+{const _ro2=renderOwner;renderOwner=function(){_ro2.apply(this,arguments);try{const c=document.querySelector(".saa.own");if(c&&!c.querySelector(".saiask"))c.insertAdjacentHTML("beforeend",'<button class="saiask" data-sai="1">💬 Saathi AI se poochho · 🎤</button>')}catch(_){}}}
+{const st=document.createElement("style");st.textContent=`.saiask{display:block;width:100%;margin-top:10px;padding:12px;border-radius:14px;border:1px solid #c9a14f;background:rgba(255,255,255,.06);color:#f4d58d;font:800 14px Manrope,system-ui}
+#saiBox{position:fixed;inset:0;z-index:9999;background:rgba(10,8,4,.55);display:none;align-items:flex-end;justify-content:center}#saiBox.on{display:flex}
+.sai-in{width:100%;max-width:560px;height:86vh;background:#fffaf0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+.sai-h{display:flex;align-items:center;gap:8px;padding:14px 16px;background:linear-gradient(135deg,#17130d,#2a2216);color:#f4d58d;font-size:20px}.sai-h b{font-size:16px}.sai-h small{font:700 10px Manrope;letter-spacing:.1em;color:#bfae8a}.sai-h button{margin-left:auto;background:none;border:0;color:#f6ecd6;font-size:20px}
+.sai-set{padding:10px 14px;background:#fff3d6;font-size:12.5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sai-set input{flex:1;min-width:180px;padding:8px;border:1px solid #d8c08a;border-radius:10px}.sai-set button{padding:8px 12px;border-radius:10px;border:0;background:#1c1408;color:#f4d58d;font-weight:800}
+.sai-msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}.sai-m{max-width:86%;padding:10px 13px;border-radius:16px;font:500 14.5px/1.45 Manrope,system-ui;white-space:normal}
+.sai-m.user{align-self:flex-end;background:#1c1408;color:#f6ecd6;border-bottom-right-radius:4px}.sai-m.assistant{align-self:flex-start;background:#fff;border:1px solid #eadfc6;color:#2a2216;border-bottom-left-radius:4px}
+.sai-hint{margin:auto;text-align:center;color:#8a7b5e;font-size:13.5px;line-height:1.6;padding:20px}
+.sai-bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #eadfc6;background:#fff}.sai-bar input{flex:1;padding:13px 14px;border-radius:14px;border:1px solid #e2d3ae;font-size:15px}
+.sai-bar button{width:48px;border-radius:14px;border:0;font-size:20px;background:linear-gradient(180deg,#f1d184,#c9a14f)}#saiMic.rec{background:#dc2626;color:#fff;animation:pulse 1s infinite}`;document.head.appendChild(st)}
 </script>
 <script id="svluxjs">/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
 (function(){if(window.SVLux)return;window.SVLux=1;document.documentElement.classList.add("lux");
