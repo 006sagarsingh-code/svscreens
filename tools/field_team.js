@@ -777,3 +777,72 @@ setInterval(()=>{try{crewMirror()}catch(_){}},30000);
 {const _re2=renderExec;renderExec=function(slug){_re2.apply(this,arguments);try{if(JOPEN||TTAB!=="home")return;const l=crewLeadOf(slug);const v=$("view");const th=v&&v.querySelector(".thead");if(l&&th)th.insertAdjacentHTML("afterend",`<div class="crewb h">🤝 Aaj aap <b>${esc((execBy(l)||{}).name||l)}</b> ke saath ho – unke saare jobs neeche hain</div>`)}catch(_){}}}
 {const st=document.createElement("style");st.textContent=`.crewb{display:block;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed #c9a14f;background:#fffaf0;color:#5b4520;font:600 13px Manrope,system-ui;text-align:left}.crewb.h{border-style:solid;background:#eef7f3;border-color:#9ccbb8;color:#0b5a4a}
 .crewl{display:flex;flex-direction:column;gap:8px;margin:12px 0}.crewi{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #eadfc6;border-radius:12px;background:#fff}.crewi input{width:20px;height:20px}.crewi span{margin-left:auto;font-size:12px;color:#7a6a4a}`;document.head.appendChild(st)}
+
+/* ===== AI OFFICE : har department ka AI employee – khud dekhta hai, kaam taiyar karta hai, owner ✓ kare tabhi hota hai ===== */
+const AIO={props:{},runs:{},busy:false,sub:false};
+const AIO_AG={manager:{n:"AI Manager",i:"🧠",d:"poore business ka manager – sab departments par nazar, team discipline, aaj ki priority"},
+  sales:{n:"AI Sales Head",i:"📞",d:"leads, follow-ups, visits, quotation se order tak"},
+  install:{n:"AI Installation Head",i:"🔧",d:"installation jobs, material, installer+helper team, delay"},
+  accounts:{n:"AI Accounts",i:"💰",d:"payment baaki, advance, collection, kharche ki approvals"}};
+const AIO_WIN=[["am",585,720],["pm",810,960],["eve",1110,1260]];
+function aioSub(){if(AIO.sub||!isOwner||typeof privRef!=="function")return;AIO.sub=true;privRef("ai/props").orderByChild("at").startAt(Date.now()-3*864e5).on("value",s=>{AIO.props=s.val()||{};if(view==="owner"&&!$("mask").classList.contains("on"))render()});privRef("ai/runs").on("value",s=>{AIO.runs=s.val()||{}})}
+function aioCtx(dep){const L=[];const nm=s=>(execBy(s)||{}).name||s;L.push(`Aaj ${TODAY}, abhi ${fmt(nowMin())} IST.`);
+  const team=()=>{L.push("\nTEAM (slug · naam · role · status):");(CFG.execs||[]).forEach(E=>{const T=tripToday(E.slug)||{},list=todayList(E.slug)||[],ev=eventsOf(E.slug)||{};let st="";try{st=status(E.slug).txt||""}catch(_){}
+    L.push(`- ${E.slug} · ${E.name} · ${ROLE(E.slug)} · ${T.finish?"checked out":T.start?"on duty":"not checked in"} · ${st}${crewOf(E.slug).length?" · crew: "+crewOf(E.slug).map(nm).join("+"):""}`);
+    list.forEach(s=>{const x=ev[s.id]||{};L.push(`    stop ${s.id} · ${s.name} (${saiArea(s.addr)}) ${s.time||""} · ${x.dep?"DONE":x.arr?"ON SITE":"pending"}${s.mirror?" (helper copy)":""}`)})})};
+  const jobs=()=>{const J=Object.entries(PRIV.jobs||{}).filter(([,j])=>j&&!["cancelled"].includes(j.status));L.push(`\nJOBS (${J.length}):`);J.slice(0,60).forEach(([id,j])=>L.push(`- job ${id} · ${j.name} · ${j.status||""}${j.date?" · install "+j.date:""}${j.team?" · team "+j.team:""}${j.date?(MAT.every(([k])=>(j.mat||{})[k])?" · material ready":" · material NOT ready"):""}${dep==="accounts"?` · total ₹${j.total||0} · adv ₹${j.adv||0} · due ₹${j.due||0}${j.dueDate?" by "+j.dueDate:""}`:""}`))};
+  const leads=()=>{const Ld=Object.entries(PRIV.leads||{}).filter(([,l])=>l&&!["won","lost"].includes(l.status));L.push(`\nOPEN LEADS (${Ld.length}):`);Ld.slice(0,60).forEach(([id,l])=>L.push(`- lead ${id} · ${l.name||"?"} · ${saiArea(l.addr||l.area||"")} · ${l.product||""} · ${l.status||""}${l.next?" · next "+l.next:""}${l.lastNote?" · "+String(l.lastNote).slice(0,80):""}`))};
+  if(dep==="manager"){team();jobs();leads();try{L.push("\nALERTS: "+ownerAlerts().map(a=>a.t).join(" | "))}catch(_){}try{L.push("Attendance approvals pending: "+pendingApprovals().length)}catch(_){}try{L.push("Tracking alerts: "+TRK.log.slice(0,8).map(x=>x.t).join(" | "))}catch(_){}}
+  if(dep==="sales"){leads();L.push("");(CFG.execs||[]).filter(E=>E.kind==="sales").forEach(E=>{L.push(`- ${E.slug} · ${E.name} · visits aaj ${(todayList(E.slug)||[]).length}`)})}
+  if(dep==="install"){team();jobs()}
+  if(dep==="accounts"){jobs();try{L.push("\nPending kharcha/payment approvals (Lekha): "+(typeof TX_N!=="undefined"?TX_N:"?"))}catch(_){}}
+  return L.join("\n").slice(0,22000)}
+function aioSys(dep){const a=AIO_AG[dep];return `Tum SV Screens (Delhi NCR – mosquito mesh, honeycomb, duet, crystal/security doors) ke "${a.n}" ho – ek AI employee. Kaam: ${a.d}.
+Neeche ka LIVE DATA padho aur owner ke liye kaam taiyar karo. Tum khud kuch nahi karte – har action owner ✓ karega tabhi chalega.
+Sirf JSON lautao (koi aur text nahi): {"summary":"2-3 line Hinglish – abhi ka haal aur sabse bada khatra","tasks":[...max 6]}
+Har task: {"title":"chhota kaam","why":"kyon – data se","action":ACTION}
+ACTION sirf inme se:
+{"type":"notify","to":"<team slug>","msg":"team member ko app me message (Hinglish, 1-2 line, izzat se)"}
+{"type":"move_stop","slug":"<team slug>","stop":"<stop id>","to":"YYYY-MM-DD","why":"..."}
+{"type":"crew","lead":"<installer slug>","crew":["<helper/installer slug>"]}
+{"type":"lead_next","lead":"<lead id>","date":"YYYY-MM-DD","note":"..."}
+{"type":"owner","note":"owner ko khud karna hai – jaise customer ko call, payment lena"}
+Niyam: sirf data me jo slug/id hain wahi use karo; kuch ghadna nahi. Customer ko message bhejne ka action kabhi nahi. Rate/discount ka vaada nahi. Paisa aur customer wali baat hamesha "owner" type. Agar sab theek hai to tasks khaali rakho.
+LIVE DATA:
+${aioCtx(dep)}`}
+async function aioAsk(sys,q){const url=(CONF&&CONF.aiUrl)||"";if(!url)throw new Error("AI link nahi");const tok=await firebase.auth().currentUser.getIdToken();
+  const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+tok},body:JSON.stringify({system:sys,messages:[{role:"user",content:q}]})});const j=await r.json().catch(()=>({}));if(!j.text)throw new Error(j.error||"AI error");return j.text}
+async function aioRun(deps,win){if(AIO.busy||!isOwner)return;AIO.busy=true;const done=[];try{for(const dep of deps){try{const t=await aioAsk(aioSys(dep),"Abhi ka review do – JSON.");const m=t.match(/\{[\s\S]*\}/);const o=m?JSON.parse(m[0]):{summary:t,tasks:[]};
+      await privUpd("ai/last/"+dep,{summary:String(o.summary||"").slice(0,600),at:Date.now()});
+      for(const tk of (o.tasks||[]).slice(0,6)){if(!tk||!tk.action||!aioValid(tk.action))continue;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+        await privUpd("ai/props/"+id,{dep,title:String(tk.title||"").slice(0,140),why:String(tk.why||"").slice(0,300),action:tk.action,status:"pending",at:Date.now()})}done.push(dep)}catch(e){console.warn("aio",dep,e)}}
+    if(win)await privUpd("ai/runs/"+TODAY+"-"+win,{at:Date.now(),done})}finally{AIO.busy=false;try{render()}catch(_){}}return done}
+function aioValid(a){const ex=s=>!!execBy(s);const dt=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")&&d>=TODAY;
+  if(a.type==="notify")return ex(a.to)&&!!a.msg;if(a.type==="move_stop")return ex(a.slug)&&dt(a.to)&&(todayList(a.slug)||[]).some(s=>s.id===a.stop);
+  if(a.type==="crew")return ex(a.lead)&&Array.isArray(a.crew)&&a.crew.every(ex);if(a.type==="lead_next")return !!(PRIV.leads||{})[a.lead]&&dt(a.date);if(a.type==="owner")return !!a.note;return false}
+function aioDesc(a){const nm=s=>(execBy(s)||{}).name||s;if(a.type==="notify")return `📲 ${nm(a.to)} ko message: "${a.msg}"`;if(a.type==="move_stop"){const s=(todayList(a.slug)||[]).find(x=>x.id===a.stop)||{};return `📅 ${nm(a.slug)} ka "${s.name||a.stop}" → ${niceDay(a.to)}`}
+  if(a.type==="crew")return `👥 ${nm(a.lead)} ke saath: ${a.crew.map(nm).join(", ")||"koi nahi"}`;if(a.type==="lead_next")return `📞 Lead "${((PRIV.leads||{})[a.lead]||{}).name||a.lead}" follow-up ${niceDay(a.date)}${a.note?" – "+a.note:""}`;return `📝 Aapke liye: ${a.note}`}
+async function aioExec(id){const p=AIO.props[id];if(!p||p.status!=="pending")return;const a=p.action;if(!aioValid(a)){await privUpd("ai/props/"+id,{status:"invalid",by:Date.now()});return toast("Ye kaam ab valid nahi (data badal gaya)")}
+  try{if(a.type==="notify"&&window.SVN)await SVN.toSlug(a.to,{title:"🧠 SV AI · Owner approved",body:a.msg,kind:"ai"});
+    if(a.type==="move_stop"){const k=TODAY+"-"+a.slug,r=ROUTES[k]||{};const s=(r.stops||[]).find(x=>x.id===a.stop);const nid=s.id+"_m"+Date.now().toString(36).slice(-3);
+      await RDB.ref("routes/"+k).update({stops:(r.stops||[]).map(x=>x.id===a.stop?Object.assign({},x,{movedTo:a.to,movedWhy:"AI · "+(a.why||"")}):x)});
+      const tk=a.to+"-"+a.slug,tr=(await RDB.ref("routes/"+tk).get()).val()||{};await RDB.ref("routes/"+tk).update({exec:a.slug,date:a.to,stops:(tr.stops||[]).concat([Object.assign({},s,{id:nid,movedTo:null,movedWhy:null,from:TODAY})])})}
+    if(a.type==="crew")await RDB.ref("routes/"+TODAY+"-"+a.lead).update({exec:a.lead,date:TODAY,crew:a.crew.length?a.crew:null});
+    if(a.type==="lead_next")await privUpd("leads/"+a.lead,{next:a.date,lastNote:("AI: "+(a.note||"")).slice(0,140),updated:Date.now()});
+    await privUpd("ai/props/"+id,{status:"done",by:Date.now()});toast("✅ Ho gaya");try{await privUpd("audit/"+Date.now().toString(36),{what:"ai",id,type:a.type,at:Date.now()})}catch(_){}}catch(e){toast("Nahi hua – "+(e.message||e))}}
+function aioCard(){const P=Object.entries(AIO.props||{}).filter(([,p])=>p&&p.status==="pending").sort((a,b)=>b[1].at-a[1].at);const last=(PRIV.ai&&PRIV.ai.last)||AIO.last||{};
+  return `<div class="card aio anim"><div class="aioh"><b>🏢 AI Office</b><span>${P.length?P.length+" approval baaki":"sab clear ✓"}</span><button id="aioRun">${AIO.busy?"⏳ kaam chal raha…":"▶ Abhi review karo"}</button></div>
+  <div class="aioag">${Object.entries(AIO_AG).map(([k,a])=>{const l=last[k]||{};return `<div class="aiop"><div class="aion">${a.i} <b>${a.n}</b><small>${l.at?ago2(l.at):"abhi tak nahi"}</small></div><div class="aios">${esc(l.summary||"Pehli report ka intezaar…")}</div></div>`}).join("")}</div>
+  ${P.length?`<div class="aioq">${P.slice(0,12).map(([id,p])=>`<div class="aiot"><div><b>${AIO_AG[p.dep]?AIO_AG[p.dep].i:"🤖"} ${esc(p.title)}</b><div class="aiod">${esc(aioDesc(p.action))}</div><div class="aiow">${esc(p.why||"")}</div></div><div class="aiob"><button data-aiok="${id}">✓</button><button data-aino="${id}">✕</button></div></div>`).join("")}</div>`:""}
+  <div class="aiof">Har report din me 3 baar apne-aap (≈10 AM, 1:30 PM, 6:30 PM jab owner app khula ho). Koi bhi kaam aapke ✓ ke bina nahi hota.</div></div>`}
+const ago2=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?"abhi":m<60?m+" min pehle":m<1440?Math.round(m/60)+" ghante pehle":Math.round(m/1440)+" din pehle"};
+{const _ro4=renderOwner;renderOwner=function(){_ro4.apply(this,arguments);try{if(!isOwner)return;aioSub();try{privRef("ai/last").once("value").then(s=>{const v=s.val()||{};if(JSON.stringify(v)!==JSON.stringify(AIO.last||{})){AIO.last=v;if(view==="owner"&&!$("mask").classList.contains("on"))render()}})}catch(_){}
+  const anc=document.querySelector(".saa.own")||document.querySelector(".kpis");if(!anc)return;anc.insertAdjacentHTML("afterend",aioCard());
+  $("aioRun").onclick=async()=>{if(AIO.busy)return;if(!confirm("Chaaron AI employees abhi review karein? (thode API credits lagenge)"))return;toast("🧠 AI team kaam par…");render();const d=await aioRun(Object.keys(AIO_AG));toast(d.length?"✅ "+d.length+" reports aa gayi":"⚠️ AI se jawab nahi aaya")};
+  document.querySelectorAll("[data-aiok]").forEach(b=>b.onclick=()=>aioExec(b.dataset.aiok));document.querySelectorAll("[data-aino]").forEach(b=>b.onclick=()=>privUpd("ai/props/"+b.dataset.aino,{status:"rejected",by:Date.now()}))}catch(e){console.warn("aio ui",e)}}}
+setInterval(()=>{try{if(!isOwner||!CONF||!CONF.aiUrl||AIO.busy||document.hidden&&!navigator.webdriver)return;const m=nowMin();const w=AIO_WIN.find(([,a,b])=>m>=a&&m<b);if(!w)return;if((AIO.runs||{})[TODAY+"-"+w[0]])return;AIO.runs[TODAY+"-"+w[0]]={at:Date.now()};aioRun(Object.keys(AIO_AG),w[0])}catch(_){}},120000);
+{const st=document.createElement("style");st.textContent=`.aio{background:linear-gradient(160deg,#fffdf7,#f6efe0);border:1px solid #e6d6ae}.aioh{display:flex;align-items:center;gap:8px}.aioh b{font-size:16px}.aioh span{font-size:12px;color:#7a6a4a}.aioh button{margin-left:auto;padding:8px 12px;border-radius:12px;border:0;background:#1c1408;color:#f4d58d;font:800 12.5px Manrope,system-ui}
+.aioag{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.aiop{background:#fff;border:1px solid #eadfc6;border-radius:12px;padding:9px}.aion{font-size:13px;display:flex;gap:4px;align-items:baseline;flex-wrap:wrap}.aion small{margin-left:auto;color:#9a8a68;font-size:10.5px}.aios{font-size:12.3px;line-height:1.4;color:#3a3122;margin-top:4px}
+.aioq{margin-top:10px;display:flex;flex-direction:column;gap:8px}.aiot{display:flex;gap:8px;background:#fff;border:1px solid #e2cf9f;border-left:4px solid #c9a14f;border-radius:12px;padding:10px}.aiot b{font-size:13.5px}.aiod{font-size:12.5px;margin-top:3px;color:#1c1408}.aiow{font-size:11.5px;color:#7a6a4a;margin-top:2px}
+.aiob{display:flex;flex-direction:column;gap:6px;margin-left:auto}.aiob button{width:42px;height:36px;border-radius:10px;border:0;font-size:17px;font-weight:800}.aiob button:first-child{background:#16a34a;color:#fff}.aiob button:last-child{background:#f1e8d6;color:#7a2a2a}
+.aiof{margin-top:8px;font-size:11px;color:#8a7b5e}@media(max-width:420px){.aioag{grid-template-columns:1fr}}`;document.head.appendChild(st)}
