@@ -2,6 +2,7 @@ name: Nightly backup
 on:
   schedule:
     - cron: "37 20 * * *"   # 2:07 AM IST
+    - cron: "13 */6 * * *"  # safety net: every 6 h, skipped if a backup is under 20 h old
   workflow_dispatch:
 jobs:
   backup:
@@ -16,7 +17,9 @@ jobs:
       - run: node tools/backup.js
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '37 20 * * *' }}
       - uses: actions/upload-artifact@v4
+        if: hashFiles('backup/*.bin') != ''
         with:
           name: svs-backup-${{ github.run_number }}
           path: backup/*.bin

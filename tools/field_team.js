@@ -864,3 +864,8 @@ async function outAuto(){if(!isOwner||typeof RDB==="undefined")return;if(navigat
       try{await RDB.ref("trips/"+k+"/finish").set({at,auto:true,reason:"Auto check-out – OUT nahi dabaya",loc:null});await privUpd("audit/"+Date.now().toString(36),{what:"auto-out",slug:E.slug,at:Date.now()})}catch(e){console.warn("auto out",e)}}}}
 setInterval(()=>{try{outAuto()}catch(_){}},5*60000);
 {const _cr=ownerCron;ownerCron=async function(){const r=await _cr.apply(this,arguments);try{await Promise.race([outAuto(),new Promise(z=>setTimeout(z,20000))])}catch(_){}return r}}
+
+/* ===== BACKUP WATCH : owner ko turant pata chale agar backup 30 ghante se purana ho ===== */
+const BKW={at:null,sub:false};
+function bkwSub(){if(BKW.sub||!isOwner||typeof RDB==="undefined")return;BKW.sub=true;RDB.ref("lkt/config/db/at").on("value",s=>{BKW.at=s.val()||0},()=>{})}
+{const _oa=ownerAlerts;ownerAlerts=function(){const A=_oa.apply(this,arguments)||[];try{bkwSub();if(BKW.at!==null){const h=(Date.now()-BKW.at)/36e5;if(h>30)A.unshift({c:"r",t:`💾 Data backup ${BKW.at?Math.round(h)+" ghante purana":"nahi mila"} – GitHub Actions me "Nightly backup" check karo`,go:"more"})}}catch(_){}return A}}

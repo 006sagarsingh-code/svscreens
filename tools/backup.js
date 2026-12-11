@@ -4,7 +4,7 @@ const admin=require("firebase-admin"),zlib=require("zlib"),crypto=require("crypt
 const sa=JSON.parse(process.env.FIREBASE_SA||"{}");if(!sa.private_key){console.log("FIREBASE_SA not set");process.exit(1)}
 admin.initializeApp({credential:admin.credential.cert(sa),databaseURL:"https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app"});const db=admin.database();
 const KEY=crypto.createHash("sha256").update("svs-backup-v1|"+sa.private_key).digest();const KID=crypto.createHash("sha256").update(KEY).digest("hex").slice(0,8);
-(async()=>{const snap=await db.ref().get();const all=snap.val()||{};const raw=Buffer.from(JSON.stringify(all));const parts={};for(const k in all)parts[k]=Buffer.byteLength(JSON.stringify(all[k]));
+(async()=>{if(process.env.FORCE!=="true"){const last=(await db.ref("lkt/config/db/at").get()).val()||0;if(Date.now()-last<20*36e5){console.log("last backup "+((Date.now()-last)/36e5).toFixed(1)+" h old – skip");process.exit(0)}}const snap=await db.ref().get();const all=snap.val()||{};const raw=Buffer.from(JSON.stringify(all));const parts={};for(const k in all)parts[k]=Buffer.byteLength(JSON.stringify(all[k]));
   const gz=zlib.gzipSync(raw,{level:9});const iv=crypto.randomBytes(12);const c=crypto.createCipheriv("aes-256-gcm",KEY,iv);const enc=Buffer.concat([c.update(gz),c.final()]);const tag=c.getAuthTag();
   const d=new Date(Date.now()+5.5*36e5).toISOString().slice(0,10);fs.mkdirSync("backup",{recursive:true});
   fs.writeFileSync(`backup/svs-${d}.bin`,Buffer.concat([Buffer.from("SVSB1"+KID),iv,tag,enc]));
