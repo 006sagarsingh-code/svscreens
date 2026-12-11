@@ -2,7 +2,7 @@ import os,sys,json,time,datetime
 exec(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])),'e2e.py')).read().split("with sync_playwright() as p:")[0])
 from playwright.sync_api import sync_playwright
 def ts(h,m): 
-    d=datetime.datetime.strptime(today,"%Y-%m-%d").replace(hour=h,minute=m);return int(d.timestamp()*1000)
+    d=datetime.datetime.strptime(today,"%Y-%m-%d").replace(hour=h,minute=m,tzinfo=datetime.timezone(datetime.timedelta(hours=5,minutes=30)));return int(d.timestamp()*1000)
 SEED["config"]["app"]["roster"]["govind"]["shift"]="A"
 SEED["routes"]={f"{today}-govind":{"exec":"govind","date":today,"stops":[{"id":"g1","name":"A","mob":"9800000001","addr":"Saket"}]}}
 SEED["trips"]={f"{today}-govind":{"exec":"govind","date":today,"start":{"at":ts(9,55),"gps":[28.49,77.16]},"stops":{"g1":{"arr":{"at":ts(17,0)},"dep":{"at":ts(19,30)}}},"finish":{"at":ts(22,0),"gps":[28.70,77.10]}},
