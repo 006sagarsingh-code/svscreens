@@ -407,7 +407,7 @@ const L3CSS=`#l3wrap{position:relative;height:68vh;border-radius:22px;overflow:h
 .l3c .s{text-align:right;font:800 11px Manrope;white-space:nowrap}.l3c .s em{display:block;font-style:normal;font-size:16px;color:#17140f;font-variant-numeric:tabular-nums}
 .l3dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 .l3sec{font:800 11px Manrope;letter-spacing:1.8px;text-transform:uppercase;color:#8a6a24;margin:14px 2px 6px}`;
-function l3State(slug){const lv=LIVE[slug];if(!lv||lv.date!==TODAY||!lv.at)return {k:"off",age:null};const age=(Date.now()-lv.at)/60000;return {k:age<=3?"live":age<=15?"amber":"old",age,lv}}
+function l3State(slug){const lv=LIVE[slug];if(!lv||lv.date!==TODAY||!lv.at)return {k:"off",age:null};const age=Math.min((Date.now()-lv.at)/60000,lv.hb?(Date.now()-lv.hb)/60000:1e9);return {k:age<=3?"live":age<=15?"amber":"old",age,lv,still:lv.hb&&(Date.now()-lv.at)/60000>5}}
 function l3Ago(m){return m<1?"abhi":m<60?Math.round(m)+" min":Math.floor(m/60)+"h "+Math.round(m%60)+"m"}
 function l3Doing(E){const slug=E.slug,st=l3State(slug),T=tripToday(slug)||{},ev=eventsOf(slug)||{};const list=todayList(slug)||[];
   if(T.finish)return {t:"🏁 Day closed",c:"#64748b"};
@@ -470,7 +470,7 @@ function l3Trails(){if(!L3.map)return;(CFG.execs||[]).forEach(E=>{if(isFactory(E
 function l3Glide(slug,to){/* smooth glide between GPS fixes */const mk=L3.mk[slug];if(!mk)return;const from=L3.pos[slug]||to;L3.pos[slug]=to;const t0=performance.now(),dur=1600;
   const step=t=>{const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;mk.setLngLat([from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e]);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 function l3Update(){l3List();const m=L3.map;if(!m||!L3.ready)return;const ex=CFG.execs||[];let K={live:0,amber:0,old:0,off:0,move:0,site:0};const stops=[],nexts=[],trails=[];const atFac=[];
-  ex.forEach(E=>{const st=l3State(E.slug);K[st.k]++;const D=l3Doing(E);if(D.site)K.site++;const moving=st.lv&&st.lv.spd!=null&&st.lv.spd>=5&&st.k==="live";if(moving)K.move++;
+  ex.forEach(E=>{if(isFactory(E.slug)){if(tripToday(E.slug).start&&!tripToday(E.slug).finish)atFac.push(E.name);if(L3.mk[E.slug]){L3.mk[E.slug].remove();delete L3.mk[E.slug]}return}const st=l3State(E.slug);K[st.k]++;const D=l3Doing(E);if(D.site)K.site++;const moving=st.lv&&st.lv.spd!=null&&st.lv.spd>=5&&st.k==="live";if(moving)K.move++;
     (todayList(E.slug)||[]).forEach(s=>{if(!s.ll)return;const e=(eventsOf(E.slug)||{})[s.id]||{};stops.push({type:"Feature",properties:{n:s.name||"",w:E.name,c:E.color,d:e.dep?"1":"0",t:s.time||""},geometry:{type:"Point",coordinates:[s.ll[1],s.ll[0]]}})});
     const tr=L3.trails[E.slug]||[];const tail=st.lv?[...tr,[st.lv.lng,st.lv.lat]]:tr;if(tail.length>1)trails.push({type:"Feature",properties:{c:E.color},geometry:{type:"LineString",coordinates:tail}});
     if(st.k==="off"||(D.fac&&isFactory(E.slug))){if(D.fac)atFac.push(E.name);if(L3.mk[E.slug]){L3.mk[E.slug].remove();delete L3.mk[E.slug];delete L3.pos[E.slug]}return}
@@ -484,7 +484,7 @@ function l3Update(){l3List();const m=L3.map;if(!m||!L3.ready)return;const ex=CFG
   if(L3.facMk)L3.facMk.getElement().textContent=atFac.length?`🏭 SV SCREENS · ${atFac.length} inside`:"🏭 SV SCREENS";
   const k=$("l3kpi");if(k)k.innerHTML=`<span class="l3k"><i style="background:#22c55e;box-shadow:0 0 8px #22c55e"></i>Live <b>${K.live}</b></span><span class="l3k">🚗 Moving <b>${K.move}</b></span><span class="l3k">📍 At site <b>${K.site}</b></span>${K.amber?`<span class="l3k"><i style="background:#f59e0b"></i>Weak <b>${K.amber}</b></span>`:""}<span class="l3k"><i style="background:#9ca3af"></i>Offline <b>${K.old+K.off}</b></span>`;
   const sm=$("mapSum");if(sm)sm.textContent=`${K.live} live right now · ${K.amber} weak signal · ${K.old+K.off} offline — sach wala count`}
-function l3List(){const el=$("l3list");if(!el)return;const ex=(CFG.execs||[]).map(E=>({E,st:l3State(E.slug),D:l3Doing(E),S:status(E.slug)}));const ord={live:0,amber:1,old:2,off:3};ex.sort((a,b)=>ord[a.st.k]-ord[b.st.k]);
+function l3List(){const el=$("l3list");if(!el)return;const ex=(CFG.execs||[]).filter(E=>!isFactory(E.slug)).map(E=>({E,st:l3State(E.slug),D:l3Doing(E),S:status(E.slug)}));const ord={live:0,amber:1,old:2,off:3};ex.sort((a,b)=>ord[a.st.k]-ord[b.st.k]);
   const card=({E,st,D,S})=>`<div class="l3c" data-l3="${E.slug}" style="--c:${E.color}"><div class="a ${st.k==="old"||st.k==="off"?"old":""}">${esc((E.name.replace(/^Team /,"")[0]||"?"))}</div><div class="t"><b>${esc(E.name)}</b><div><span class="l3dot" style="background:${st.k==="live"?"#22c55e":st.k==="amber"?"#f59e0b":"#9ca3af"}"></span>${esc(D.t)}</div></div><div class="s" style="color:${st.k==="live"?"#16a34a":st.k==="amber"?"#b45309":"#6b7280"}">${st.k==="off"?"—":st.k==="live"?"LIVE":l3Ago(st.age)}<em>${S.n?S.done+"/"+S.n:""}</em></div></div>`;
   const on=ex.filter(x=>x.st.k!=="off"),off=ex.filter(x=>x.st.k==="off");
   el.innerHTML=`${on.length?`<div class="l3sec">On the field · ${on.length}</div>${on.map(card).join("")}`:""}${off.length?`<div class="l3sec">Not sharing location today · ${off.length}</div>${off.map(card).join("")}`:""}`;
