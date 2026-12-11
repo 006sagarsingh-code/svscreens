@@ -846,3 +846,21 @@ setInterval(()=>{try{if(!isOwner||!CONF||!CONF.aiUrl||AIO.busy||document.hidden&
 .aioq{margin-top:10px;display:flex;flex-direction:column;gap:8px}.aiot{display:flex;gap:8px;background:#fff;border:1px solid #e2cf9f;border-left:4px solid #c9a14f;border-radius:12px;padding:10px}.aiot b{font-size:13.5px}.aiod{font-size:12.5px;margin-top:3px;color:#1c1408}.aiow{font-size:11.5px;color:#7a6a4a;margin-top:2px}
 .aiob{display:flex;flex-direction:column;gap:6px;margin-left:auto}.aiob button{width:42px;height:36px;border-radius:10px;border:0;font-size:17px;font-weight:800}.aiob button:first-child{background:#16a34a;color:#fff}.aiob button:last-child{background:#f1e8d6;color:#7a2a2a}
 .aiof{margin-top:8px;font-size:11px;color:#8a7b5e}@media(max-width:420px){.aioag{grid-template-columns:1fr}}`;document.head.appendChild(st)}
+
+/* ===== OUT LOOPHOLE FIX : ghar pahunch kar check-out se overtime nahi banega; check-out bhoolne par auto check-out ===== */
+const OUT_RULE_FROM="2026-12-11";const outAllow=()=>+((CONF||{}).outAllow)||15;
+function outEffective(t){if(!t||!t.start||!t.date||t.date<OUT_RULE_FROM)return null;const deps=Object.values(t.stops||{}).map(x=>x&&x.dep&&x.dep.at).filter(Boolean);const lastDep=deps.length?Math.max(...deps):null;const f=t.finish;
+  if(f&&!f.auto){if(f.ownerOk)return null;const g=f.gps;const atFac=g&&FACT.ll&&gDist([g[0],g[1]],FACT.ll)*1000<=factR()+150;if(atFac)return null;if(!lastDep)return {eff:SHIFT_OUT,why:"OUT factory se door aur aaj koi site Done nahi – overtime nahi"};
+    if(f.at>lastDep+outAllow()*60000)return {eff:toMin(lastDep)+outAllow(),why:`OUT factory se door (${g?gDist([g[0],g[1]],FACT.ll).toFixed(1)+" km":"location nahi"}) – duty last site Done + ${outAllow()} min tak`};return null}
+  if(f&&f.auto)return {eff:lastDep?toMin(lastDep)+outAllow():null,why:"Check-out nahi kiya – auto close",auto:true};return null}
+{const _ar=attRows;attRows=function(slug,month){return _ar(slug,month).map(x=>{const t=TRIPS[x.date+"-"+slug];const e=outEffective(t);if(!e)return x;const y=Object.assign({},x,{outActual:x.outM,outFix:e.why});
+  if(x.outM!=null&&e.eff!=null&&x.outM>SHIFT_OUT){y.outM=Math.max(SHIFT_OUT,Math.min(x.outM,e.eff))}else if(e.auto){y.outM=e.eff!=null&&e.eff>=SHIFT_OUT?e.eff:(e.eff!=null?SHIFT_OUT:null);y.ao=y.outM!=null?"ok":x.ao}
+  if(y.outM!=null)y.hrs=(y.outM-x.inM)/60;return y})}}
+/* 9 PM ke baad jo check-out bhool gaye – unka din auto band (last site Done + allowance par); 7:30 PM reminder */
+async function outAuto(){if(!isOwner||typeof RDB==="undefined")return;const m=nowMin();
+  for(const E of (CFG.execs||[])){const k=TODAY+"-"+E.slug,T=TRIPS[k];if(!T||!T.start||T.finish)continue;const list=todayList(E.slug)||[],ev=eventsOf(E.slug)||{};const allDone=list.length&&list.every(s=>(ev[s.id]||{}).dep||s.movedTo||s.cancelled);
+    if(m>=19*60+30&&(allDone||isFactory(E.slug))&&window.SVN){try{const r=RDB.ref("private/cron/outrem/"+k);if(!(await r.get()).val()){await r.set(Date.now());await SVN.toSlug(E.slug,{title:"🏁 Check-out baaki hai",body:"Aaj ka kaam ho gaya – app me 'Check out' dabaiye. Bina check-out din auto band hoga aur overtime nahi judega.",kind:"out"})}}catch(_){}}
+    if(m>=21*60){const deps=Object.values(T.stops||{}).map(x=>x&&x.dep&&x.dep.at).filter(Boolean);const at=deps.length?Math.max(...deps)+outAllow()*60000:Date.now();
+      try{await RDB.ref("trips/"+k+"/finish").set({at,auto:true,reason:"Auto check-out – OUT nahi dabaya",loc:null});await privUpd("audit/"+Date.now().toString(36),{what:"auto-out",slug:E.slug,at:Date.now()})}catch(e){console.warn("auto out",e)}}}}
+setInterval(()=>{try{outAuto()}catch(_){}},5*60000);
+{const _cr=ownerCron;ownerCron=async function(){const r=await _cr.apply(this,arguments);try{await outAuto()}catch(_){}return r}}

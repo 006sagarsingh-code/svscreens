@@ -31,6 +31,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "saiai.py": ["SAI OK"],
   "crew.py": ["CREW OK"],
   "aio.py": ["AIO OK"],
+  "outfix.py": ["OUTFIX OK"],
   "pub.py": ['"me": {"id": "s1"'],
   "notif.py": [],
   "native.py": [],
