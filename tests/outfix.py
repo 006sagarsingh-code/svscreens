@@ -1,6 +1,7 @@
 import os,sys,json,time,datetime
 exec(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])),'e2e.py')).read().split("with sync_playwright() as p:")[0])
 from playwright.sync_api import sync_playwright
+today=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=5,minutes=30)).strftime("%Y-%m-%d")  # browser runs in IST – use the IST date (CI clock is UTC)
 def ts(h,m): 
     d=datetime.datetime.strptime(today,"%Y-%m-%d").replace(hour=h,minute=m,tzinfo=datetime.timezone(datetime.timedelta(hours=5,minutes=30)));return int(d.timestamp()*1000)
 SEED["config"]["app"]["roster"]["govind"]["shift"]="A"

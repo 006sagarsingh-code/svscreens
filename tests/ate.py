@@ -2,6 +2,7 @@ import datetime
 import os,sys,json,time,datetime
 exec(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])),'e2e.py')).read().split("with sync_playwright() as p:")[0])
 from playwright.sync_api import sync_playwright
+today=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=5,minutes=30)).strftime("%Y-%m-%d")  # browser runs in IST – use the IST date (CI clock is UTC)
 def ts(h,m): 
     d=datetime.datetime.strptime(today,"%Y-%m-%d").replace(hour=h,minute=m,tzinfo=datetime.timezone(datetime.timedelta(hours=5,minutes=30)));return int(d.timestamp()*1000)
 SEED["config"]["app"]["roster"]["govind"]["shift"]="A"
@@ -24,5 +25,5 @@ with sync_playwright() as p:
     u=pg.evaluate("JSON.stringify(attRows('govind',TODAY.slice(0,7)).find(r=>r.date===TODAY).outM)");print("UNDO:",u)
     b.close()
 d=json.loads(r)
-ok=d["in"]==580 and d["out"]==1170 and d["ed"] and d["ot"]==0 and d["late"]==(0 if datetime.date.today().weekday()==0 else 15) and "Wajah" in t1 and u=="1170"
+ok=d["in"]==580 and d["out"]==1170 and d["ed"] and d["ot"]==0 and d["late"]==(0 if datetime.datetime.strptime(today,"%Y-%m-%d").weekday()==0 else 15) and "Wajah" in t1 and u=="1170"
 print("ATE OK" if ok else "ATE FAIL");print("ERRORS:",[e for e in errors if "404" not in e and "Failed to load" not in e][:6])
