@@ -7,7 +7,7 @@ CDN = {"firebase-app-compat": LIB / "fakefb.js", "firebase-auth-compat": None, "
        "pdf-lib": NM / "pdf-lib/dist/pdf-lib.min.js", "fontkit": NM / "@pdf-lib/fontkit/dist/fontkit.umd.min.js",
        "jspdf": NM / "jspdf/dist/jspdf.umd.min.js", "qrcode": NM / "qrcode-generator/qrcode.js"}
 def enc(d): return {"j": json.dumps(d), "m": d.get("month"), "t": 1}
-today = time.strftime("%Y-%m-%d", time.gmtime(time.time()+19800))  # IST, same as the app
+today = time.strftime("%Y-%m-%d")
 J1 = {"kind": "order", "status": "done", "customer": "Rohan Mehta", "phone": "+91-98111 22233", "address": "C-12, Sector 45, Gurugram", "product": "Pleated Mesh Door", "details": "PPF+ PET mesh",
       "dueDate": today, "doneAt": today, "orderDate": today, "createdAt": today + "T10:00:00", "source": "Direct", "account": "SV Screens (Direct)", "team": 0, "ordNo": 7, "ordFy": "2026-27", "installers": ["Kuldeep"]}
 J2 = {**J1, "customer": "Dealer Customer", "phone": "+91-90000 11111", "source": "Dealer", "dealer": "Aerova", "account": "Aerova", "ordNo": 8}
