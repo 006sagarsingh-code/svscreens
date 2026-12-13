@@ -125,7 +125,7 @@ with sync_playwright() as p:
     db=json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); print("WA flags:", [(x.get("amount"),x.get("wa")) for x in db["lkt"]["pay"]["uK"].values()])
     pg.goto(ORIGIN+"lekha/#vihaan"); pg.reload(); pg.wait_for_timeout(8000); shot(pg,"30_vihaan")
     pg.click("[data-vhx='bank']"); pg.wait_for_timeout(800); pg.click("[data-vbh='Vikas']"); pg.wait_for_timeout(300)
-    pg.set_input_files("#vbF", str(FIX/"stmt.csv")); pg.wait_for_timeout(2500); shot(pg,"32_bank"); print("BANK:", pg.inner_text("#vbOut")[:600].replace("\n"," | "))
+    import tempfile,datetime as _dt;_d=_dt.date.today().strftime("%d/%m/%Y");_st=os.path.join(tempfile.gettempdir(),"stmt_today.csv");open(_st,"w").write(open(str(FIX/"stmt.csv")).read().replace("09/12/2026",_d)) ; pg.set_input_files("#vbF", _st); pg.wait_for_timeout(2500); shot(pg,"32_bank"); print("BANK:", pg.inner_text("#vbOut")[:600].replace("\n"," | "))
     db=json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); print("bankOk:", [json.loads(v["j"]).get("bankOk") is not None for v in db["lk"]["entries"].values() if json.loads(v["j"]).get("holder")=="Vikas"])
     pg.evaluate("()=>{const d=JSON.parse(localStorage.getItem('__fakedb'));delete d.lkt.config.sync;localStorage.setItem('__fakedb',JSON.stringify(d))}")
     pg.evaluate("localStorage.setItem('sv_me',JSON.stringify('Sagar'))"); pg.goto(ORIGIN+"lekha/#scan"); pg.reload(); pg.wait_for_timeout(7000); print("SHEET@SCAN:", pg.inner_text("#sheetRoot")[:120].replace("\n"," / "))

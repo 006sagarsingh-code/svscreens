@@ -15,7 +15,7 @@ tom=(datetime.date.today()+datetime.timedelta(days=1)).isoformat()
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])
     ctx=b.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
-    pg=mk(ctx);pg.goto(ORIGIN+"manifest.json")
+    pg=mk(ctx);pg.on("dialog",lambda d:d.accept());pg.goto(ORIGIN+"manifest.json")
     pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s));localStorage.setItem('svs-perm-v1','1')}",SEED)
     as_user(pg,"owner");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(12000)
     pg.evaluate("openSchedule('job','lk_J3')");pg.wait_for_timeout(800)
