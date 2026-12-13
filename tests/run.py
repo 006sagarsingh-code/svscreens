@@ -36,6 +36,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "kal.py": ["KAL OK"],
   "ate.py": ["ATE OK"],
   "pub.py": ['"me": {"id": "s1"'],
+  "gadbad.py": ["BANNER: True","FAR BLOCK: True | saved: False","PINREQ: 1 True","DEP BLOCK: True","NEAR OK: True","NEWPIN: [28.53, 77.19]","OVF: True | NO 1:30 AM: True","OWNER NOT LATE: True","PINCARD: True | MAT LATE: True True","PIN FIXED: True","PIN HEALED: [28.53, 77.19]","MAT RECEIVED: received","SHIFTED: True | left today: 0"],
   "notif.py": [],
   "native.py": [],
 }

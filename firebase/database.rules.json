@@ -82,6 +82,11 @@
         "$id": {
           ".write": "!data.exists() && root.child('users/'+auth.uid+'/status').val() == 'active'"
         }
+      },
+      "ai": {
+        "props": {
+          ".indexOn": ["at"]
+        }
       }
     },
     "leaves": {
