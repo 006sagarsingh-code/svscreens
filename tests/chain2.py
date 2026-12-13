@@ -11,7 +11,9 @@ SEED["lk"]["jobs"]["J3"]=enc(J3)
 SEED["lk"]["receipts"]["R3"]=enc({**RC1,"jobId":"J3","no":"9"})
 
 import datetime
-tom=(datetime.date.today()+datetime.timedelta(days=1)).isoformat()
+_t=datetime.date.today()+datetime.timedelta(days=1)
+if _t.weekday()==0:_t+=datetime.timedelta(days=1)  # Monday = weekly off
+tom=_t.isoformat()
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])
     ctx=b.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
