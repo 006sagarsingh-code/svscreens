@@ -12,7 +12,7 @@ const _renderJobT=renderJob;renderJob=function(slug,id){_renderJobT(slug,id);con
   if($("jPY"))$("jPY").onclick=()=>teamTool("pay",s);
   if($("jEX"))$("jEX").onclick=()=>teamTool("exp",s);
   if($("jWC"))$("jWC").onclick=()=>teamTool("wc",s);if($("jQT"))$("jQT").onclick=()=>teamTool("q",s);if($("jQ"))$("jQ").onclick=()=>teamTool("q",s)};
-const _renderExecT=renderExec;renderExec=function(slug){_renderExecT(slug);if(JOPEN||TTAB!=="home"||!execBy(slug)||isFactory(slug))return;
+const _renderExecT=renderExec;renderExec=function(slug){_renderExecT(slug);if(JOPEN||TTAB!=="home"||!execBy(slug)||isFactory(slug)||(simpleOn()&&isInst(slug)))return;
   if($("tQuote"))$("tQuote").onclick=()=>teamTool("q");
   const v=$("view");if(!v||$("tTool"))return;const nxt=v.querySelector(".sec")||v.querySelector(".tstats");
   const h=isInst(slug)?`<button class="ttool anim" id="tTool"><i>🛡</i><div><b>Warranty certificates</b><span>Make & send after installation</span></div><em>›</em></button>`:`<button class="ttool anim" id="tTool"><i>🧮</i><div><b>My quotations</b><span>Make new · see approved · download PDF</span></div><em>›</em></button>`;
@@ -677,7 +677,7 @@ function saaBind(slug){const n=saaNext(slug);const on=$("saaOn");if(on)on.onclic
   if($("saaOff"))$("saaOff").onclick=()=>{if(!confirm("SV AI guide band karein? More/Me se kabhi bhi wapas chalu kar sakte ho."))return;try{localStorage.setItem("svs-saathi","off");speechSynthesis.cancel()}catch(_){}render()};
   if($("saaGo"))$("saaGo").onclick=()=>{if(n.go&&$(n.go))return $(n.go).click();if(n.open){JOPEN=n.open;render();window.scrollTo(0,0);return}if(n.url)return window.open(n.url,"_blank");if(n.fn)n.fn()};
   if(SAA.last[slug]!==n.k){SAA.last[slug]=n.k;setTimeout(()=>saaSpeak(n.s),600)}}
-{const _re=renderExec;renderExec=function(slug){_re.apply(this,arguments);try{if(JOPEN||TTAB==="jobs"||TTAB==="att"||TTAB==="me")return;const v=$("view");if(!v||!execBy(slug))return;
+{const _re=renderExec;renderExec=function(slug){_re.apply(this,arguments);try{if(JOPEN||TTAB==="jobs"||TTAB==="att"||TTAB==="me"||(simpleOn()&&isInst(slug)))return;const v=$("view");if(!v||!execBy(slug))return;
   const th=v.querySelector(".thead");const html=saaCard(slug);if(th)th.insertAdjacentHTML("afterend",html);else v.insertAdjacentHTML("afterbegin",html);saaBind(slug)}catch(e){console.warn("saathi",e)}}}
 /* owner: Saathi bolke batata hai poore business ka haal */
 function saaOwnerSay(){const ex=(CFG.execs||[]).filter(E=>!isFactory(E.slug));let live=0,off=0,offPlan=0,notIn=0;ex.forEach(E=>{const T=tripToday(E.slug)||{};const n=(todayList(E.slug)||[]).length;if(!T.start){if(n)notIn++;return}const st=l3State(E.slug);if(st.k==="live")live++;else if(st.k!=="off")off++;try{const I=trkInfo(E.slug);if(I&&I.off)offPlan++}catch(_){}});
@@ -774,7 +774,7 @@ setInterval(()=>{try{crewMirror()}catch(_){}},30000);
     if(!isHelper(sl)){const cr=crewOf(sl);c.insertAdjacentHTML("beforeend",`<button class="crewb" data-crew="${sl}">👥 Saath mein: <b>${cr.length?cr.map(x=>esc((execBy(x)||{}).name||x)).join(", "):"koi nahi chuna"}</b> · badlo</button>`)}
     else{const l=crewLeadOf(sl);c.insertAdjacentHTML("beforeend",`<div class="crewb h">🤝 ${l?"Aaj "+esc((execBy(l)||{}).name||l)+" ke saath":"Aaj kisi installer ke saath nahi lagaya"}</div>`)}});
   document.querySelectorAll("[data-crew]").forEach(b=>b.onclick=()=>openCrew(b.dataset.crew))}catch(e){console.warn("crew ui",e)}}}
-{const _re2=renderExec;renderExec=function(slug){_re2.apply(this,arguments);try{if(JOPEN||TTAB!=="home")return;const l=crewLeadOf(slug);const v=$("view");const th=v&&v.querySelector(".thead");if(l&&th)th.insertAdjacentHTML("afterend",`<div class="crewb h">🤝 Aaj aap <b>${esc((execBy(l)||{}).name||l)}</b> ke saath ho – unke saare jobs neeche hain</div>`)}catch(_){}}}
+{const _re2=renderExec;renderExec=function(slug){_re2.apply(this,arguments);try{if(JOPEN||TTAB!=="home"||(simpleOn()&&isInst(slug)))return;const l=crewLeadOf(slug);const v=$("view");const th=v&&v.querySelector(".thead");if(l&&th)th.insertAdjacentHTML("afterend",`<div class="crewb h">🤝 Aaj aap <b>${esc((execBy(l)||{}).name||l)}</b> ke saath ho – unke saare jobs neeche hain</div>`)}catch(_){}}}
 {const st=document.createElement("style");st.textContent=`.crewb{display:block;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed #c9a14f;background:#fffaf0;color:#5b4520;font:600 13px Manrope,system-ui;text-align:left}.crewb.h{border-style:solid;background:#eef7f3;border-color:#9ccbb8;color:#0b5a4a}
 .crewl{display:flex;flex-direction:column;gap:8px;margin:12px 0}.crewi{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #eadfc6;border-radius:12px;background:#fff}.crewi input{width:20px;height:20px}.crewi span{margin-left:auto;font-size:12px;color:#7a6a4a}`;document.head.appendChild(st)}
 
@@ -931,3 +931,30 @@ function ateEdit(slug,month,k){const x=attRows(slug,month).find(r=>r.date===k),I
 {const _os=openSlip;openSlip=function(slug,month){const r=_os.apply(this,arguments);try{if(isOwner){ateSub();const s=$("sheet"),c=$("slC");const w=document.createElement("div");w.innerHTML=ateList(slug,month);c?c.before(w.firstChild):s.appendChild(w.firstChild);
   s.querySelectorAll("[data-ate]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();ateEdit(slug,month,b.dataset.ate)})}}catch(e){console.warn("ate",e)}return r}}
 (()=>{const st=document.createElement("style");st.textContent=`.ateR{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:13px}.ateR.ed{background:#fffbeb}.ateEd{border:1.5px solid #e8cf8a;border-radius:12px;padding:12px;margin:12px 0;background:#fffdf6}.ateR .r{color:#dc2626}`;document.head.appendChild(st)})();
+
+/* ===== SHIFT REMINDERS (IN-5, IN, OUT-5, OUT) + LIVE OVERTIME COUNTER – 13 Dec 2026 ===== */
+const REM={key:"",said:{}};
+function remTimes(slug){const i=shIn(slug),o=shOut(slug),ins=isInst(slug);return [
+  {k:"in5",m:i-5,t:"⏰ 5 min me shift shuru",b:"Pahunchte hi Check-in dabana – late ka paisa katta hai",v:"Paanch minute mein shift shuru hogi. Check-in karna mat bhoolna."},
+  {k:"in",m:i,t:"🚀 Check-in ka time ho gaya",b:"Abhi app kholo aur Check-in karo",v:"Shift shuru ho gayi hai. Abhi check-in karo."},
+  {k:"out5",m:o-5,t:"🕔 5 min me shift khatam",b:ins?"Kaam chal raha hai to chalne do – overtime judega":"Kaam samet lo – 5 min baad Check-out karna",v:ins?"Paanch minute mein shift khatam. Kaam chal raha hai to overtime judega.":"Paanch minute mein shift khatam hogi. Check-out ki taiyaari karo."},
+  {k:"out",m:o,t:"🏁 Check-out ka time",b:ins?"Kaam khatam? Check-out karo. Kaam chal raha hai to overtime shuru – baad me Check-out zaroor karna":"Abhi Check-out karo – bina Check-out ke din poora nahi judta",v:ins?"Shift khatam. Kaam khatam ho gaya to check-out karo. Kaam chal raha hai to overtime shuru ho gaya hai.":"Shift khatam ho gayi. Abhi check-out karo."}]}
+function remSkip(r,T,now){if(r.k.startsWith("in"))return !!T.start;return !!T.finish||!T.start}
+async function remSync(slug){if(!slug||typeof isNative!=="function"||!isNative())return;const T=tripToday(slug)||{};const key=[slug,TODAY,shiftKey(slug),!!T.start,!!T.finish].join("|");if(REM.key===key)return;REM.key=key;
+  try{const LN=Capacitor.registerPlugin("LocalNotifications");let p=await LN.checkPermissions().catch(()=>({}));if(p.display!=="granted"){p=await LN.requestPermissions().catch(()=>({}));if(p.display!=="granted")return}
+    const ids=[];for(let w=1;w<=7;w++)for(let j=0;j<4;j++)ids.push(9100+w*10+j);await LN.cancel({notifications:ids.map(id=>({id}))}).catch(()=>{});
+    const wd=new Date().getDay()+1,now=nowMin(),N=[];remTimes(slug).forEach((r,j)=>{for(let w=1;w<=7;w++){if(w===2)continue;/* Monday weekly off */if(w===wd&&now<r.m&&remSkip(r,T,now))continue;
+      N.push({id:9100+w*10+j,title:r.t,body:r.b,schedule:{on:{weekday:w,hour:Math.floor(r.m/60),minute:r.m%60},allowWhileIdle:true}})}});
+    if(N.length)await LN.schedule({notifications:N})}catch(e){console.warn("rem",e)}}
+function remSay(t){try{const ss=window.speechSynthesis;if(!ss||!t)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="hi-IN";u.rate=0.95;const v=(ss.getVoices()||[]).find(v=>/hi[-_]IN/i.test(v.lang));if(v)u.voice=v;ss.speak(u)}catch(_){}}
+function remTick(){try{if(typeof session==="undefined"||!session||!session.slug||view!=="exec")return;const slug=session.slug;if(new Date().getDay()===1)return;const T=tripToday(slug)||{},now=nowMin();
+  remTimes(slug).forEach(r=>{const k=TODAY+r.k;if(REM.said[k]||now<r.m||now>r.m+2||remSkip(r,T,now))return;REM.said[k]=1;remSay(r.v);try{toast(r.t)}catch(_){}})}catch(e){}}
+setInterval(remTick,20000);
+/* overtime counter on the attendance card (Installer & Helper only) */
+function otNow(slug){const T=tripToday(slug)||{};if(!isInst(slug)||!T.start||T.finish)return null;const m=nowMin()-shOut(slug);return m>0?m:null}
+function otPaint(){try{const el=document.getElementById("otLive");if(!el||typeof session==="undefined"||!session)return;const m=otNow(session.slug);if(m==null){el.remove();return}
+  el.innerHTML=`⏱ <b>Overtime chal raha hai: ${dur(m)}</b><div class="sub">Pakka judega: ${dur(Math.floor(m/15)*15)} · kaam khatam hote hi Check-out karna</div>`}catch(_){}}
+setInterval(otPaint,20000);
+{const _reR=renderExec;renderExec=function(slug){_reR.apply(this,arguments);try{remSync(slug);if(JOPEN||TTAB!=="home")return;const m=otNow(slug);const card=document.querySelector(".attc");
+  if(m!=null&&card&&!document.getElementById("otLive")){card.insertAdjacentHTML("beforeend",`<div id="otLive" class="otlive"></div>`);otPaint()}}catch(e){console.warn("rem/ot",e)}}}
+{const st=document.createElement("style");st.textContent=`.otlive{margin-top:10px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}`;document.head.appendChild(st)}

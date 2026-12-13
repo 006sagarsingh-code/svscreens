@@ -20,6 +20,7 @@ SEED = {"users": {"uK": {"name": "Kuldeep", "mob": "9876543210", "role": "instal
         "lk": {"jobs": {"J1": enc(J1), "J2": enc(J2)}, "receipts": {"R1": enc(RC1)}, "entries": {"E1": enc(E1)},
                "config": {"security": enc({"h": "TESTPIN"}), "install": enc({"teams": [{"name": "Team Kuldeep", "members": []}]}), "settings": enc({"startMonth": today[:7]}),
                           "receipts": enc({"next": 1600})}}}
+SEED["config"]["app"]["simple"]=False  # old job-flow tests run with full team app; simple.py turns it on
 USERS = {"owner": {"uid": "uO", "email": "006sagarsingh@gmail.com", "emailVerified": True},
          "kuldeep": {"uid": "uK", "email": "k@x.com", "emailVerified": True}, "govind": {"uid": "uG", "email": "g@x.com", "emailVerified": True}}
 errors = []
