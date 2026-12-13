@@ -28,6 +28,26 @@ SLAB = ('function rcSlabFt(cm){const ft=Math.round(cm/30.48*100+1e-7)/100;const 
         'function rcUnitArea(w,h,min){return Math.max(rcSlabFt(w)*rcSlabFt(h),min||0)}')
 s = re.sub(r"(?:function rcSlabFt\(cm\)\{[^\n]*\n)?function rcUnitArea\(w,h,min\)\{[^\n]*\}", lambda m: SLAB, s, count=1)
 s = re.sub(r"function rcSlab\(cm\)\{[^\n]*?\}(?=\n|function)", "function rcSlab(cm){return Math.round(rcSlabFt(cm)*12)}", s, count=1)
+# Silicone / sealant charge + per-row unit (Sagar's quotation brief, 14 Dec 2026). Old records (no d.sil / r.u) calculate exactly as before.
+if "sil=d.sil===" not in s:
+    s = one(s, 'trans=d.trans==="FREE"?0:(toPaise(d.trans)||0),disc=', 'trans=d.trans==="FREE"?0:(toPaise(d.trans)||0),sil=d.sil==="FREE"?0:(toPaise(d.sil)||0),disc=', "rcCalc sil")
+    s = one(s, "taxable=goods+inst+trans-disc-visit", "taxable=goods+inst+trans+sil-disc-visit", "rcCalc taxable")
+    s = one(s, "return {rows,goods,inst,trans,disc,", "return {rows,goods,inst,trans,sil,disc,", "rcCalc return")
+    s = one(s, "const ov=Number(r.a)>0?Number(r.a):0;const isA=(w>0&&h>0)||ov>0;", "const ov=Number(r.a)>0?Number(r.a):0;const nA=!!r.u&&!/^SQ/i.test(String(r.u));const isA=!nA&&((w>0&&h>0)||ov>0);", "rcRowCalc unit")
+# 81787 20842 retired (Sagar, 14 Dec 2026): primary +91 76786 16311, secondary +91 82871 43448 everywhere.
+s = s.replace("+91-81787 20842  ·  +91-76786 16311", "+91-76786 16311  ·  +91-82871 43448").replace("+91-81787 20842", "+91-76786 16311")
+# Owner quotation form: structured address with India-Post auto-fill, location presets, per-row unit, silicone charge (14 Dec 2026)
+if "svCustHTML(d" not in s:
+    s = one(s, '${fld("Site address",`<textarea data-rc="addr" rows="2">${esc(d.addr)}</textarea>`,"full")}',
+        '<div class="full"><label class="flabel">Site address</label>${svCustHTML(d,"data-rc",{only:"addr"})}${svHasStruct(d)?"":`<textarea data-rc="addr" rows="2" placeholder="Ya poora address ek line me" style="margin-top:8px">${esc(d.addr)}</textarea>`}</div>', "owner address")
+    s = one(s, '<input data-rr="${i}|loc" value="${esc(r.loc)}" placeholder="Jagah (1st floor)">',
+        '<input data-rr="${i}|loc" list="svLocL" value="${esc(r.loc)}" placeholder="📍 Location * (Main entrance, Balcony…)">', "owner row location")
+    s = one(s, '<label>Rate ₹<input data-rr="${i}|r" inputmode="decimal" value="${esc(r.r)}"></label>',
+        '<label>Unit<select data-rr="${i}|u"><option value="" ${!r.u?"selected":""}>SQ.FT (size)</option>${SV_UNITS.map(([v,l])=>`<option value="${v}" ${r.u===v?"selected":""}>${l}</option>`).join("")}</select></label><label>Rate ₹<input data-rr="${i}|r" inputmode="decimal" value="${esc(r.r)}"></label>', "owner row unit")
+    s = one(s, '<div id="rcRows">${d.rows.map(rcRowHtml).join("")}</div>',
+        '<datalist id="svLocL">${SV_LOCS.map(l=>`<option value="${l}">`).join("")}</datalist><div id="rcRows">${d.rows.map(rcRowHtml).join("")}</div>', "owner loc datalist")
+    s = one(s, '${fld("Discount (−)",`<div class="bigamt sm"><span>₹</span><input data-rc="disc"',
+        '${fld("Silicone / sealant",`<div class="row" style="flex-wrap:nowrap"><button type="button" class="chip" data-rcfree="sil" aria-pressed="${!d.sil||d.sil==="FREE"}">Not charged</button><input data-rc="sil" inputmode="decimal" value="${d.sil&&d.sil!=="FREE"?esc(d.sil):""}" placeholder="₹"></div>`)}\n    ${fld("Discount (−)",`<div class="bigamt sm"><span>₹</span><input data-rc="disc"', "owner silicone")
 sync = (T / "owner_sync.js").read_text(encoding="utf-8").strip()
 BOOT = "/* ================= Boot ================= */"
 # 1) owner sync block
@@ -120,7 +140,7 @@ i0 = t.index("</head>"); t = t[:i0] + CSS + t[i0+len("</head>"):]
 print("ok: index.html", len(s), "· team.html", len(t))
 
 # SIGNATURE PDF (quotation / receipts) in both Lekha pages — same script scope as rcPdf (Lekha code is not global)
-LUXPDF = (T / "lux_pdf.js").read_text(encoding="utf-8")
+LUXPDF = (T / "lux_pdf.js").read_text(encoding="utf-8") + "\n" + (T / "addr_form.js").read_text(encoding="utf-8")
 for f in [LK, R / "web/lekha/team.html"]:
     x = f.read_text(encoding="utf-8")
     x = one(x, "async function rcPdf(d){\n", LUXPDF + '\ntry{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs}}catch(_){}\nasync function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}\n', "rcPdf hook "+f.name)

@@ -80,7 +80,7 @@ with sync_playwright() as p:
     pg.evaluate("sessionStorage.setItem('svs-tpref',JSON.stringify({mode:'q',name:'Anita Sharma',mob:'9899988877',addr:'B-4, Vasant Kunj, New Delhi',stop:'s1'}))")
     pg.goto(ORIGIN + "lekha/team.html#q"); pg.reload(); pg.wait_for_timeout(2500); shot(pg, "04_q_form")
     pg.fill("[data-tmr='0|uw']", "36"); pg.fill("[data-tmr='0|uh']", "84")
-    pg.click("[data-tmqadd]"); pg.fill("[data-tmr='1|uw']", "20"); pg.fill("[data-tmr='1|uh']", "30")
+    pg.select_option("[data-tmr='0|locsel']", "BALCONY"); pg.click("[data-tmqadd]"); pg.fill("[data-tmr='1|uw']", "20"); pg.fill("[data-tmr='1|uh']", "30"); pg.select_option("[data-tmr='1|locsel']", "KITCHEN")
     pg.fill("[data-tmq='visit']", "249"); pg.wait_for_timeout(300)
     print("calc:", pg.inner_text("#tmc0"), "||", pg.inner_text("#tmc1")); print("sum:", pg.inner_text("#tmsum").replace("\n", " | "))
     pg.locator("#tmsum").scroll_into_view_if_needed(); shot(pg, "05_q_sum")
