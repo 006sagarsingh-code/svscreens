@@ -374,6 +374,20 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <div class="toast" id="toast"></div>
 <div id="navwrap"></div>
 
+<script>/* white-screen watchdog: shows the real error + Reload instead of a blank page */
+(function(){var E=window.__svErr=[];function add(m){try{E.push(String(m).slice(0,300));if(E.length>8)E.shift()}catch(_){}}
+window.addEventListener("error",function(e){add((e.message||"error")+(e.filename?" @ "+e.filename.split("/").pop()+":"+e.lineno:""))},true);
+window.addEventListener("unhandledrejection",function(e){add("promise: "+((e.reason&&(e.reason.message||e.reason))||"rejected"))});
+function blank(){var b=document.body;if(!b)return true;if(document.getElementById("svLock"))return false;var t=(b.innerText||"").replace(/\s+/g,"");return t.length<25}
+function show(){if(document.getElementById("svWd")||!blank())return;var d=document.createElement("div");d.id="svWd";
+d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#faf7f0;color:#1c1917;font:15px/1.45 -apple-system,Roboto,sans-serif;padding:28px 20px;overflow:auto";
+d.innerHTML='<h2 style="margin:0 0 8px">SV Screens load nahi hua</h2><div style="color:#57534e;margin-bottom:14px">Net check karo, phir Reload dabao. Phir bhi na chale to is screen ka screenshot owner/Claude ko bhejo.</div>'+
+'<button id="wdR" style="width:100%;padding:14px;border:0;border-radius:12px;background:#0e0d0b;color:#e8cf8a;font-weight:700;font-size:16px;margin-bottom:10px">🔄 Reload</button>'+
+'<button id="wdC" style="width:100%;padding:12px;border:1px solid #d6d3d1;border-radius:12px;background:#fff;font-size:15px;margin-bottom:14px">🧹 Cache saaf karke Reload (login rahega)</button>'+
+'<div style="font-size:12px;color:#78716c;word-break:break-word"><b>Error:</b><br>'+(E.length?E.map(function(x){return x.replace(/[<>&]/g,"")}).join("<br>"):"koi JS error nahi mila – page/net slow ho sakta hai")+'<br><br>'+navigator.userAgent.replace(/[<>&]/g,"")+'</div>';
+document.body.appendChild(d);document.getElementById("wdR").onclick=function(){location.reload()};
+document.getElementById("wdC").onclick=function(){var go=function(){location.href=location.pathname+"?r="+Date.now()};try{var p=[];if(window.caches&&caches.keys)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));Promise.all(p).then(go,go)}catch(_){go()}}}
+setTimeout(show,12000);setTimeout(show,25000)})();</script>
 <script>window.FB_CONFIG={"apiKey": "AIzaSyCWCWBiv4OyzHyZ9EhunA9YWq-P9GnLLYI", "authDomain": "sv-screens-field.firebaseapp.com", "databaseURL": "https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "sv-screens-field", "storageBucket": "sv-screens-field.firebasestorage.app", "messagingSenderId": "832003128246", "appId": "1:832003128246:web:b19243e424a47cf7c55f17"};</script>
 <script>
 const CFG={"factory": {"ll": [28.4942, 77.149], "q": "SV Screens Silver Oak Farms Ghitorni"}, "defaultStart": "10:00", "execs": [{"slug": "govind", "name": "Govind", "color": "#0b6b5c", "kind": "sales"}, {"slug": "pawan", "name": "Pawan Rajan", "color": "#9a3412", "kind": "sales"}, {"slug": "vikas", "name": "Vicky", "color": "#1d4ed8", "kind": "sales"}, {"slug": "kuldeep", "name": "Team Kuldeep", "color": "#b45309", "kind": "install"}, {"slug": "abhishek", "name": "Team Abhishek", "color": "#be185d", "kind": "install"}, {"slug": "bobby", "name": "Team Bobby", "color": "#4d7c0f", "kind": "install"}, {"slug": "rohit", "name": "Team Rohit", "color": "#0e7490", "kind": "install"}]};
