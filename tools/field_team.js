@@ -1004,3 +1004,25 @@ setInterval(()=>{try{const b=document.getElementById("svAiFab");if(!b)return;con
 #svAiPop .saiask{margin-top:10px}
 #svAiPop .saa.inpop .saai,#svAiPop .saa.inpop .saah>b,#svAiPop .saa.inpop .saal{display:none}#svAiPop .saa.inpop .saah{justify-content:flex-end;margin-bottom:6px}
 `;document.head.appendChild(st)}
+
+/* ===== OUTSTATION: no "plan ke bahar" alerts + label in team strip ===== */
+{const _ta2=trkAlert;trkAlert=function(slug){if(typeof outOf==="function"&&outOf(slug))return;return _ta2.apply(this,arguments)}}
+{const st=document.createElement("style");st.textContent=`.outtag{display:inline-block;padding:4px 9px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font:700 12px/1.2 Manrope,system-ui,sans-serif}`;document.head.appendChild(st)}
+
+/* ===== NOTIFICATIONS AUTO-RESOLVE: approvals vanish once decided, duplicates count once, info alerts clear after 24 h ===== */
+const NRES={busy:false,last:0};
+function nresAppr(n){try{const m=String(n.title||"").match(/^🛂\s*(.+?)\s*·\s*(.+)$/);if(!m)return null;const E=(CFG.execs||[]).find(e=>String(e.name).trim().toLowerCase()===m[1].trim().toLowerCase());if(!E)return null;
+  const typ=/Late IN/i.test(m[2])?"late":/Early OUT/i.test(m[2])?"early":/^IN/i.test(m[2])?"in":/^OUT/i.test(m[2])?"out":null;if(!typ)return null;
+  const d=new Date(n.at),date=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const t=TRIPS[date+"-"+E.slug];if(!t)return null;
+  const st=typ==="late"||typ==="early"?timeAppr(t,typ):apprState(t,typ);return st&&st!=="pending"}catch(e){return null}}
+async function notifResolve(){if(NRES.busy||Date.now()-NRES.last<45000)return;const u=firebase.auth&&firebase.auth().currentUser;if(!u||typeof RDB==="undefined")return;NRES.busy=true;NRES.last=Date.now();
+  try{const s=await RDB.ref("notif/"+u.uid).orderByChild("at").startAt(Date.now()-14*864e5).get();const L=[];s.forEach(c=>{const v=c.val();if(v&&!v.read)L.push([c.key,v])});if(!L.length)return;
+    const upd={},now=Date.now(),seen={};L.sort((a,b)=>b[1].at-a[1].at);
+    L.forEach(([id,n])=>{let done=false;if(n.kind==="att"&&isOwner){const r=nresAppr(n);if(r===true)done=true}
+      if(!done&&now-n.at>24*3600e3)done=true;
+      if(!done){const k=(n.kind||"")+"|"+String(n.title||"").replace(/[0-9₹,.:]+/g,"#");if(seen[k])done=true;else seen[k]=1}
+      if(done)upd[id+"/read"]=1});
+    if(Object.keys(upd).length)await RDB.ref("notif/"+u.uid).update(upd)}catch(e){console.warn("notifResolve",e)}finally{NRES.busy=false}}
+setInterval(()=>{try{notifResolve()}catch(_){}},60000);setTimeout(()=>{try{notifResolve()}catch(_){}},8000);
+/* resolve right after the owner decides an approval */
+{const _d=decide;decide=async function(){const r=await _d.apply(this,arguments);NRES.last=0;setTimeout(()=>{try{notifResolve()}catch(_){}},1200);return r}}
