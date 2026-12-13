@@ -678,15 +678,13 @@ function saaBind(slug){const n=saaNext(slug);const on=$("saaOn");if(on)on.onclic
   if($("saaGo"))$("saaGo").onclick=()=>{if(n.go&&$(n.go))return $(n.go).click();if(n.open){JOPEN=n.open;render();window.scrollTo(0,0);return}if(n.url)return window.open(n.url,"_blank");if(n.fn)n.fn()};
   if(SAA.last[slug]!==n.k){SAA.last[slug]=n.k;setTimeout(()=>saaSpeak(n.s),600)}}
 {const _re=renderExec;renderExec=function(slug){_re.apply(this,arguments);try{if(JOPEN||TTAB==="jobs"||TTAB==="att"||TTAB==="me"||(simpleOn()&&isInst(slug)))return;const v=$("view");if(!v||!execBy(slug))return;
-  const th=v.querySelector(".thead");const html=saaCard(slug);if(th)th.insertAdjacentHTML("afterend",html);else v.insertAdjacentHTML("afterbegin",html);saaBind(slug)}catch(e){console.warn("saathi",e)}}}
+  svAiSet("team",slug)}catch(e){console.warn("saathi",e)}}}
 /* owner: Saathi bolke batata hai poore business ka haal */
 function saaOwnerSay(){const ex=(CFG.execs||[]).filter(E=>!isFactory(E.slug));let live=0,off=0,offPlan=0,notIn=0;ex.forEach(E=>{const T=tripToday(E.slug)||{};const n=(todayList(E.slug)||[]).length;if(!T.start){if(n)notIn++;return}const st=l3State(E.slug);if(st.k==="live")live++;else if(st.k!=="off")off++;try{const I=trkInfo(E.slug);if(I&&I.off)offPlan++}catch(_){}});
   let appr=0;try{appr=pendingApprovals().length}catch(_){}const al=(typeof ownerAlerts==="function"?ownerAlerts():[]).length;
   const t=`${live} log live hain${off?`, ${off} ka signal nahi aa raha`:""}${offPlan?`, ${offPlan} plan ke bahar ruke hain`:""}${notIn?`, ${notIn} ne abhi tak din shuru nahi kiya`:""}. ${appr?appr+" attendance approval baaki. ":""}${al?al+" zaroori alert dekhiye.":""}`;
   const s=`${live} लोग लाइव हैं${off?`, ${off} का सिग्नल नहीं आ रहा`:""}${offPlan?`, ${offPlan} प्लान के बाहर रुके हैं`:""}${notIn?`, ${notIn} ने अभी तक दिन शुरू नहीं किया`:""}। ${appr?appr+" अटेंडेंस अप्रूवल बाकी। ":""}${al?al+" ज़रूरी अलर्ट देखिए।":""}`;return {t,s}}
-{const _ro=renderOwner;renderOwner=function(){_ro.apply(this,arguments);try{if(!isOwner)return;const v=$("view");const k=v&&v.querySelector(".kpis");if(!k)return;const o=saaOwnerSay();
-  k.insertAdjacentHTML("afterend",`<div class="saa own anim"><div class="saah"><span class="saai">🤖</span><b>SV AI · business ka haal</b><button id="saaOR">🔊 Suno</button></div><div class="saat">${esc(o.t)}</div></div>`);
-  $("saaOR").onclick=()=>{try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(saaOwnerSay().s)}}catch(e){console.warn("saathi owner",e)}}}
+{const _ro=renderOwner;renderOwner=function(){_ro.apply(this,arguments);try{if(!isOwner)return;const v=$("view");if(view!=="owner")return;svAiSet("owner")}catch(e){console.warn("saathi owner",e)}}}
 {const _ta=trkAlert;trkAlert=function(slug,key,title,body){const fresh=!TRK.alerted[key];_ta.apply(this,arguments);if(fresh){const E=execBy(slug)||{name:slug};saaSpeak(`ध्यान दीजिए। ${E.name} ${/door/.test(title)?"अगली साइट से दूर जा रहे हैं":"प्लान के बाहर रुके हैं"}।`)}}}
 try{speechSynthesis&&speechSynthesis.getVoices()}catch(_){}
 {const st=document.createElement("style");st.textContent=`.saa{margin:10px 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#17130d,#2a2216);color:#f6ecd6;box-shadow:0 10px 26px rgba(40,28,10,.28);border:1px solid #6b5426}
@@ -958,3 +956,51 @@ setInterval(otPaint,20000);
 {const _reR=renderExec;renderExec=function(slug){_reR.apply(this,arguments);try{remSync(slug);if(JOPEN||TTAB!=="home")return;const m=otNow(slug);const card=document.querySelector(".attc");
   if(m!=null&&card&&!document.getElementById("otLive")){card.insertAdjacentHTML("beforeend",`<div id="otLive" class="otlive"></div>`);otPaint()}}catch(e){console.warn("rem/ot",e)}}}
 {const st=document.createElement("style");st.textContent=`.otlive{margin-top:10px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}`;document.head.appendChild(st)}
+
+/* ===== SV AI floating assistant – smiling icon + popup (replaces the inline cards, no more duplicates) ===== */
+const SVAI={mode:null,slug:null,peekK:"",open:false};
+const SVAI_FACE=`<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="svaig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc95"/><stop offset="1" stop-color="#c79a3c"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#svaig)"/><circle cx="32" cy="32" r="24" fill="#16120c"/><g class="svai-eyes" fill="#f6dc95"><ellipse cx="23.5" cy="28" rx="3.6" ry="4.4"/><ellipse cx="40.5" cy="28" rx="3.6" ry="4.4"/></g><path d="M21 37.5c3 5 7 7.2 11 7.2s8-2.2 11-7.2" fill="none" stroke="#f6dc95" stroke-width="3.4" stroke-linecap="round"/><circle cx="17.5" cy="37" r="2.6" fill="#e9799a" opacity=".55"/><circle cx="46.5" cy="37" r="2.6" fill="#e9799a" opacity=".55"/></svg>`;
+function svAiEl(){let b=document.getElementById("svAiFab");if(!b){b=document.createElement("button");b.id="svAiFab";b.type="button";b.setAttribute("aria-label","SV AI");b.innerHTML=`<span class="svai-face">${SVAI_FACE}</span><span class="svai-dot"></span>`;document.body.appendChild(b);b.onclick=()=>svAiToggle()}return b}
+function svAiInfo(){if(SVAI.mode==="owner"){const o=saaOwnerSay();return {k:o.t,t:o.t}}if(SVAI.mode==="team"&&SVAI.slug){if(!saaOn())return {k:"off",t:"SV AI guide band hai – chalu karne ke liye tap karo"};const n=saaNext(SVAI.slug);return n?{k:n.k,t:n.t}:null}return null}
+function svAiSet(mode,slug){SVAI.mode=mode;SVAI.slug=slug||null;const b=svAiEl();b.style.display="";const inf=svAiInfo();
+  if(mode==="team"&&slug&&saaOn()){try{const n=saaNext(slug);if(n&&SAA.last[slug]!==n.k){SAA.last[slug]=n.k;setTimeout(()=>saaSpeak(n.s),600)}}catch(_){}}
+  if(inf&&inf.k!==SVAI.peekK){const first=!SVAI.peekK;SVAI.peekK=inf.k;b.classList.add("new");if(!SVAI.open){const t=inf.t;setTimeout(()=>{if(!SVAI.open)svAiPeek(t,first?7000:5000)},first?1500:300)}}
+  if(SVAI.open)svAiDraw()}
+function svAiPeek(t,ms){let p=document.getElementById("svAiPeek");if(!p){p=document.createElement("div");p.id="svAiPeek";document.body.appendChild(p);p.onclick=()=>{p.classList.remove("on");svAiToggle(true)}}
+  p.textContent=t.length>110?t.slice(0,107)+"…":t;p.classList.add("on");clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove("on"),ms||5000)}
+function svAiToggle(force){SVAI.open=force!=null?force:!SVAI.open;let o=document.getElementById("svAiPop");const pk=document.getElementById("svAiPeek");if(pk)pk.classList.remove("on");
+  if(!SVAI.open){if(o)o.classList.remove("on");return}
+  if(!o){o=document.createElement("div");o.id="svAiPop";document.body.appendChild(o)}svAiEl().classList.remove("new");svAiDraw();requestAnimationFrame(()=>o.classList.add("on"))}
+function svAiDraw(){const o=document.getElementById("svAiPop");if(!o)return;let body="";
+  if(SVAI.mode==="owner"){const s=saaOwnerSay();body=`<div class="svai-msg">${esc(s.t)}</div><div class="svai-act"><button id="svaiSay">🔊 Suno</button><button data-sai="1">💬 Kuch bhi poochho · 🎤</button></div>`}
+  else if(SVAI.mode==="team"&&SVAI.slug){body=saaCard(SVAI.slug).replace(/class="saa anim"/,'class="saa inpop"')}
+  o.innerHTML=`<div class="svai-card"><div class="svai-h"><span class="svai-mini">${SVAI_FACE}</span><div><b>SV AI</b><small>${SVAI.mode==="owner"?"Business ka haal – live":"Aapka live guide"}</small></div><button id="svaiX" aria-label="Close">✕</button></div>${body}</div>`;
+  o.onclick=e=>{if(e.target===o)svAiToggle(false)};const x=document.getElementById("svaiX");if(x)x.onclick=()=>svAiToggle(false);
+  const sy=document.getElementById("svaiSay");if(sy)sy.onclick=()=>{try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(saaOwnerSay().s)};
+  o.querySelectorAll("[data-sai]").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>svAiToggle(false),0)));
+  if(SVAI.mode==="team"&&SVAI.slug){try{saaBind(SVAI.slug)}catch(_){}const go=document.getElementById("saaGo");if(go)go.addEventListener("click",()=>svAiToggle(false))}}
+/* hide the bubble where it does not belong (login screen, job detail, other owner pages) */
+setInterval(()=>{try{const b=document.getElementById("svAiFab");if(!b)return;const ok=(isOwner&&view==="owner")||(typeof session!=="undefined"&&session&&view==="exec"&&!JOPEN&&TTAB==="home"&&!(simpleOn()&&isInst(session.slug)));b.style.display=ok?"":"none";if(!ok){const p=document.getElementById("svAiPeek");if(p)p.classList.remove("on");if(SVAI.open)svAiToggle(false)}}catch(_){}},700);
+{const st=document.createElement("style");st.textContent=`
+#svAiFab{position:fixed;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:9000;width:62px;height:62px;border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;box-shadow:0 10px 28px rgba(80,56,12,.45),0 0 0 4px rgba(246,220,149,.35);animation:svaiFloat 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+#svAiFab .svai-face{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
+#svAiFab .svai-dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#16a34a;border:2px solid #fff;display:none}
+#svAiFab.new .svai-dot{display:block;animation:pulse 1.6s infinite}
+#svAiFab:active{transform:scale(.92)}
+.svai-eyes{transform-origin:32px 28px;animation:svaiBlink 4.2s infinite}
+@keyframes svaiBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes svaiFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#svAiPeek{position:fixed;right:88px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:9000;max-width:min(260px,calc(100vw - 110px));padding:10px 13px;border-radius:16px 16px 4px 16px;background:#16120c;color:#f6ecd6;font:600 13px/1.4 Manrope,system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.25);border:1px solid #6b5426;opacity:0;transform:translateY(8px) scale(.96);pointer-events:none;transition:.25s}
+#svAiPeek.on{opacity:1;transform:none;pointer-events:auto}
+#svAiPop{position:fixed;inset:0;z-index:9500;background:rgba(14,13,11,.0);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 12px calc(170px + env(safe-area-inset-bottom));pointer-events:none;transition:background .2s}
+#svAiPop.on{background:rgba(14,13,11,.35);pointer-events:auto}
+#svAiPop .svai-card{width:min(380px,100%);max-height:70vh;overflow:auto;padding:14px;border-radius:22px;background:linear-gradient(160deg,#17130d,#2a2216);color:#f6ecd6;border:1px solid #6b5426;box-shadow:0 20px 50px rgba(0,0,0,.4);transform:translateY(20px) scale(.95);opacity:0;transition:.25s;transform-origin:bottom right}
+#svAiPop.on .svai-card{transform:none;opacity:1}
+.svai-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}.svai-h b{display:block;color:#f4d58d;font-size:16px}.svai-h small{color:#c9b98f;font-size:12px}
+.svai-mini{width:40px;height:40px;flex:none;display:block}.svai-h button{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #6b5426;background:transparent;color:#f6ecd6;font-size:15px}
+.svai-msg{font-size:14.5px;line-height:1.5;padding:12px;border-radius:14px;background:rgba(255,255,255,.06)}
+.svai-act{display:flex;flex-direction:column;gap:8px;margin-top:10px}.svai-act button{padding:12px;border-radius:14px;border:1px solid #6b5426;background:rgba(246,220,149,.12);color:#f6dc95;font-weight:700;font-size:14px}
+#svAiPop .saa.inpop{margin:0;box-shadow:none;border:0;padding:0;background:transparent}
+#svAiPop .saiask{margin-top:10px}
+#svAiPop .saa.inpop .saai,#svAiPop .saa.inpop .saah>b,#svAiPop .saa.inpop .saal{display:none}#svAiPop .saa.inpop .saah{justify-content:flex-end;margin-bottom:6px}
+`;document.head.appendChild(st)}

@@ -6,7 +6,7 @@ now=int(time.time()*1000);SEED["config"]["app"]["simple"]=True
 SEED["routes"]={f"{today}-govind":{"exec":"govind","date":today,"stops":[{"id":"s1","name":"Anita Sharma","mob":"9899988877","tel":"9899988877","addr":"Vasant Kunj","time":"11:00","ll":[28.52,77.15]}]},
  f"{today}-kuldeep":{"exec":"kuldeep","date":today,"stops":[{"id":"k1","name":"JOB ONE","mob":"9800000001","addr":"Delhi","ll":[28.5,77.1]}]}}
 SEED["trips"]={f"{today}-kuldeep":{"exec":"kuldeep","date":today,"start":{"at":now-4*3600000}}}
-SETNOW="window.setNowMin=m=>{const R=window._RD||(window._RD=Date);const t=new R();t.setHours(Math.floor(m/60),m%60,5,0);const off=t-R.now();class D extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off)}static now(){return R.now()+off}};window.Date=D};window.resetNow=()=>{if(window._RD)window.Date=window._RD}"
+SETNOW="window.setNowMin=m=>{const R=window._RD||(window._RD=Date);const t=new R();t.setHours(Math.floor(m/60),m%60,5,0);if(t.getDay()===1)t.setDate(t.getDate()+1);const off=t-R.now();class D extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off)}static now(){return R.now()+off}};window.Date=D};window.resetNow=()=>{if(window._RD)window.Date=window._RD}"
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])
     ctx=b.new_context(viewport={"width":390,"height":844},device_scale_factor=2,is_mobile=True,has_touch=True)
