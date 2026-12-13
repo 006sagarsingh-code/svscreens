@@ -14,6 +14,11 @@ cases={"nazim":BASE}
 which=sys.argv[1:] or ["nazim"]
 for n in [1,4,7,12]:
     rr=(MIX*3)[:n];cases[f"i{n}"]=dict(BASE,rows=rr,customer="MRS. ANITA SHARMA-KAPOOR",trans="800",sil="350",hno="H.No. 12-B",street="Ridgewood Estate, DLF Phase 4",area="Gurugram",city="Gurugram",state="Haryana",pin="122009")
+CFG=[{"d":"GERMAN PLEATED MESH DOOR  -  DOUBLE DOOR","loc":"BALCONY","col":"WHITE / GREY","w":"240","h":"230","q":"1","r":"450","op":"C","var":"SLEEK"},
+ {"d":"PLEATED MESH DOOR  -  SINGLE DOOR","loc":"MAIN ENTRANCE","col":"BLACK / BLACK","w":"120","h":"215","q":"1","r":"220","op":"TW"},
+ {"d":"PLEATED MESH DOOR","loc":"LIVING ROOM","col":"BROWN / BLACK / IVORY","w":"300","h":"240","q":"1","r":"350","op":"4P"},
+ {"d":"GERMAN PLEATED MESH DOOR  -  SINGLE DOOR","loc":"KITCHEN","col":"IVORY / GREY","w":"90","h":"210","q":"1","r":"450","op":"RL","var":"SLEEK"}]
+cases["cfg"]=dict(BASE,rows=CFG,band="GERMAN PLEATED MESH 95 GSM  -  JINDAL ALUMINIUM SECTIONS")
 cases["acc"]=dict(BASE,rows=NZ+ACC)
 cases["order"]=dict(BASE,type="order",recv="8000",iDate=today,rows=MIX[:3])
 cases["final"]=dict(BASE,type="final",recv="27825",iDate=today)

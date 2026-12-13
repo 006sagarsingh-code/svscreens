@@ -65,8 +65,15 @@ async function rcPdfLux(d){
   const icPath=e=>{if(typeof e==="string")return e;if(e[0]==="c"){const [,cx,cy,r]=e;return `M ${cx-r} ${cy} a ${r} ${r} 0 1 0 ${2*r} 0 a ${r} ${r} 0 1 0 ${-2*r} 0`}
     const [,x,y,w,h,r]=e;return `M ${x+r} ${y} H ${x+w-r} A ${r} ${r} 0 0 1 ${x+w} ${y+r} V ${y+h-r} A ${r} ${r} 0 0 1 ${x+w-r} ${y+h} H ${x+r} A ${r} ${r} 0 0 1 ${x} ${y+h-r} V ${y+r} A ${r} ${r} 0 0 1 ${x+r} ${y} Z`};
   /* icon centred at (cx,cy), size in pt */
-  const icon=(pg,n,cx,cy,size,c,sw)=>{const L=IC[n];if(!L)return;const s=size/24;for(const e of L)pg.drawSvgPath(icPath(e),{x:cx-size/2,y:cy+size/2,scale:s,borderColor:c||K.gold,borderWidth:sw||2,borderLineCap:P.LineCapStyle.Round})};
-  const badge=(pg,n,cx,cy,r,bg,fg,isz)=>{circ(pg,cx,cy,r,{color:bg});icon(pg,n,cx,cy,isz||r*1.15,fg,2.2)};
+  const icon=(pg,n,cx,cy,size,c,sw,op)=>{const L=IC[n];if(!L)return;const s=size/24;for(const e of L)pg.drawSvgPath(icPath(e),{x:cx-size/2,y:cy+size/2,scale:s,borderColor:c||K.gold,borderWidth:sw||2,borderLineCap:P.LineCapStyle.Round,borderOpacity:op})};
+  /* 3D badge: soft drop shadow, spherical shading, rim and glossy highlight, then the line icon */
+  const toHex=c=>typeof c==="string"?c:"#"+[c.red,c.green,c.blue].map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join("");
+  const badge=(pg,n,cx,cy,r,bg,fg,isz,o={})=>{const h=toHex(bg);const dark=parseInt(h.slice(1,3),16)+parseInt(h.slice(3,5),16)+parseInt(h.slice(5,7),16)<240;
+    circ(pg,cx+r*0.04,cy-r*0.2,r*1.06,{color:P.rgb(0,0,0),opacity:o.onDark?0.35:0.12});circ(pg,cx,cy-r*0.09,r*1.01,{color:P.rgb(0,0,0),opacity:o.onDark?0.3:0.12});
+    circ(pg,cx,cy,r,{color:mix(h,"#000000",dark?0.35:0.16)});const N=14;for(let k=0;k<=N;k++){const t=k/N;circ(pg,cx-r*0.26*t,cy+r*0.28*t,r*(0.95-0.78*t),{color:mix(h,dark?"#8a7552":"#ffffff",(dark?0.55:0.5)*t*t+0.08*t)})}
+    if(o.ring)circ(pg,cx,cy,r-o.ring/2,{borderColor:K.gold,borderWidth:o.ring});else circ(pg,cx,cy,r-0.2,{borderColor:P.rgb(1,1,1),borderWidth:0.4,borderOpacity:dark?0.18:0.5});
+    pg.drawEllipse({x:cx-r*0.18,y:cy+r*0.46,xScale:r*0.52,yScale:r*0.24,color:P.rgb(1,1,1),opacity:dark?0.14:0.42});
+    icon(pg,n,cx+r*0.04,cy-r*0.07,isz||r*1.15,P.rgb(0,0,0),2.4,0.22);icon(pg,n,cx,cy,isz||r*1.15,fg,2.2)};
   const pill=(pg,s,x,y,o={})=>{const sz=o.sz||5.6,f=o.f||B,ls=o.ls??0.34;const w=wOf(s,f,sz,ls)+(o.icon?sz*1.6:0)+mm(3.6),h=o.h||sz+mm(1.7);const x0=o.a==="r"?x-w:o.a==="c"?x-w/2:x;
     rr(pg,x0,y,w,h,h/2,{color:o.bg||K.amberBg,borderColor:o.bd,borderWidth:o.bd?0.55:0,opacity:o.op});let tx=x0+mm(1.8);if(o.icon){icon(pg,o.icon,tx+sz*0.55,y+h/2,sz*1.2,o.ic||o.c,2.4);tx+=sz*1.6}
     T(pg,s,tx,y+h/2-sz*0.36,sz,f,{c:o.c||K.amberTx,ls});return w};
@@ -140,7 +147,7 @@ async function rcPdfLux(d){
     /* right contact block */
     const rx=W-MX;const s1=full?11.5:10;const lines=full?[s1,8.6,6.8,6.6]:[s1,8.6,6.6];const gap=mm(1.4);const bh=lines.reduce((a,b)=>a+b,0)+gap*(lines.length-1);let yy=cy+bh/2-s1*0.8;
     {const p="+91 76786 16311";const w=wOf(p,B,s1);T(pg,p,rx,yy,s1,B,{a:"r",c:K.white,ls:0.2});link(pg,rx-w,yy-2,w,s1+3,"tel:+917678616311");const r=mm(2.5);
-      const c2=rx-w-mm(1.8)-r,c1=c2-2*r-mm(1);badge(pg,"phone",c2,yy+s1*0.34,r,K.gold,K.ink,r*1.1);badge(pg,"wa",c1,yy+s1*0.34,r,K.wa,K.white,r*1.2);link(pg,c1-r,yy+s1*0.34-r,2*r,2*r,"https://wa.me/917678616311");
+      const c2=rx-w-mm(1.8)-r,c1=c2-2*r-mm(1);badge(pg,"phone",c2,yy+s1*0.34,r,K.gold,K.ink,r*1.1,{onDark:1});badge(pg,"wa",c1,yy+s1*0.34,r,K.wa,K.white,r*1.2,{onDark:1});link(pg,c1-r,yy+s1*0.34-r,2*r,2*r,"https://wa.me/917678616311");
       var bl=c1-r-mm(5)}
     yy-=gap+8.6;{const p="+91 82871 43448";const w=wOf(p,R,8.6);T(pg,p,rx,yy,8.6,R,{a:"r",c:hex("#e6dcc6")});icon(pg,"phone",rx-w-mm(1.5)-mm(1.5),yy+3,mm(3),K.gold2,2);link(pg,rx-w,yy-2,w,11,"tel:+918287143448")}
     if(full){yy-=gap+6.8;const a="www.svscreens.in",b="info@svscreens.in";const wa_=wOf(a,R,6.8);T(pg,a,rx,yy,6.8,R,{a:"r",c:hex("#c9bda4")});icon(pg,"globe",rx-wa_-mm(1.1)-mm(1.35),yy+2.4,mm(2.7),K.gold2,2);
@@ -170,7 +177,7 @@ async function rcPdfLux(d){
     if(al.length){ly-=mm(4);badge(pg,"pin",lx+mm(2.5),ly+3,mm(2.5),K.cream,K.gold3,mm(2.8));al.forEach((l,i)=>T(pg,l,lx+mm(7),ly-i*11,8.2,R,{c:K.text}));ly-=al.length*11}
     if(d.gstin)T(pg,"GSTIN  "+U(d.gstin).replace(/\s+/g,""),lx,yb+mm(3.5),7.4,S,{c:K.gold3,ls:0.4});
     let ry=yb+ch/2+(rightH-mm(7))/2;const rx0=MX+lw+mm(5),rx1=MX+CW-mm(5);
-    refs.forEach(([ic,k,v],i)=>{const n=rH[i],rowH=mm(3.5)+8+(n-1)*9.6;const top=ry;const cyy=top-rowH/2;icon(pg,ic,rx0+mm(1.5),cyy,mm(3),K.gold,2);T(pg,k,rx0+mm(4.6),cyy-2.3,6.6,S,{c:K.muted,ls:6.6*0.14,max:mm(32)});
+    refs.forEach(([ic,k,v],i)=>{const n=rH[i],rowH=mm(3.5)+8+(n-1)*9.6;const top=ry;const cyy=top-rowH/2;badge(pg,ic,rx0+mm(1.9),cyy,mm(2.1),"#efe3c8",K.gold3,mm(2.5));T(pg,k,rx0+mm(5.4),cyy-2.3,6.6,S,{c:K.muted,ls:6.6*0.14,max:mm(32)});
       const L=wrap(v,B,8,vw).slice(0,2);L.forEach((l,j)=>T(pg,l,rx1,cyy+(L.length-1)*4.8-j*9.6-2.8,8,B,{a:"r",c:K.ink,max:vw}));if(i<refs.length-1)ln(pg,rx0,top-rowH,rx1,top-rowH,0.57,K.line,{dash:[1.6,1.6]});ry-=rowH});
     y=yb-mm(4)}
   /* size note */
@@ -247,7 +254,7 @@ async function rcPdfLux(d){
         T(pg,b,cx,ty-mm(1.8)-11,12,B,{a:"c",c:K.ink,max:cw-mm(4)});T(pg,c,cx,sy-sh+mm(3.4),6,R,{a:"c",c:K.muted,max:cw-mm(3)})})}
     /* charges box */
     {const x=MX+lw+gap;rr(pg,x,top-totH,rw,totH,mm(1.5),{color:K.ink});let yy=top;
-      [...ch,...extra].forEach(([ic,k,v])=>{const cy=yy-trH/2;icon(pg,ic,x+mm(4.5)+mm(1.6),cy,mm(3.2),K.gold2,2);T(pg,k,x+mm(10),cy-2.6,7.6,R,{c:K.d6,ls:0.6,max:rw-mm(38)});
+      [...ch,...extra].forEach(([ic,k,v])=>{const cy=yy-trH/2;badge(pg,ic,x+mm(4.5)+mm(2),cy,mm(2.3),"#c9a24c",K.ink,mm(2.7),{onDark:1});T(pg,k,x+mm(10.5),cy-2.6,7.6,R,{c:K.d6,ls:0.6,max:rw-mm(38)});
         if(v)T(pg,(v<0?"− ":"")+money(Math.abs(v)),x+rw-mm(4.5),cy-3,8.8,S,{a:"r",c:K.white});else T(pg,"—",x+rw-mm(4.5),cy-3,8.8,R,{a:"r",c:K.d7});ln(pg,x,yy-trH,x+rw,yy-trH,0.57,K.white,{op:0.07});yy-=trH});
       grad(pg,x,yy-gtH,rw,gtH,[[0,"#a07a2f"],[0.55,"#d4b162"],[1,"#b48a3a"]],40);const cy=yy-gtH/2;T(pg,"GRAND TOTAL",x+mm(4.5),cy+1,7.2,B,{c:K.ink,ls:7.2*0.24});
       T(pg,C.gstPct?`INCL. GST @ ${C.gstPct}%`:"+ GST @ 18% EXTRA",x+mm(4.5),cy-mm(0.6)-7,6.2,S,{c:K.ink,ls:0.37});T(pg,money(C.grand),x+rw-mm(4.5),cy-5.5,17,B,{a:"r",c:K.ink,max:rw-mm(36)});yy-=gtH;
@@ -323,7 +330,7 @@ async function rcPdfLux(d){
     if(showSteps){const st=isQ?[["check","APPROVE","Confirm sizes, colours & rates"],["rupee","BOOK",adv.chq?"Cancelled cheque to book":`Pay ${money0(adv.amt)} advance`],["factory","CRAFT","Made at our factory to your size"],["hammer","INSTALL",d.iDate?"On or before "+rcDate(d.iDate):"Within 7 days of advance"]]
         :[["check","CONFIRMED","Order & sizes approved"],["factory","CRAFT","Made at our factory to your size"],["hammer","INSTALL",d.iDate?"On "+rcDate(d.iDate):"Within 7 days of advance"],["shield","WARRANTY","Certificate after installation"]];
       const cw=CW/4,cyy=BOT+mm(2)+mm(15);for(let k=0;k<30;k++){const t=k/30;ln(pg,MX+cw/2+(CW-cw)*t,cyy,MX+cw/2+(CW-cw)*(t+1/30)+0.2,cyy,0.85,mix("#b8913d",t<0.5?"#d9b768":"#b8913d",t<0.5?t*2:(1-t)*2))}
-      st.forEach(([ic,a,b],i)=>{const cx=MX+cw*i+cw/2;circ(pg,cx,cyy,mm(3.75),{color:K.ink,borderColor:K.gold,borderWidth:1.4});icon(pg,ic,cx,cyy,mm(3.8),K.gold2,2);T(pg,a,cx,cyy-mm(3.75)-mm(1.6)-7,7,B,{a:"c",c:K.ink,ls:7*0.24});T(pg,b,cx,cyy-mm(3.75)-mm(1.6)-7-9,6.4,R,{a:"c",c:K.muted,max:cw-mm(3)})})}
+      st.forEach(([ic,a,b],i)=>{const cx=MX+cw*i+cw/2;badge(pg,ic,cx,cyy,mm(3.9),K.ink,K.gold2,mm(3.8),{ring:1.4});T(pg,a,cx,cyy-mm(3.75)-mm(1.6)-7,7,B,{a:"c",c:K.ink,ls:7*0.24});T(pg,b,cx,cyy-mm(3.75)-mm(1.6)-7-9,6.4,R,{a:"c",c:K.muted,max:cw-mm(3)})})}
     return total};
   {const avail=y-BOT;let tsz=7.1,steps=true;if(p2(tsz,true,false)>avail)steps=false;while(p2(tsz,steps,false)>avail&&tsz>6.2)tsz-=0.1;p2(tsz,steps,true)}
   /* ---------- 4 · TECHNICAL DRAWINGS (3 per page, cards share the page height) ---------- */
@@ -339,7 +346,7 @@ async function rcPdfLux(d){
     yy-=mm(7);orn(pg,W/2,yy);yy-=mm(8);
     const why=[["factory","Direct manufacturer","Factory pricing, no middlemen"],["layers","Jindal aluminium","Premium sections & accessories"],["ruler","Made to measure","Every piece custom-built to your opening"],["award",wy?`Up to ${wy}-year warranty`:"Written warranty","Certificate issued after installation"],["team","Own installation team","Trained, uniformed, on time"],["headset","Service & support","One call, we are there"]];
     const cw=(W-mm(44)-mm(6))/2,chh=mm(19);why.forEach(([ic,a,b],i)=>{const x=mm(22)+(i%2)*(cw+mm(6)),yt=yy-Math.floor(i/2)*(chh+mm(6));rect(pg,x,yt-chh,cw,chh,{color:K.why,borderColor:K.gold,borderWidth:0.7,borderOpacity:0.6});rect(pg,x,yt-chh,mm(1),chh,{color:K.gold});
-      circ(pg,x+mm(5)+mm(4.5),yt-chh/2,mm(4.5),{borderColor:K.gold,borderWidth:0.85});icon(pg,ic,x+mm(5)+mm(4.5),yt-chh/2,mm(4.2),K.gold2,2);T(pg,a,x+mm(18),yt-chh/2+1.5,12.5,C7,{c:K.white,max:cw-mm(22)});T(pg,b,x+mm(18),yt-chh/2-9,7,R,{c:K.d5,max:cw-mm(22)})});
+      badge(pg,ic,x+mm(5)+mm(4.5),yt-chh/2,mm(4.5),"#c9a24c",K.ink,mm(4.4),{onDark:1});T(pg,a,x+mm(18),yt-chh/2+1.5,12.5,C7,{c:K.white,max:cw-mm(22)});T(pg,b,x+mm(18),yt-chh/2-9,7,R,{c:K.d5,max:cw-mm(22)})});
     yy-=3*chh+2*mm(6);
     try{yy-=mm(18);const sc=4,cv=document.createElement("canvas");cv.width=1100*sc;cv.height=64*sc;const g=cv.getContext("2d");g.scale(sc,sc);g.fillStyle="#d9b768";g.textAlign="center";g.textBaseline="middle";
       try{const fnt=new FontFace("SvDeva","url(rcpt/deva-600.ttf)",{weight:"600"});await fnt.load();document.fonts.add(fnt)}catch(_){}
@@ -384,7 +391,7 @@ async function rcPdfLux(d){
   function tone(n){n=String(n||"").toUpperCase();return /WHITE|SAFED/.test(n)?hex("#ece9e2"):/BLACK|KAALA|KALA/.test(n)?hex("#24211c"):/CHAMPAGNE/.test(n)?hex("#cdbf9c"):/WOOD/.test(n)?hex("#8b4f2a"):/BROWN|COFFEE/.test(n)?hex("#7a5236"):/GR[AE]Y|SILVER|CHARCOAL/.test(n)?hex("#8d9093"):/IVORY|CREAM|BEIGE|OFF/.test(n)?hex("#e8dcc0"):/BLUE/.test(n)?hex("#5577a0"):hex("#3a342a")}
   /* product reading of a row (kept from v2, extended with the website configurator's products) */
   function info(r){const JX={details:[d.notes,d.band].join(" "),product:d.band||""};const t=[r.d,r.loc,r.var,r.op,d.band].join(" ").toUpperCase();let f={};try{f=icRowFlags(r,JX)}catch(_){}const combo=(()=>{try{return icCombo(r)}catch(_){return false}})();
-    const kind=/SECURITY/.test(r.d.toUpperCase())?"security":/FROST|FRUST/.test(t)&&/PANEL|FOLD|CRYSTAL|ACRYLIC/.test(t)?"fold":/CRYSTAL|ACRYLIC|FOLDING/.test(t)?"fold":/DUET/.test(t)?"duet":/INVISIBLE|GRILL/.test(t)?"grill":/ZEBRA|BLIND/.test(t)?"zebra":combo||/4\s*-?\s*PANEL|FOUR\s*PANEL/.test(t)&&/HONEY/.test(t)?"combo":f.honey||/HONEYCOMB/.test(r.d.toUpperCase())?"honey":/WINDOW/.test(t)?"window":"pleat";
+    const kind=/SECURITY/.test(r.d.toUpperCase())?"security":/FROST|FRUST/.test(t)&&/PANEL|FOLD|CRYSTAL|ACRYLIC/.test(t)?"fold":/CRYSTAL|ACRYLIC|FOLDING/.test(t)?"fold":/DUET/.test(t)?"duet":/INVISIBLE|GRILL/.test(t)?"grill":/ZEBRA|BLIND/.test(t)?"zebra":combo||String(r.op||"").toUpperCase()==="4P"||/4\s*-?\s*PANEL|FOUR\s*PANEL/.test(t)&&/HONEY/.test(t)?"combo":f.honey||/HONEYCOMB/.test(r.d.toUpperCase())?"honey":/WINDOW/.test(t)?"window":"pleat";
     const pm=t.match(/\b(\d|TWO|THREE|FOUR|FIVE|SIX)\s*-?\s*PANEL/);let panels=pm?({TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6}[pm[1]]||+pm[1]):f.dbl||/DOUBLE/.test(t)?2:1;if(kind==="fold")panels=pm?panels:Math.max(2,Math.round(r.w/75));
     let op=String(r.op||"").toUpperCase();if(!op)op=/TWO\s*-?\s*WAY|FREEDOM/.test(t)?"TW":/CENT(RE|ER)|MIDDLE|BEECH/.test(t)?"C":/R\s*-?\s*TO\s*-?\s*L|RIGHT\s*TO\s*LEFT|\bRTL\b/.test(t)?"RL":/L\s*-?\s*TO\s*-?\s*R|LEFT\s*TO\s*RIGHT|\bLTR\b/.test(t)?"LR":"";
     const opAuto=!op;if(kind==="security"&&/^H/.test(op||""))op=op==="HR"?"RL":"LR";if(!op)op=kind==="security"?"LR":kind==="grill"||kind==="zebra"?"FIX":panels>=2&&kind!=="fold"?"C":"LR";if(op==="C"&&panels<2&&!["security","fold"].includes(kind))panels=2;
@@ -421,7 +428,7 @@ async function rcPdfLux(d){
     else{const P_=I.kind==="honey"?fabPanel:meshPanel;if(I.op==="TW")P_(ix,iy,iw,ih,null,null),[ix,ix+iw-4].forEach(hx=>{rect(pg,hx,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.2,iy+ih*0.45,1.6,ih*0.12,{color:K.gold})});
       else if(I.op==="C"&&n>=2){const pw=iw/n;for(let k=0;k<n;k++){const left=k<n/2;P_(ix+k*pw,iy,pw,ih,left?(k===0?"l":null):(k===n-1?"r":null),left&&k===Math.floor(n/2)-1?"r":!left&&k===Math.floor(n/2)?"l":null)}}
       else P_(ix,iy,iw,ih,I.op==="RL"?"r":"l",I.op==="RL"?"l":"r");if(I.op==="TW")label="FREEDOM TWO-WAY"}
-    if(!["security","fold","grill","zebra"].includes(I.kind)){rect(pg,fx,fy,fw,botH,{color:I.sleek?K.gold:PC});if(I.sleek)label=label||"SLEEK BOTTOM TRACK"}
+    if(!["security","fold","grill","zebra"].includes(I.kind)){rect(pg,fx,fy,fw,botH,{color:I.sleek?K.gold:PC});if(I.sleek)label=label?label+" · 10 MM SLEEK BOTTOM":"10 MM SLEEK BOTTOM"}
     rect(pg,fx-1.5,fy-1.4,fw+3,1.4,{color:K.gold3});
     /* opening arrows */
     {const oy=fy+fh+(I.kind==="fold"?11:6),c=K.gold3;const A=(x1,x2)=>{ln(pg,x1,oy,x2,oy,1,c);arrow(pg,x2,oy,x2>x1?"r":"l",c,3.6)};
@@ -438,14 +445,14 @@ async function rcPdfLux(d){
     T(pg,descOf(r),x+mm(4)+cw_+mm(3),top-hh/2-2.8,8,S,{c:K.white,ls:8*0.12,max:w-cw_-mm(52)});if(r.loc)pill(pg,U(r.loc),x+w-mm(4),top-hh/2-mm(2.1),{a:"r",bg:hex("#3a3123"),c:K.gold2,sz:5.8,ls:5.8*0.16,icon:"pin",ic:K.gold2,h:mm(4.2)});
     const spW=mm(72),cvW=w-spW,by=top-ch,bh=ch-hh;/* canvas with 5 mm grid */
     rect(pg,x+0.35,by+0.35,cvW-0.35,bh-0.35,{color:hex("#fdfbf6")});for(let gx=x+mm(5);gx<x+cvW;gx+=mm(5))ln(pg,gx,by+0.4,gx,by+bh,0.42,K.line2);for(let gy=by+mm(5);gy<by+bh;gy+=mm(5))ln(pg,x+0.4,gy,x+cvW,gy,0.42,K.line2);ln(pg,x+cvW,by,x+cvW,by+bh,0.57,K.line);
-    const opT={C:"CENTRE OPENING",LR:"OPENS L → R",RL:"OPENS R → L",TW:"FREEDOM TWO-WAY",FIX:"FIXED"}[I.op]||"OPENS L → R";const tags=[I.kind==="security"?"SLIDING FOLDING":I.kind==="fold"?(I.op==="C"?"CENTRE OPENING":opT):opT,"NOT TO SCALE"];let tx=x+mm(3);
+    const opT={C:"CENTRE OPENING",LR:"OPENS L → R",RL:"OPENS R → L",TW:"FREEDOM TWO-WAY",FIX:"FIXED","4P":"4-PANEL · CENTRE OPENING"}[I.op]||"OPENS L → R";const tags=[I.kind==="security"?"SLIDING FOLDING":I.kind==="fold"?(I.op==="C"?"CENTRE OPENING":opT):opT,"NOT TO SCALE"];let tx=x+mm(3);
     tags.forEach(t=>{const tw=wOf(t,B,5.8,5.8*0.12)+mm(3.2);rr(pg,tx,top-hh-mm(2.5)-mm(4.2),tw,mm(4.2),mm(0.8),{color:K.white,borderColor:K.gold,borderWidth:0.57});T(pg,t,tx+mm(1.6),top-hh-mm(2.5)-mm(2.1)-2.1,5.8,B,{c:K.gold3,ls:5.8*0.12});tx+=tw+mm(1.2)});
     door(pg,r,I,x+mm(2),by+mm(2),cvW-mm(4),bh-mm(9.5));
     /* spec column */
     const sx=x+cvW+mm(4),sw=spW-mm(8);const tbH=mm(9.6);const unitA=Math.round(rcUnitArea(r.w,r.h,minOf(r))*100)/100;
-    const spec=[["WIDTH",`${r.w.toFixed(1)} cm · ${inch(r.w)}`],["HEIGHT",`${r.h.toFixed(1)} cm · ${inch(r.h)}`],["CHARGEABLE SLAB",`${rcSlab(r.w)}″ × ${rcSlab(r.h)}″`],["AREA · QTY",`${(r.isA?r.area:unitA).toFixed(2)} sq.ft · ${num(r.q)} ${Number(r.q)>1?"PCS":"PC"}`],["PROFILE · MESH COLOUR",U(r.col)],["SYSTEM",U(I.mt)||"—"],["BOTTOM",I.kind==="security"||I.kind==="fold"?"FOLDING TRACK":I.kind==="grill"||I.kind==="zebra"?"—":I.sleek?"SLEEK BOTTOM TRACK":"STANDARD TRACK"]];
+    const spec=[["WIDTH",`${r.w.toFixed(1)} cm · ${inch(r.w)}`],["HEIGHT",`${r.h.toFixed(1)} cm · ${inch(r.h)}`],["CHARGEABLE SLAB",`${rcSlab(r.w)}″ × ${rcSlab(r.h)}″`],["AREA · QTY",`${(r.isA?r.area:unitA).toFixed(2)} sq.ft · ${num(r.q)} ${Number(r.q)>1?"PCS":"PC"}`],["PROFILE · MESH COLOUR",U(r.col)],["SYSTEM",U(I.mt)||"—"],["BOTTOM",I.kind==="security"||I.kind==="fold"?"FOLDING TRACK":I.kind==="grill"||I.kind==="zebra"?"—":I.sleek?"10 MM SLEEK BOTTOM":"STANDARD TRACK"]];spec.splice(4,0,["TYPE",(confOf(r)[0]||"").replace(/\s·\s/," · ")]);
     const avail=bh-mm(4.8)-tbH-mm(2);const rh=Math.min(avail/spec.length,mm(7.4));let sy=top-hh-mm(2.4)-(avail-rh*spec.length)/2;
-    spec.forEach(([a,b],k)=>{const cy=sy-rh/2;T(pg,a,sx,cy-2,5.9,S,{c:K.muted,ls:5.9*0.14,max:mm(30)});if(k===4&&!b)pill(pg,"TO CONFIRM",sx+sw,cy-4.2,{a:"r",bd:K.amberBd});else T(pg,b||"—",sx+sw,cy-2.5,7.2,B,{a:"r",c:K.ink,max:sw-mm(30)});
+    spec.forEach(([a,b],k)=>{const cy=sy-rh/2;T(pg,a,sx,cy-2,5.9,S,{c:K.muted,ls:5.9*0.14,max:mm(30)});if(a==="PROFILE · MESH COLOUR"&&!b)pill(pg,"TO CONFIRM",sx+sw,cy-4.2,{a:"r",bd:K.amberBd});else T(pg,b||"—",sx+sw,cy-2.5,7.2,B,{a:"r",c:K.ink,max:sw-mm(30)});
       if(k<spec.length-1)ln(pg,sx,sy-rh,sx+sw,sy-rh,0.57,K.line,{dash:[1.6,1.6]});sy-=rh});
     rr(pg,sx,by+mm(2.4),sw,tbH,mm(0.8),{color:K.ink});T(pg,"SV SCREENS",sx+mm(3),by+mm(2.4)+tbH-mm(1.6)-6.4,7.6,C7,{c:K.gold2,ls:7.6*0.24});T(pg,`DWG ${label}/${code} · ${dateS}`,sx+mm(3),by+mm(2.4)+mm(1.8),5.8,R,{c:K.d2,ls:0.46,max:sw-mm(6)})}
   function careCard(pg,top,ch){const x=MX,w=CW,hh=mm(8.5);rr(pg,x,top-ch,w,ch,mm(1.5),{color:K.white,borderColor:K.line,borderWidth:0.7});rect(pg,x,top-hh,w,hh,{color:K.ink});
