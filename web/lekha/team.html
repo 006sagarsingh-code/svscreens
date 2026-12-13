@@ -4441,23 +4441,40 @@ async function rcPdfLux(d){
     const L=wrap(nt,R,6.9,CW-mm(14),0.4).slice(0,2);const h=mm(4.4)+L.length*9;rect(pg,MX,y-h,CW,h,{color:K.cream2});rect(pg,MX,y-h,mm(0.8),h,{color:K.gold});icon(pg,"info",MX+mm(5.6),y-h/2,mm(3.2),K.gold3,2);
     L.forEach((l,i)=>T(pg,l,MX+mm(9),y-h/2+(L.length-1)*4.5-i*9-2.4,6.9,R,{c:K.text,ls:0.4}));y-=h+mm(3.5)}
   /* items table */
-  const CL=[8,0,23,25,15,10,16,21].map(mm);CL[1]=CW-CL.reduce((a,b)=>a+b,0);const CX=[];{let x=MX;CL.forEach(w=>{CX.push(x);x+=w})}
+  const CL=[8,0,36,24,14,10,15,21].map(mm);CL[1]=CW-CL.reduce((a,b)=>a+b,0);const CX=[];{let x=MX;CL.forEach(w=>{CX.push(x);x+=w})}
   const cap=band.length?band.map(U).join(" · "):"";
   const thead=()=>{if(cap){const h=mm(7.4);rect(pg,MX,y-h,CW,h,{color:K.ink2});T(pg,cap,W/2,y-h/2-2.5,7,B,{a:"c",c:K.gold2,ls:7*0.26,max:CW-20});y-=h}
     const h=mm(9.6);rect(pg,MX,y-h,CW,h,{color:K.ink});const HD=[["#"],["DESCRIPTION & LOCATION"],["COLOUR"],["SIZE (CM)","W × H"],["AREA","SQ.FT"],["QTY"],["RATE"],["AMOUNT ₹"]];
     HD.forEach((L,i)=>{const a=i===1?"l":i===7?"r":"c";const x=a==="l"?CX[i]+mm(2):a==="r"?CX[i]+CL[i]-mm(3.5):CX[i]+CL[i]/2;L.forEach((s,j)=>T(pg,s,x,y-h/2+(L.length-1)*3.9-j*7.8-2.2,6.2,S,{a,c:hex("#e9dfca"),ls:6.2*0.14}))});y-=h};
   const brk=need=>{if(y-need<BOT){pg=newPage();y=header(pg,false,true);thead();return true}return false};
   const descW=CL[1]-mm(3.2);
-  const rowLayout=r=>{const t=descOf(r);let L=wrap(t,B,8.4,descW,0.17);if(L.length>2)L=[L[0],L.slice(1).join(" ")];const sub=r.w>0&&r.h>0?`${inch(r.w)} × ${inch(r.h)} · SLAB ${rcSlab(r.w)}″ × ${rcSlab(r.h)}″`:"";
-    const hasLine2=!!(r.loc||sub);return {L,sub,h:mm(3.4)*2+L.length*10.4+(hasLine2?mm(1.4)+8.6:0)}};
-  const colCell=(r,cx,cy,maxW)=>{const c=U(r.col);if(!c&&!r.isA){T(pg,"—",cx,cy-3,8.4,R,{a:"c",c:K.muted});return}if(!c){pill(pg,"TO CONFIRM",cx,cy-4.3,{a:"c",bd:K.amberBd});return}
+  /* product name only · location · configuration chips (sizes & slab live in the drawings) */
+  const prodName=r=>{let t=U(String(r.d||"").replace(/\(.*?\)/g," ").split(/\s+-\s+/)[0]);t=t.replace(/\b(SINGLE|DOUBLE)\s+DOOR\b/,"").replace(/\s{2,}/g," ").trim();if(/^PLEATED MESH$/.test(t))t="PLEATED MESH DOOR";return t||descOf(r)};
+  const confOf=r=>{if(!r.isA)return [];const I=info(r),t=U([r.d,r.var].join(" "));const c=[];
+    if(I.kind==="security")c.push("SLIDING FOLDING · WITH LOCK");
+    else if(I.kind==="fold")c.push(I.op==="C"?"FOLDING · CENTRE OPENING":I.op==="RL"?"FOLDING · OPENS R → L":"FOLDING · OPENS L → R");
+    else if(I.kind==="combo")c.push("4-PANEL · HONEYCOMB + MESH");
+    else if(I.kind==="grill")c.push("FIXED · SS WIRE");else if(I.kind==="zebra")c.push("ROLLER BLIND");
+    else{const win=I.kind==="window";if(I.op==="TW")c.push("FREEDOM · TWO-WAY");else if(I.op==="C")c.push((I.panels>2?I.panels+"-PANEL":win?"DOUBLE WINDOW":"DOUBLE DOOR")+" · CENTRE OPENING");else c.push((win?"SINGLE WINDOW":"SINGLE DOOR")+(I.op==="RL"?" · OPENS R → L":" · OPENS L → R"))}
+    if(I.sleek)c.push("10 MM SLEEK BOTTOM");if(I.kind==="duet")c.push("DUAL LAYER · FABRIC + MESH");return c};
+  const rowLayout=r=>{const t=r.isA?prodName(r):descOf(r);let L=wrap(t,B,8.4,descW,0.17);if(L.length>2)L=[L[0],L.slice(1).join(" ")];const chips=confOf(r);
+    return {L,chips,h:mm(3.4)*2+L.length*10.4+(r.loc?mm(1.5)+10.6:0)+(chips.length?mm(1.4)+10.2:0)}};
+  const colLines=r=>{const c=U(r.col);if(!c)return null;const I=info(r);const parts=c.split(/\s*\/\s*/).filter(Boolean);const pc=U(I.pc)||parts[0]||"",mc=U(I.mc).replace(/\s+/g," ")||parts[1]||"";const L=[["PROFILE",pc,pc]];
+    if(I.kind==="fold")L.push(["SHUTTER",I.frosted?"FROSTED · NON-TRANSPARENT":"CLEAR · TRANSPARENT",I.frosted?"WHITE":"CLEAR"]);
+    else if(I.kind==="security")L.push(["JAALI","BLACK SECURITY MESH","BLACK"]);
+    else if(I.kind==="duet"||I.kind==="combo"){L.push(["MESH",parts[1]||mc,parts[1]||mc]);if(parts[2])L.push(["FABRIC",parts[2],parts[2]])}
+    else if(I.kind==="honey")L.push(["FABRIC",mc,mc]);else if(I.kind==="zebra")L.push(["FABRIC",mc,mc]);else if(I.kind==="grill")L.push(["WIRE","SS-316 STEEL","GREY"]);else if(mc)L.push(["MESH",mc,mc]);
+    return L.filter(x=>x[1])};
+  const colCell=(r,cx,cy,maxW)=>{if(r.isA){const L=colLines(r);if(L){const lh=10.5,x0=cx-maxW/2+mm(0.6);let yy=cy+(L.length-1)*lh/2;L.forEach(([k,v,sw])=>{circ(pg,x0+mm(1.1),yy,mm(1.1),{color:/CLEAR/.test(sw)?hex("#dfeaf1"):tone(sw),borderColor:hex("#cbbf a5".replace(" ","")),borderWidth:0.5});
+        T(pg,k,x0+mm(3.2),yy-1.7,4.7,S,{c:K.muted,ls:0.3});T(pg,v,x0+mm(12.6),yy-2.2,6.2,B,{c:K.ink,max:maxW-mm(13.2)});yy-=lh});return}}const c=U(r.col);if(!c&&!r.isA){T(pg,"—",cx,cy-3,8.4,R,{a:"c",c:K.muted});return}if(!c){pill(pg,"TO CONFIRM",cx,cy-4.3,{a:"c",bd:K.amberBd});return}
     const parts=c.split(/\s*\/\s*/).filter(Boolean).slice(0,3);const sw=mm(2.2);const tw=Math.min(wOf(c,S,6.6),maxW-parts.length*(sw+1)-2);const tot=parts.length*(sw+1.2)+1.5+tw;let x=cx-tot/2;
     parts.forEach(p=>{circ(pg,x+sw/2,cy,sw/2,{color:tone(p),borderColor:K.line,borderWidth:0.5});x+=sw+1.2});T(pg,c,x+1.5,cy-2.3,6.6,S,{c:K.text,max:tw})};
   let zebra=0;
   const drawRow=(r,idx,lay)=>{const h=lay.h;brk(h);const yb=y-h;const hl=isQ?null:RC_HL[r.hl];rect(pg,MX,yb,CW,h,{color:hl?P.rgb(...hl.rgb):(zebra%2?K.cream2:K.white)});ln(pg,MX,yb,MX+CW,yb,0.57,K.line2);zebra++;
     const cy=yb+h/2;T(pg,String(idx).padStart(2,"0"),CX[0]+CL[0]/2,cy-3,9,B,{a:"c",c:K.gold});
-    let ty=y-mm(3.4)-8.2;lay.L.forEach(l=>{T(pg,l,CX[1]+mm(1.6),ty,8.4,B,{c:K.ink,ls:0.17,max:descW});ty-=10.4});
-    if(r.loc||lay.sub){ty-=mm(1.4)-10.4+8.6;let x=CX[1]+mm(1.6);if(r.loc)x+=pill(pg,U(r.loc),x,ty-1.6,{bg:K.ink,c:K.gold2,sz:5.8,ls:5.8*0.16,icon:"pin",ic:K.gold2})+mm(1.6);if(lay.sub)T(pg,lay.sub,x,ty+0.6,6.1,R,{c:K.muted,max:CX[1]+CL[1]-x-mm(1)})}
+    let yc=y-mm(3.4);lay.L.forEach((l,k)=>T(pg,l,CX[1]+mm(1.6),yc-8.2-k*10.4,8.4,B,{c:K.ink,ls:0.17,max:descW}));yc-=lay.L.length*10.4;
+    if(r.loc){yc-=mm(1.5)+10.6;pill(pg,U(r.loc),CX[1]+mm(1.6),yc,{bg:K.ink,c:K.gold2,sz:5.8,ls:5.8*0.16,icon:"pin",ic:K.gold2,h:10.6})}
+    if(lay.chips.length){yc-=mm(1.4)+10.2;let x=CX[1]+mm(1.6);lay.chips.forEach(c=>{const w=wOf(c,S,6,0.3)+mm(3.6);if(x+w>CX[1]+CL[1])return;rr(pg,x,yc,w,10.2,5.1,{color:K.cream,borderColor:K.line,borderWidth:0.57});T(pg,c,x+mm(1.8),yc+3.2,6,S,{c:K.text,ls:0.3});x+=w+mm(1.4)})}
     colCell(r,CX[2]+CL[2]/2,cy,CL[2]-4);
     const u=unitOf(r);
     if(r.isA){T(pg,r.w>0&&r.h>0?`${r.w.toFixed(1)} × ${r.h.toFixed(1)}`:"—",CX[3]+CL[3]/2,cy-3,8.8,B,{a:"c",c:K.ink,max:CL[3]-4});
