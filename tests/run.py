@@ -37,6 +37,9 @@ EXPECT = {  # test file -> strings that must appear in its output
   "kal.py": ["KAL OK"],
   "ate.py": ["ATE OK"],
   "pub.py": ['"me": {"id": "s1"'],
+  "gadbad.py": ["BANNER: True","FAR BLOCK: True | saved: False","PINREQ: 1 True","DEP BLOCK: True","NEAR OK: True","NEWPIN: [28.53, 77.19]","OVF: True | NO 1:30 AM: True","OWNER NOT LATE: True","PINCARD: True | MAT LATE: True True","PIN FIXED: True","PIN HEALED: [28.53, 77.19]","MAT RECEIVED: received","SHIFTED: True | left today: 0"],
+  "simple.py": ["INST NO JOBS TAB: True | HISAAB: True | NO JOB LIST: True","OT LIVE: ⏱ Overtime chal raha hai: 37m","SAID OUT: True","SALES JOBS TAB: True | SAID IN5: True","OF BTN: True | none for installer: True","OWNER BANNER: True","OWNER SAVED: True 1 True"],
+  "checkio.py": ["LL NUM: [28.721195,77.8485201]","CHECKIN: True","REACHED: True","DONE: True","CHECKOUT: True","OUT SAVED: Jhansi | tag: True","NOTIF READ (old,dupOld,dupNew,new): [1, 1, 0, 0]","OUT BANNER: True","OUT CHECKIN: True auto 🧳 Outstation – Jhansi"],
   "notif.py": [],
   "native.py": [],
 }

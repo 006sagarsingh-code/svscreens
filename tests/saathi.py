@@ -9,11 +9,11 @@ with sync_playwright() as p:
     pg=mk(ctx);pg.add_init_script("window.__said=[];Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{cancel(){},getVoices(){return []},speak(u){window.__said.push(u.text)}}});window.SpeechSynthesisUtterance=function(t){this.text=t}")
     pg.goto(ORIGIN+"manifest.json");pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s));localStorage.setItem('svs-perm-v1','1')}",SEED)
     as_user(pg,"govind");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(9000)
-    t1=pg.inner_text(".saa .saat") if pg.query_selector(".saa .saat") else "";print("FIELD:",t1)
+    pg.evaluate("svAiToggle(true)");pg.wait_for_timeout(500);t1=pg.inner_text("#svAiPop .saat") if pg.query_selector("#svAiPop .saat") else "";print("FIELD:",t1)
     pg_said=pg.evaluate("window.__said");print("SAID:",pg_said)
     shot(pg,"saathi")
     pg.click("#saaOff") if False else None
-    pg.evaluate("localStorage.setItem('svs-saathi','off');render()");pg.wait_for_timeout(500);print("OFFBTN:",bool(pg.query_selector("#saaOn")))
+    pg.evaluate("localStorage.setItem('svs-saathi','off');render();svAiDraw()");pg.wait_for_timeout(500);print("OFFBTN:",bool(pg.query_selector("#saaOn")))
     b.close()
 ok="Check in" in t1 and len(pg_said)>0
 print("SAATHI OK" if ok else "SAATHI FAIL");print("ERRORS:",[e for e in errors if "404" not in e and "Failed to load" not in e][:6])

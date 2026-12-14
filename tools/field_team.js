@@ -12,7 +12,7 @@ const _renderJobT=renderJob;renderJob=function(slug,id){_renderJobT(slug,id);con
   if($("jPY"))$("jPY").onclick=()=>teamTool("pay",s);
   if($("jEX"))$("jEX").onclick=()=>teamTool("exp",s);
   if($("jWC"))$("jWC").onclick=()=>teamTool("wc",s);if($("jQT"))$("jQT").onclick=()=>teamTool("q",s);if($("jQ"))$("jQ").onclick=()=>teamTool("q",s)};
-const _renderExecT=renderExec;renderExec=function(slug){_renderExecT(slug);if(JOPEN||TTAB!=="home"||!execBy(slug)||isFactory(slug))return;
+const _renderExecT=renderExec;renderExec=function(slug){_renderExecT(slug);if(JOPEN||TTAB!=="home"||!execBy(slug)||isFactory(slug)||(simpleOn()&&isInst(slug)))return;
   if($("tQuote"))$("tQuote").onclick=()=>teamTool("q");
   const v=$("view");if(!v||$("tTool"))return;const nxt=v.querySelector(".sec")||v.querySelector(".tstats");
   const h=isInst(slug)?`<button class="ttool anim" id="tTool"><i>🛡</i><div><b>Warranty certificates</b><span>Make & send after installation</span></div><em>›</em></button>`:`<button class="ttool anim" id="tTool"><i>🧮</i><div><b>My quotations</b><span>Make new · see approved · download PDF</span></div><em>›</em></button>`;
@@ -270,9 +270,9 @@ function facBind(){document.querySelectorAll("[data-fqt]").forEach(b=>b.onclick=
   document.querySelectorAll("[data-fqr]").forEach(b=>b.onclick=()=>facShortSet(b.dataset.fqr,"received").then(()=>toast("✓ Marked received")));
   document.querySelectorAll("[data-fqph]").forEach(b=>b.onclick=()=>facReadyPhoto(b.dataset.fqph));
   document.querySelectorAll("[data-fqp]").forEach(b=>b.onclick=()=>{const x=FAC.photo[facKey(b.dataset.fqp)];if(!x)return;$("sheet").innerHTML=`<h2>📦 Ready photo</h2><img src="${x.d}" style="width:100%;border-radius:16px"><button class="cbtn" id="fpC">Close</button>`;$("mask").classList.add("on");$("fpC").onclick=closeSheet});
-  document.querySelectorAll("[data-fso]").forEach(b=>b.onclick=()=>{const sid=b.dataset.fso;const eta=prompt("Expected arrival date (YYYY-MM-DD)",addDays(TODAY,1));if(eta===null)return;facShortSet(sid,"ordered",{eta:eta||""}).then(()=>toast("✓ Marked ordered"))})}
+  document.querySelectorAll("[data-fsr]").forEach(b=>b.onclick=()=>{facShortSet(b.dataset.fsr,"received",{recAt:Date.now()}).then(()=>toast("✓ Material received"))});document.querySelectorAll("[data-fso]").forEach(b=>b.onclick=()=>{const sid=b.dataset.fso;const eta=prompt("Expected arrival date (YYYY-MM-DD)",addDays(TODAY,1));if(eta===null)return;facShortSet(sid,"ordered",{eta:eta||""}).then(()=>toast("✓ Marked ordered"))})}
 function facShortCardHTML(){const S=Object.entries(FAC.short||{}).filter(([,x])=>x&&x.status!=="received").sort((a,b)=>(a[1].at||0)-(b[1].at||0));if(!S.length)return "";
-  return `<div class="card anim fqalert"><h3>🔴 Material short <span class="badge">${S.length}</span></h3>${S.map(([sid,x])=>`<div class="aprow"><div style="flex:1;min-width:0"><b>${esc(x.itemName||x.item)}</b> · ${esc(x.c||"")}<div class="sub">${esc(x.note||"")}${x.qty?" · "+esc(x.qty):""} · needed by ${esc(nice(x.needBy||TODAY))} · by ${esc(x.byName||x.by||"")}</div>${x.status==="ordered"?`<div class="sub g">Ordered · arriving ${esc(x.eta?nice(x.eta):"soon")}</div>`:""}</div>${x.status!=="ordered"?`<button class="mini" data-fso="${sid}">Ordered</button>`:""}</div>`).join("")}</div>`}
+  return `<div class="card anim fqalert"><h3>🔴 Material short <span class="badge">${S.length}</span></h3>${S.map(([sid,x])=>`<div class="aprow"><div style="flex:1;min-width:0"><b>${esc(x.itemName||x.item)}</b> · ${esc(x.c||"")}<div class="sub">${esc(x.note||"")}${x.qty?" · "+esc(x.qty):""} · needed by ${esc(nice(x.needBy||TODAY))} · by ${esc(x.byName||x.by||"")}${(x.needBy||TODAY)<TODAY?` <b style="color:var(--red)">⏰ ${Math.round((new Date(TODAY)-new Date(x.needBy))/864e5)} din late</b>`:""}</div>${x.status==="ordered"?`<div class="sub ${(x.eta&&x.eta<TODAY)||(x.needBy||TODAY)<TODAY?"r":"g"}">Ordered · ${x.eta&&x.eta<TODAY?"⚠️ "+esc(nice(x.eta))+" ko aana tha – abhi tak nahi aaya":"arriving "+esc(x.eta?nice(x.eta):"soon")}</div>`:""}</div>${x.status!=="ordered"?`<button class="mini" data-fso="${sid}">Ordered</button>`:`<button class="mini" data-fsr="${sid}" style="background:#16a34a;color:#fff">✓ Aa gaya</button>`}</div>`).join("")}</div>`}
 // factory incharge home = production queue
 if(typeof renderExec==="function"){const _renderExecFac=renderExec;renderExec=function(slug){const r=_renderExecFac.apply(this,arguments);try{if(isFactory(slug)&&(typeof TTAB==="undefined"||TTAB==="home")&&!JOPEN){facSubscribe();const v=$("view");if(v&&!v.querySelector(".fqq")){const Q=facQueue();const wrap=document.createElement("div");wrap.className="fqq";
       const LT=facLater();const byD={};Q.forEach(o=>{const k=o.due<TODAY?"late":o.due;(byD[k]=byD[k]||[]).push(o)});const dl=k=>k==="late"?"⚠️ Date nikal gayi – abhi tak install nahi":k===TODAY?"Aaj installation":k===addDays(TODAY,1)?"Kal installation":niceDay(k)+" installation";
@@ -677,16 +677,14 @@ function saaBind(slug){const n=saaNext(slug);const on=$("saaOn");if(on)on.onclic
   if($("saaOff"))$("saaOff").onclick=()=>{if(!confirm("SV AI guide band karein? More/Me se kabhi bhi wapas chalu kar sakte ho."))return;try{localStorage.setItem("svs-saathi","off");speechSynthesis.cancel()}catch(_){}render()};
   if($("saaGo"))$("saaGo").onclick=()=>{if(n.go&&$(n.go))return $(n.go).click();if(n.open){JOPEN=n.open;render();window.scrollTo(0,0);return}if(n.url)return window.open(n.url,"_blank");if(n.fn)n.fn()};
   if(SAA.last[slug]!==n.k){SAA.last[slug]=n.k;setTimeout(()=>saaSpeak(n.s),600)}}
-{const _re=renderExec;renderExec=function(slug){_re.apply(this,arguments);try{if(JOPEN||TTAB==="jobs"||TTAB==="att"||TTAB==="me")return;const v=$("view");if(!v||!execBy(slug))return;
-  const th=v.querySelector(".thead");const html=saaCard(slug);if(th)th.insertAdjacentHTML("afterend",html);else v.insertAdjacentHTML("afterbegin",html);saaBind(slug)}catch(e){console.warn("saathi",e)}}}
+{const _re=renderExec;renderExec=function(slug){_re.apply(this,arguments);try{if(JOPEN||TTAB==="jobs"||TTAB==="att"||TTAB==="me"||(simpleOn()&&isInst(slug)))return;const v=$("view");if(!v||!execBy(slug))return;
+  svAiSet("team",slug)}catch(e){console.warn("saathi",e)}}}
 /* owner: Saathi bolke batata hai poore business ka haal */
 function saaOwnerSay(){const ex=(CFG.execs||[]).filter(E=>!isFactory(E.slug));let live=0,off=0,offPlan=0,notIn=0;ex.forEach(E=>{const T=tripToday(E.slug)||{};const n=(todayList(E.slug)||[]).length;if(!T.start){if(n)notIn++;return}const st=l3State(E.slug);if(st.k==="live")live++;else if(st.k!=="off")off++;try{const I=trkInfo(E.slug);if(I&&I.off)offPlan++}catch(_){}});
   let appr=0;try{appr=pendingApprovals().length}catch(_){}const al=(typeof ownerAlerts==="function"?ownerAlerts():[]).length;
   const t=`${live} log live hain${off?`, ${off} ka signal nahi aa raha`:""}${offPlan?`, ${offPlan} plan ke bahar ruke hain`:""}${notIn?`, ${notIn} ne abhi tak din shuru nahi kiya`:""}. ${appr?appr+" attendance approval baaki. ":""}${al?al+" zaroori alert dekhiye.":""}`;
   const s=`${live} लोग लाइव हैं${off?`, ${off} का सिग्नल नहीं आ रहा`:""}${offPlan?`, ${offPlan} प्लान के बाहर रुके हैं`:""}${notIn?`, ${notIn} ने अभी तक दिन शुरू नहीं किया`:""}। ${appr?appr+" अटेंडेंस अप्रूवल बाकी। ":""}${al?al+" ज़रूरी अलर्ट देखिए।":""}`;return {t,s}}
-{const _ro=renderOwner;renderOwner=function(){_ro.apply(this,arguments);try{if(!isOwner)return;const v=$("view");const k=v&&v.querySelector(".kpis");if(!k)return;const o=saaOwnerSay();
-  k.insertAdjacentHTML("afterend",`<div class="saa own anim"><div class="saah"><span class="saai">🤖</span><b>SV AI · business ka haal</b><button id="saaOR">🔊 Suno</button></div><div class="saat">${esc(o.t)}</div></div>`);
-  $("saaOR").onclick=()=>{try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(saaOwnerSay().s)}}catch(e){console.warn("saathi owner",e)}}}
+{const _ro=renderOwner;renderOwner=function(){_ro.apply(this,arguments);try{if(!isOwner)return;const v=$("view");if(view!=="owner")return;svAiSet("owner")}catch(e){console.warn("saathi owner",e)}}}
 {const _ta=trkAlert;trkAlert=function(slug,key,title,body){const fresh=!TRK.alerted[key];_ta.apply(this,arguments);if(fresh){const E=execBy(slug)||{name:slug};saaSpeak(`ध्यान दीजिए। ${E.name} ${/door/.test(title)?"अगली साइट से दूर जा रहे हैं":"प्लान के बाहर रुके हैं"}।`)}}}
 try{speechSynthesis&&speechSynthesis.getVoices()}catch(_){}
 {const st=document.createElement("style");st.textContent=`.saa{margin:10px 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#17130d,#2a2216);color:#f6ecd6;box-shadow:0 10px 26px rgba(40,28,10,.28);border:1px solid #6b5426}
@@ -774,7 +772,7 @@ setInterval(()=>{try{crewMirror()}catch(_){}},30000);
     if(!isHelper(sl)){const cr=crewOf(sl);c.insertAdjacentHTML("beforeend",`<button class="crewb" data-crew="${sl}">👥 Saath mein: <b>${cr.length?cr.map(x=>esc((execBy(x)||{}).name||x)).join(", "):"koi nahi chuna"}</b> · badlo</button>`)}
     else{const l=crewLeadOf(sl);c.insertAdjacentHTML("beforeend",`<div class="crewb h">🤝 ${l?"Aaj "+esc((execBy(l)||{}).name||l)+" ke saath":"Aaj kisi installer ke saath nahi lagaya"}</div>`)}});
   document.querySelectorAll("[data-crew]").forEach(b=>b.onclick=()=>openCrew(b.dataset.crew))}catch(e){console.warn("crew ui",e)}}}
-{const _re2=renderExec;renderExec=function(slug){_re2.apply(this,arguments);try{if(JOPEN||TTAB!=="home")return;const l=crewLeadOf(slug);const v=$("view");const th=v&&v.querySelector(".thead");if(l&&th)th.insertAdjacentHTML("afterend",`<div class="crewb h">🤝 Aaj aap <b>${esc((execBy(l)||{}).name||l)}</b> ke saath ho – unke saare jobs neeche hain</div>`)}catch(_){}}}
+{const _re2=renderExec;renderExec=function(slug){_re2.apply(this,arguments);try{if(JOPEN||TTAB!=="home"||(simpleOn()&&isInst(slug)))return;const l=crewLeadOf(slug);const v=$("view");const th=v&&v.querySelector(".thead");if(l&&th)th.insertAdjacentHTML("afterend",`<div class="crewb h">🤝 Aaj aap <b>${esc((execBy(l)||{}).name||l)}</b> ke saath ho – unke saare jobs neeche hain</div>`)}catch(_){}}}
 {const st=document.createElement("style");st.textContent=`.crewb{display:block;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed #c9a14f;background:#fffaf0;color:#5b4520;font:600 13px Manrope,system-ui;text-align:left}.crewb.h{border-style:solid;background:#eef7f3;border-color:#9ccbb8;color:#0b5a4a}
 .crewl{display:flex;flex-direction:column;gap:8px;margin:12px 0}.crewi{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #eadfc6;border-radius:12px;background:#fff}.crewi input{width:20px;height:20px}.crewi span{margin-left:auto;font-size:12px;color:#7a6a4a}`;document.head.appendChild(st)}
 
@@ -815,7 +813,7 @@ async function aioAsk(sys,q){const url=(CONF&&CONF.aiUrl)||"";if(!url)throw new 
 async function aioRun(deps,win){if(AIO.busy||!isOwner)return;AIO.busy=true;const done=[];try{for(const dep of deps){try{const t=await aioAsk(aioSys(dep),"Abhi ka review do – JSON.");const m=t.match(/\{[\s\S]*\}/);const o=m?JSON.parse(m[0]):{summary:t,tasks:[]};
       await privUpd("ai/last/"+dep,{summary:String(o.summary||"").slice(0,600),at:Date.now()});
       for(const tk of (o.tasks||[]).slice(0,6)){if(!tk||!tk.action||!aioValid(tk.action))continue;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-        await privUpd("ai/props/"+id,{dep,title:String(tk.title||"").slice(0,140),why:String(tk.why||"").slice(0,300),action:tk.action,status:"pending",at:Date.now()})}done.push(dep)}catch(e){console.warn("aio",dep,e)}}
+        await privUpd("ai/props/"+id,{dep,title:String(tk.title||"").slice(0,140),why:String(tk.why||"").slice(0,300),action:tk.action,status:"pending",at:Date.now()})}done.push(dep);AIO.err=""}catch(e){console.warn("aio",dep,e);AIO.err=String(e&&e.message||e).slice(0,120)}}
     if(win)await privUpd("ai/runs/"+TODAY+"-"+win,{at:Date.now(),done})}finally{AIO.busy=false;try{render()}catch(_){}}return done}
 function aioValid(a){const ex=s=>!!execBy(s);const dt=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")&&d>=TODAY;
   if(a.type==="notify")return ex(a.to)&&!!a.msg;if(a.type==="move_stop")return ex(a.slug)&&dt(a.to)&&(todayList(a.slug)||[]).some(s=>s.id===a.stop);
@@ -831,10 +829,10 @@ async function aioExec(id){const p=AIO.props[id];if(!p||p.status!=="pending")ret
     if(a.type==="lead_next")await privUpd("leads/"+a.lead,{next:a.date,lastNote:("AI: "+(a.note||"")).slice(0,140),updated:Date.now()});
     await privUpd("ai/props/"+id,{status:"done",by:Date.now()});toast("✅ Ho gaya");try{await privUpd("audit/"+Date.now().toString(36),{what:"ai",id,type:a.type,at:Date.now()})}catch(_){}}catch(e){toast("Nahi hua – "+(e.message||e))}}
 function aioCard(){const P=Object.entries(AIO.props||{}).filter(([,p])=>p&&p.status==="pending").sort((a,b)=>b[1].at-a[1].at);const last=(PRIV.ai&&PRIV.ai.last)||AIO.last||{};
-  return `<div class="card aio anim"><div class="aioh"><b>🏢 AI Office</b><span>${P.length?P.length+" approval baaki":"sab clear ✓"}</span><button id="aioRun">${AIO.busy?"⏳ kaam chal raha…":"▶ Abhi review karo"}</button></div>
+  return `<div class="card aio anim"><div class="aioh"><b>🏢 AI Office</b><span>${P.length?P.length+" approval baaki":AIO.err?"⚠️ chal nahi raha":Object.keys(last).length?"sab clear ✓":"⏳ pehli report baaki"}</span><button id="aioRun">${AIO.busy?"⏳ kaam chal raha…":"▶ Abhi review karo"}</button></div>
   <div class="aioag">${Object.entries(AIO_AG).map(([k,a])=>{const l=last[k]||{};return `<div class="aiop"><div class="aion">${a.i} <b>${a.n}</b><small>${l.at?ago2(l.at):"abhi tak nahi"}</small></div><div class="aios">${esc(l.summary||"Pehli report ka intezaar…")}</div></div>`}).join("")}</div>
   ${P.length?`<div class="aioq">${P.slice(0,12).map(([id,p])=>`<div class="aiot"><div><b>${AIO_AG[p.dep]?AIO_AG[p.dep].i:"🤖"} ${esc(p.title)}</b><div class="aiod">${esc(aioDesc(p.action))}</div><div class="aiow">${esc(p.why||"")}</div></div><div class="aiob"><button data-aiok="${id}">✓</button><button data-aino="${id}">✕</button></div></div>`).join("")}</div>`:""}
-  <div class="aiof">Har report din me 3 baar apne-aap (≈10 AM, 1:30 PM, 6:30 PM jab owner app khula ho). Koi bhi kaam aapke ✓ ke bina nahi hota.</div></div>`}
+  ${AIO.err?`<div class="banner warn" style="margin:8px 0">⚠️ AI team kaam nahi kar rahi: <b>${esc(AIO.err)}</b>${/link nahi/i.test(AIO.err)?" – More → Settings me AI link (worker URL) daalna baaki hai.":""}</div>`:""}<div class="aiof">Har report din me 3 baar apne-aap (≈10 AM, 1:30 PM, 6:30 PM jab owner app khula ho). Koi bhi kaam aapke ✓ ke bina nahi hota.</div></div>`}
 const ago2=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?"abhi":m<60?m+" min pehle":m<1440?Math.round(m/60)+" ghante pehle":Math.round(m/1440)+" din pehle"};
 {const _ro4=renderOwner;renderOwner=function(){_ro4.apply(this,arguments);try{if(!isOwner)return;aioSub();try{privRef("ai/last").once("value").then(s=>{const v=s.val()||{};if(JSON.stringify(v)!==JSON.stringify(AIO.last||{})){AIO.last=v;if(view==="owner"&&!$("mask").classList.contains("on"))render()}})}catch(_){}
   const anc=document.querySelector(".saa.own")||document.querySelector(".kpis");if(!anc)return;anc.insertAdjacentHTML("afterend",aioCard());
@@ -931,3 +929,100 @@ function ateEdit(slug,month,k){const x=attRows(slug,month).find(r=>r.date===k),I
 {const _os=openSlip;openSlip=function(slug,month){const r=_os.apply(this,arguments);try{if(isOwner){ateSub();const s=$("sheet"),c=$("slC");const w=document.createElement("div");w.innerHTML=ateList(slug,month);c?c.before(w.firstChild):s.appendChild(w.firstChild);
   s.querySelectorAll("[data-ate]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();ateEdit(slug,month,b.dataset.ate)})}}catch(e){console.warn("ate",e)}return r}}
 (()=>{const st=document.createElement("style");st.textContent=`.ateR{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:13px}.ateR.ed{background:#fffbeb}.ateEd{border:1.5px solid #e8cf8a;border-radius:12px;padding:12px;margin:12px 0;background:#fffdf6}.ateR .r{color:#dc2626}`;document.head.appendChild(st)})();
+
+/* ===== SHIFT REMINDERS (IN-5, IN, OUT-5, OUT) + LIVE OVERTIME COUNTER – 13 Dec 2026 ===== */
+const REM={key:"",said:{}};
+function remTimes(slug){const i=shIn(slug),o=shOut(slug),ins=isInst(slug);return [
+  {k:"in5",m:i-5,t:"⏰ 5 min me shift shuru",b:"Pahunchte hi Check-in dabana – late ka paisa katta hai",v:"Paanch minute mein shift shuru hogi. Check-in karna mat bhoolna."},
+  {k:"in",m:i,t:"🚀 Check-in ka time ho gaya",b:"Abhi app kholo aur Check-in karo",v:"Shift shuru ho gayi hai. Abhi check-in karo."},
+  {k:"out5",m:o-5,t:"🕔 5 min me shift khatam",b:ins?"Kaam chal raha hai to chalne do – overtime judega":"Kaam samet lo – 5 min baad Check-out karna",v:ins?"Paanch minute mein shift khatam. Kaam chal raha hai to overtime judega.":"Paanch minute mein shift khatam hogi. Check-out ki taiyaari karo."},
+  {k:"out",m:o,t:"🏁 Check-out ka time",b:ins?"Kaam khatam? Check-out karo. Kaam chal raha hai to overtime shuru – baad me Check-out zaroor karna":"Abhi Check-out karo – bina Check-out ke din poora nahi judta",v:ins?"Shift khatam. Kaam khatam ho gaya to check-out karo. Kaam chal raha hai to overtime shuru ho gaya hai.":"Shift khatam ho gayi. Abhi check-out karo."}]}
+function remSkip(r,T,now){if(r.k.startsWith("in"))return !!T.start;return !!T.finish||!T.start}
+async function remSync(slug){if(!slug||typeof isNative!=="function"||!isNative())return;const T=tripToday(slug)||{};const key=[slug,TODAY,shiftKey(slug),!!T.start,!!T.finish].join("|");if(REM.key===key)return;REM.key=key;
+  try{const LN=Capacitor.registerPlugin("LocalNotifications");let p=await LN.checkPermissions().catch(()=>({}));if(p.display!=="granted"){p=await LN.requestPermissions().catch(()=>({}));if(p.display!=="granted")return}
+    const ids=[];for(let w=1;w<=7;w++)for(let j=0;j<4;j++)ids.push(9100+w*10+j);await LN.cancel({notifications:ids.map(id=>({id}))}).catch(()=>{});
+    const wd=new Date().getDay()+1,now=nowMin(),N=[];remTimes(slug).forEach((r,j)=>{for(let w=1;w<=7;w++){if(w===2)continue;/* Monday weekly off */if(w===wd&&now<r.m&&remSkip(r,T,now))continue;
+      N.push({id:9100+w*10+j,title:r.t,body:r.b,schedule:{on:{weekday:w,hour:Math.floor(r.m/60),minute:r.m%60},allowWhileIdle:true}})}});
+    if(N.length)await LN.schedule({notifications:N})}catch(e){console.warn("rem",e)}}
+function remSay(t){try{const ss=window.speechSynthesis;if(!ss||!t)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="hi-IN";u.rate=0.95;const v=(ss.getVoices()||[]).find(v=>/hi[-_]IN/i.test(v.lang));if(v)u.voice=v;ss.speak(u)}catch(_){}}
+function remTick(){try{if(typeof session==="undefined"||!session||!session.slug||view!=="exec")return;const slug=session.slug;if(new Date().getDay()===1)return;const T=tripToday(slug)||{},now=nowMin();
+  remTimes(slug).forEach(r=>{const k=TODAY+r.k;if(REM.said[k]||now<r.m||now>r.m+2||remSkip(r,T,now))return;REM.said[k]=1;remSay(r.v);try{toast(r.t)}catch(_){}})}catch(e){}}
+setInterval(remTick,20000);
+/* overtime counter on the attendance card (Installer & Helper only) */
+function otNow(slug){const T=tripToday(slug)||{};if(!isInst(slug)||!T.start||T.finish)return null;const m=nowMin()-shOut(slug);return m>0?m:null}
+function otPaint(){try{const el=document.getElementById("otLive");if(!el||typeof session==="undefined"||!session)return;const m=otNow(session.slug);if(m==null){el.remove();return}
+  el.innerHTML=`⏱ <b>Overtime chal raha hai: ${dur(m)}</b><div class="sub">Pakka judega: ${dur(Math.floor(m/15)*15)} · kaam khatam hote hi Check-out karna</div>`}catch(_){}}
+setInterval(otPaint,20000);
+{const _reR=renderExec;renderExec=function(slug){_reR.apply(this,arguments);try{remSync(slug);if(JOPEN||TTAB!=="home")return;const m=otNow(slug);const card=document.querySelector(".attc");
+  if(m!=null&&card&&!document.getElementById("otLive")){card.insertAdjacentHTML("beforeend",`<div id="otLive" class="otlive"></div>`);otPaint()}}catch(e){console.warn("rem/ot",e)}}}
+{const st=document.createElement("style");st.textContent=`.otlive{margin-top:10px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}`;document.head.appendChild(st)}
+
+/* ===== SV AI floating assistant – smiling icon + popup (replaces the inline cards, no more duplicates) ===== */
+const SVAI={mode:null,slug:null,peekK:"",open:false};
+const SVAI_FACE=`<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="svaig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc95"/><stop offset="1" stop-color="#c79a3c"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#svaig)"/><circle cx="32" cy="32" r="24" fill="#16120c"/><g class="svai-eyes" fill="#f6dc95"><ellipse cx="23.5" cy="28" rx="3.6" ry="4.4"/><ellipse cx="40.5" cy="28" rx="3.6" ry="4.4"/></g><path d="M21 37.5c3 5 7 7.2 11 7.2s8-2.2 11-7.2" fill="none" stroke="#f6dc95" stroke-width="3.4" stroke-linecap="round"/><circle cx="17.5" cy="37" r="2.6" fill="#e9799a" opacity=".55"/><circle cx="46.5" cy="37" r="2.6" fill="#e9799a" opacity=".55"/></svg>`;
+function svAiEl(){let b=document.getElementById("svAiFab");if(!b){b=document.createElement("button");b.id="svAiFab";b.type="button";b.setAttribute("aria-label","SV AI");b.innerHTML=`<span class="svai-face">${SVAI_FACE}</span><span class="svai-dot"></span>`;document.body.appendChild(b);b.onclick=()=>svAiToggle()}return b}
+function svAiInfo(){if(SVAI.mode==="owner"){const o=saaOwnerSay();return {k:o.t,t:o.t}}if(SVAI.mode==="team"&&SVAI.slug){if(!saaOn())return {k:"off",t:"SV AI guide band hai – chalu karne ke liye tap karo"};const n=saaNext(SVAI.slug);return n?{k:n.k,t:n.t}:null}return null}
+function svAiSet(mode,slug){SVAI.mode=mode;SVAI.slug=slug||null;const b=svAiEl();b.style.display="";const inf=svAiInfo();
+  if(mode==="team"&&slug&&saaOn()){try{const n=saaNext(slug);if(n&&SAA.last[slug]!==n.k){SAA.last[slug]=n.k;setTimeout(()=>saaSpeak(n.s),600)}}catch(_){}}
+  if(inf&&inf.k!==SVAI.peekK){const first=!SVAI.peekK;SVAI.peekK=inf.k;b.classList.add("new");if(!SVAI.open){const t=inf.t;setTimeout(()=>{if(!SVAI.open)svAiPeek(t,first?7000:5000)},first?1500:300)}}
+  if(SVAI.open)svAiDraw()}
+function svAiPeek(t,ms){let p=document.getElementById("svAiPeek");if(!p){p=document.createElement("div");p.id="svAiPeek";document.body.appendChild(p);p.onclick=()=>{p.classList.remove("on");svAiToggle(true)}}
+  p.textContent=t.length>110?t.slice(0,107)+"…":t;p.classList.add("on");clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove("on"),ms||5000)}
+function svAiToggle(force){SVAI.open=force!=null?force:!SVAI.open;let o=document.getElementById("svAiPop");const pk=document.getElementById("svAiPeek");if(pk)pk.classList.remove("on");
+  if(!SVAI.open){if(o)o.classList.remove("on");return}
+  if(!o){o=document.createElement("div");o.id="svAiPop";document.body.appendChild(o)}svAiEl().classList.remove("new");svAiDraw();requestAnimationFrame(()=>o.classList.add("on"))}
+function svAiDraw(){const o=document.getElementById("svAiPop");if(!o)return;let body="";
+  if(SVAI.mode==="owner"){const s=saaOwnerSay();body=`<div class="svai-msg">${esc(s.t)}</div><div class="svai-act"><button id="svaiSay">🔊 Suno</button><button data-sai="1">💬 Kuch bhi poochho · 🎤</button></div>`}
+  else if(SVAI.mode==="team"&&SVAI.slug){body=saaCard(SVAI.slug).replace(/class="saa anim"/,'class="saa inpop"')}
+  o.innerHTML=`<div class="svai-card"><div class="svai-h"><span class="svai-mini">${SVAI_FACE}</span><div><b>SV AI</b><small>${SVAI.mode==="owner"?"Business ka haal – live":"Aapka live guide"}</small></div><button id="svaiX" aria-label="Close">✕</button></div>${body}</div>`;
+  o.onclick=e=>{if(e.target===o)svAiToggle(false)};const x=document.getElementById("svaiX");if(x)x.onclick=()=>svAiToggle(false);
+  const sy=document.getElementById("svaiSay");if(sy)sy.onclick=()=>{try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(saaOwnerSay().s)};
+  o.querySelectorAll("[data-sai]").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>svAiToggle(false),0)));
+  if(SVAI.mode==="team"&&SVAI.slug){try{saaBind(SVAI.slug)}catch(_){}const go=document.getElementById("saaGo");if(go)go.addEventListener("click",()=>svAiToggle(false))}}
+/* hide the bubble where it does not belong (login screen, job detail, other owner pages) */
+setInterval(()=>{try{const b=document.getElementById("svAiFab");if(!b)return;const ok=(isOwner&&view==="owner")||(typeof session!=="undefined"&&session&&view==="exec"&&!JOPEN&&TTAB==="home"&&!(simpleOn()&&isInst(session.slug)));b.style.display=ok?"":"none";if(!ok){const p=document.getElementById("svAiPeek");if(p)p.classList.remove("on");if(SVAI.open)svAiToggle(false)}}catch(_){}},700);
+{const st=document.createElement("style");st.textContent=`
+#svAiFab{position:fixed;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:9000;width:62px;height:62px;border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;box-shadow:0 10px 28px rgba(80,56,12,.45),0 0 0 4px rgba(246,220,149,.35);animation:svaiFloat 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+#svAiFab .svai-face{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
+#svAiFab .svai-dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#16a34a;border:2px solid #fff;display:none}
+#svAiFab.new .svai-dot{display:block;animation:pulse 1.6s infinite}
+#svAiFab:active{transform:scale(.92)}
+.svai-eyes{transform-origin:32px 28px;animation:svaiBlink 4.2s infinite}
+@keyframes svaiBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes svaiFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#svAiPeek{position:fixed;right:88px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:9000;max-width:min(260px,calc(100vw - 110px));padding:10px 13px;border-radius:16px 16px 4px 16px;background:#16120c;color:#f6ecd6;font:600 13px/1.4 Manrope,system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.25);border:1px solid #6b5426;opacity:0;transform:translateY(8px) scale(.96);pointer-events:none;transition:.25s}
+#svAiPeek.on{opacity:1;transform:none;pointer-events:auto}
+#svAiPop{position:fixed;inset:0;z-index:9500;background:rgba(14,13,11,.0);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 12px calc(170px + env(safe-area-inset-bottom));pointer-events:none;transition:background .2s}
+#svAiPop.on{background:rgba(14,13,11,.35);pointer-events:auto}
+#svAiPop .svai-card{width:min(380px,100%);max-height:70vh;overflow:auto;padding:14px;border-radius:22px;background:linear-gradient(160deg,#17130d,#2a2216);color:#f6ecd6;border:1px solid #6b5426;box-shadow:0 20px 50px rgba(0,0,0,.4);transform:translateY(20px) scale(.95);opacity:0;transition:.25s;transform-origin:bottom right}
+#svAiPop.on .svai-card{transform:none;opacity:1}
+.svai-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}.svai-h b{display:block;color:#f4d58d;font-size:16px}.svai-h small{color:#c9b98f;font-size:12px}
+.svai-mini{width:40px;height:40px;flex:none;display:block}.svai-h button{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #6b5426;background:transparent;color:#f6ecd6;font-size:15px}
+.svai-msg{font-size:14.5px;line-height:1.5;padding:12px;border-radius:14px;background:rgba(255,255,255,.06)}
+.svai-act{display:flex;flex-direction:column;gap:8px;margin-top:10px}.svai-act button{padding:12px;border-radius:14px;border:1px solid #6b5426;background:rgba(246,220,149,.12);color:#f6dc95;font-weight:700;font-size:14px}
+#svAiPop .saa.inpop{margin:0;box-shadow:none;border:0;padding:0;background:transparent}
+#svAiPop .saiask{margin-top:10px}
+#svAiPop .saa.inpop .saai,#svAiPop .saa.inpop .saah>b,#svAiPop .saa.inpop .saal{display:none}#svAiPop .saa.inpop .saah{justify-content:flex-end;margin-bottom:6px}
+`;document.head.appendChild(st)}
+
+/* ===== OUTSTATION: no "plan ke bahar" alerts + label in team strip ===== */
+{const _ta2=trkAlert;trkAlert=function(slug){if(typeof outOf==="function"&&outOf(slug))return;return _ta2.apply(this,arguments)}}
+{const st=document.createElement("style");st.textContent=`.outtag{display:inline-block;padding:4px 9px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font:700 12px/1.2 Manrope,system-ui,sans-serif}`;document.head.appendChild(st)}
+
+/* ===== NOTIFICATIONS AUTO-RESOLVE: approvals vanish once decided, duplicates count once, info alerts clear after 24 h ===== */
+const NRES={busy:false,last:0};
+function nresAppr(n){try{const m=String(n.title||"").match(/^🛂\s*(.+?)\s*·\s*(.+)$/);if(!m)return null;const E=(CFG.execs||[]).find(e=>String(e.name).trim().toLowerCase()===m[1].trim().toLowerCase());if(!E)return null;
+  const typ=/Late IN/i.test(m[2])?"late":/Early OUT/i.test(m[2])?"early":/^IN/i.test(m[2])?"in":/^OUT/i.test(m[2])?"out":null;if(!typ)return null;
+  const d=new Date(n.at),date=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const t=TRIPS[date+"-"+E.slug];if(!t)return null;
+  const st=typ==="late"||typ==="early"?timeAppr(t,typ):apprState(t,typ);return st&&st!=="pending"}catch(e){return null}}
+async function notifResolve(){if(NRES.busy||Date.now()-NRES.last<45000)return;const u=firebase.auth&&firebase.auth().currentUser;if(!u||typeof RDB==="undefined")return;NRES.busy=true;NRES.last=Date.now();
+  try{const s=await RDB.ref("notif/"+u.uid).orderByChild("at").startAt(Date.now()-14*864e5).get();const L=[];s.forEach(c=>{const v=c.val();if(v&&!v.read)L.push([c.key,v])});if(!L.length)return;
+    const upd={},now=Date.now(),seen={};L.sort((a,b)=>b[1].at-a[1].at);
+    L.forEach(([id,n])=>{let done=false;if(n.kind==="att"&&isOwner){const r=nresAppr(n);if(r===true)done=true}
+      if(!done&&now-n.at>24*3600e3)done=true;
+      if(!done){const k=(n.kind||"")+"|"+String(n.title||"").replace(/[0-9₹,.:]+/g,"#");if(seen[k])done=true;else seen[k]=1}
+      if(done)upd[id+"/read"]=1});
+    if(Object.keys(upd).length)await RDB.ref("notif/"+u.uid).update(upd)}catch(e){console.warn("notifResolve",e)}finally{NRES.busy=false}}
+setInterval(()=>{try{notifResolve()}catch(_){}},60000);setTimeout(()=>{try{notifResolve()}catch(_){}},8000);
+/* resolve right after the owner decides an approval */
+{const _d=decide;decide=async function(){const r=await _d.apply(this,arguments);NRES.last=0;setTimeout(()=>{try{notifResolve()}catch(_){}},1200);return r}}

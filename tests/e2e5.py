@@ -77,7 +77,7 @@ with sync_playwright() as p:
     pg.evaluate("sessionStorage.setItem('svs-tpref',JSON.stringify({mode:'q',name:'Anita Sharma',mob:'9899988877',addr:'B-4, Vasant Kunj, New Delhi',stop:'s1'}))")
     pg.goto(ORIGIN + "lekha/team.html#q"); pg.reload(); pg.wait_for_timeout(2500)
     pg.fill("[data-tmr='0|uw']", "36"); pg.fill("[data-tmr='0|uh']", "84")
-    pg.select_option("[data-tmr='0|locsel']", "BALCONY"); pg.click("[data-tmqadd]"); pg.fill("[data-tmr='1|uw']", "20"); pg.fill("[data-tmr='1|uh']", "30"); pg.select_option("[data-tmr='1|locsel']", "KITCHEN")
+    pg.click("[data-tmqadd]"); pg.fill("[data-tmr='1|uw']", "20"); pg.fill("[data-tmr='1|uh']", "30")
     pg.fill("[data-tmq='visit']", "249"); pg.wait_for_timeout(300)
     pg.click("[data-tmqsave]"); pg.wait_for_timeout(1500); shot(pg, "10_q_saved")
     db = json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); q = db["lkt"]["qreq"]["uG"]; qid = list(q)[0]; print("saved:", q[qid]["status"], q[qid]["no"], "qseq:", db["lkt"].get("qseq"))
@@ -85,7 +85,7 @@ with sync_playwright() as p:
         pg.click(f"[data-tmqpdf='{qid}']")
     dl.value.save_as(str(OUT / "quotation_now.pdf")); print("PDF ok right after save")
     # second quotation gets next number
-    pg.click("[data-tmqnew]"); pg.fill("[data-tmq='customer']","Second Cust"); pg.fill("[data-tmq='phone']","9811111111"); pg.fill("[data-tmq='area']","SAKET"); pg.fill("[data-tmr='0|uw']","30"); pg.fill("[data-tmr='0|uh']","60"); pg.select_option("[data-tmr='0|locsel']", "WINDOW"); pg.click("[data-tmqsave]"); pg.wait_for_timeout(1200)
+    pg.click("[data-tmqnew]"); pg.fill("[data-tmq='customer']","Second Cust"); pg.fill("[data-tmq='phone']","9811111111"); pg.fill("[data-tmr='0|uw']","30"); pg.fill("[data-tmr='0|uh']","60"); pg.click("[data-tmqsave]"); pg.wait_for_timeout(1200)
     db = json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); print("numbers:", sorted(x["no"] for x in db["lkt"]["qreq"]["uG"].values()))
     # order final
     pg.click(f"[data-tmqfin='{qid}']"); pg.wait_for_timeout(600); pg.fill("#tfA","3000"); pg.click("#tfGo"); pg.wait_for_timeout(1200); shot(pg, "11_q_final")
@@ -125,7 +125,7 @@ with sync_playwright() as p:
     db=json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); print("WA flags:", [(x.get("amount"),x.get("wa")) for x in db["lkt"]["pay"]["uK"].values()])
     pg.goto(ORIGIN+"lekha/#vihaan"); pg.reload(); pg.wait_for_timeout(8000); shot(pg,"30_vihaan")
     pg.click("[data-vhx='bank']"); pg.wait_for_timeout(800); pg.click("[data-vbh='Vikas']"); pg.wait_for_timeout(300)
-    _d=time.strftime("%d/%m/%Y");_st=pathlib.Path("/tmp/stmt_today.csv");_st.write_text((FIX/"stmt.csv").read_text().replace("09/12/2026",_d));pg.set_input_files("#vbF", str(_st)); pg.wait_for_timeout(2500); shot(pg,"32_bank"); print("BANK:", pg.inner_text("#vbOut")[:600].replace("\n"," | "))
+    import tempfile,datetime as _dt;_d=_dt.date.today().strftime("%d/%m/%Y");_st=os.path.join(tempfile.gettempdir(),"stmt_today.csv");open(_st,"w").write(open(str(FIX/"stmt.csv")).read().replace("09/12/2026",_d)) ; pg.set_input_files("#vbF", _st); pg.wait_for_timeout(2500); shot(pg,"32_bank"); print("BANK:", pg.inner_text("#vbOut")[:600].replace("\n"," | "))
     db=json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); print("bankOk:", [json.loads(v["j"]).get("bankOk") is not None for v in db["lk"]["entries"].values() if json.loads(v["j"]).get("holder")=="Vikas"])
     pg.evaluate("()=>{const d=JSON.parse(localStorage.getItem('__fakedb'));delete d.lkt.config.sync;localStorage.setItem('__fakedb',JSON.stringify(d))}")
     pg.evaluate("localStorage.setItem('sv_me',JSON.stringify('Sagar'))"); pg.goto(ORIGIN+"lekha/#scan"); pg.reload(); pg.wait_for_timeout(7000); print("SHEET@SCAN:", pg.inner_text("#sheetRoot")[:120].replace("\n"," / "))

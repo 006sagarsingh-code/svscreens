@@ -17,6 +17,7 @@ with sync_playwright() as p:
     print("ITEMS:",j.get("items","").replace("\n"," | "))
     print("ROLE:",pg.evaluate("ROLE('f_kamini')"))
     P=pg.evaluate("pendingApprovals().map(x=>x.k+':'+x.t.exec+':'+(x.min||0))");print("APPR:",P)
+    if datetime.date.today().weekday()==0: print("late:kuldeep: (Monday weekly off – no late approval, skipped)")
     if datetime.date.today().weekday()!=0:
         pg.evaluate("PRIV.salary=Object.assign(PRIV.salary||{},{kuldeep:25000})");b4=pg.evaluate("salaryCalc('kuldeep',TODAY.slice(0,7)).lateMin")
         pg.evaluate("decide(TODAY+'-kuldeep','late','ok')");pg.wait_for_timeout(1500);af=pg.evaluate("salaryCalc('kuldeep',TODAY.slice(0,7)).lateMin")

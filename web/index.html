@@ -374,6 +374,20 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 <div class="toast" id="toast"></div>
 <div id="navwrap"></div>
 
+<script>/* white-screen watchdog: shows the real error + Reload instead of a blank page */
+(function(){var E=window.__svErr=[];function add(m){try{E.push(String(m).slice(0,300));if(E.length>8)E.shift()}catch(_){}}
+window.addEventListener("error",function(e){add((e.message||"error")+(e.filename?" @ "+e.filename.split("/").pop()+":"+e.lineno:""))},true);
+window.addEventListener("unhandledrejection",function(e){add("promise: "+((e.reason&&(e.reason.message||e.reason))||"rejected"))});
+function blank(){var b=document.body;if(!b)return true;if(document.getElementById("svLock"))return false;var t=(b.innerText||"").replace(/\s+/g,"");return t.length<25}
+function show(){if(document.getElementById("svWd")||!blank())return;var d=document.createElement("div");d.id="svWd";
+d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#faf7f0;color:#1c1917;font:15px/1.45 -apple-system,Roboto,sans-serif;padding:28px 20px;overflow:auto";
+d.innerHTML='<h2 style="margin:0 0 8px">SV Screens load nahi hua</h2><div style="color:#57534e;margin-bottom:14px">Net check karo, phir Reload dabao. Phir bhi na chale to is screen ka screenshot owner/Claude ko bhejo.</div>'+
+'<button id="wdR" style="width:100%;padding:14px;border:0;border-radius:12px;background:#0e0d0b;color:#e8cf8a;font-weight:700;font-size:16px;margin-bottom:10px">🔄 Reload</button>'+
+'<button id="wdC" style="width:100%;padding:12px;border:1px solid #d6d3d1;border-radius:12px;background:#fff;font-size:15px;margin-bottom:14px">🧹 Cache saaf karke Reload (login rahega)</button>'+
+'<div style="font-size:12px;color:#78716c;word-break:break-word"><b>Error:</b><br>'+(E.length?E.map(function(x){return x.replace(/[<>&]/g,"")}).join("<br>"):"koi JS error nahi mila – page/net slow ho sakta hai")+'<br><br>'+navigator.userAgent.replace(/[<>&]/g,"")+'</div>';
+document.body.appendChild(d);document.getElementById("wdR").onclick=function(){location.reload()};
+document.getElementById("wdC").onclick=function(){var go=function(){location.href=location.pathname+"?r="+Date.now()};try{var p=[];if(window.caches&&caches.keys)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));Promise.all(p).then(go,go)}catch(_){go()}}}
+setTimeout(show,12000);setTimeout(show,25000)})();</script>
 <script>window.FB_CONFIG={"apiKey": "AIzaSyCWCWBiv4OyzHyZ9EhunA9YWq-P9GnLLYI", "authDomain": "sv-screens-field.firebaseapp.com", "databaseURL": "https://sv-screens-field-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "sv-screens-field", "storageBucket": "sv-screens-field.firebasestorage.app", "messagingSenderId": "832003128246", "appId": "1:832003128246:web:b19243e424a47cf7c55f17"};</script>
 <script>
 const CFG={"factory": {"ll": [28.4942, 77.149], "q": "SV Screens Silver Oak Farms Ghitorni"}, "defaultStart": "10:00", "execs": [{"slug": "govind", "name": "Govind", "color": "#0b6b5c", "kind": "sales"}, {"slug": "pawan", "name": "Pawan Rajan", "color": "#9a3412", "kind": "sales"}, {"slug": "vikas", "name": "Vicky", "color": "#1d4ed8", "kind": "sales"}, {"slug": "kuldeep", "name": "Team Kuldeep", "color": "#b45309", "kind": "install"}, {"slug": "abhishek", "name": "Team Abhishek", "color": "#be185d", "kind": "install"}, {"slug": "bobby", "name": "Team Bobby", "color": "#4d7c0f", "kind": "install"}, {"slug": "rohit", "name": "Team Rohit", "color": "#0e7490", "kind": "install"}]};
@@ -415,19 +429,19 @@ function gDist(a,b){const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r
 function gpsPush(slug,lat,lng,acc,spd){
   const now=Date.now(),ll=[lat,lng];const moved=GPS.lastLL?gDist(GPS.lastLL,ll):1;
   GPS.state="on";
-  if(now-GPS.last<15000&&moved<0.1)return;const pLL=GPS.lastLL,pT=GPS.last;GPS.last=now;GPS.lastLL=ll;
+  if(now-GPS.last<8000&&moved<0.015)return;const pLL=GPS.lastLL,pT=GPS.last;GPS.last=now;GPS.lastLL=ll;
   const v={lat,lng,acc:Math.round(acc||0),spd:spd!=null?Math.round(spd*3.6):null,at:now,date:TODAY};
   if(GPS.fake&&now-GPS.fake<10*60000)v.fake=1;if(pLL&&pT&&now-pT<30*60000){const kmh=gDist(pLL,ll)/((now-pT)/3600000);if(kmh>180&&gDist(pLL,ll)>2)v.jump=Math.round(kmh)}
   if(v.fake||v.jump)RDB.ref("flags/gps-"+TODAY+"-"+slug).set({slug,date:TODAY,fake:v.fake||0,jump:v.jump||0,at:now}).catch(()=>{});
   v.fake=v.fake||null;v.jump=v.jump||null;v.hb=now;v.cl=isNative()?"app":"web";RDB.ref("live/"+slug).update(v).catch(()=>{});try{geoSites(slug,ll)}catch(e){}
-  if(now-GPS.lastPath>60000){GPS.lastPath=now;RDB.ref("path/"+TODAY+"-"+slug).push([+lat.toFixed(5),+lng.toFixed(5),now]).catch(()=>{})}
+  if(now-GPS.lastPath>20000&&(!GPS.pathLL||gDist(GPS.pathLL,ll)>0.015||now-GPS.lastPath>120000)){GPS.lastPath=now;GPS.pathLL=ll;RDB.ref("path/"+TODAY+"-"+slug).push([+lat.toFixed(5),+lng.toFixed(5),now]).catch(()=>{})}
 }
 async function gpsStart(slug){
   if(GPS.id!=null&&GPS.slug===slug)return;await gpsStop();GPS.slug=slug;GPS.state="starting";
   if(isNative()){try{const BG=Capacitor.registerPlugin("BackgroundGeolocation");GPS.native=true;
-    GPS.id=await BG.addWatcher({backgroundTitle:"SV Screens – Live tracking ON",backgroundMessage:"Your location is shared with SV Screens until you tap FINISH.",requestPermissions:true,stale:false,distanceFilter:25},
+    GPS.id=await BG.addWatcher({backgroundTitle:"SV Screens – Live tracking ON",backgroundMessage:"Your location is shared with SV Screens until you tap FINISH.",requestPermissions:true,stale:false,distanceFilter:5},
       (loc,err)=>{if(err){GPS.state="denied";GPS.err=err.code==="NOT_AUTHORIZED"?"Location permission denied – tap to open settings":String(err.message||err);gpsFallback(slug);if(typeof render==="function")render();return}
-        if(loc){if(loc.simulated)GPS.fake=Date.now();gpsPush(slug,loc.latitude,loc.longitude,loc.accuracy,loc.speed)}})}catch(e){GPS.state="error";GPS.err=String(e&&e.message||e);gpsFallback(slug)}}
+        if(loc){if(loc.simulated)GPS.fake=Date.now();gpsPush(slug,loc.latitude,loc.longitude,loc.accuracy,loc.speed)}});pwrCheck().then(()=>{if(PWR.ign===false)pwrPrompt();try{render()}catch(_){}})}catch(e){GPS.state="error";GPS.err=String(e&&e.message||e);gpsFallback(slug)}}
   else if(navigator.geolocation){GPS.native=false;GPS.id=navigator.geolocation.watchPosition(p=>gpsPush(slug,p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed),e=>{GPS.state="denied";GPS.err=e.message},{enableHighAccuracy:true,maximumAge:15000,timeout:60000})}
 }
 async function gpsStop(){if(GPS.id==null)return;try{if(GPS.native){const BG=Capacitor.registerPlugin("BackgroundGeolocation");await BG.removeWatcher({id:GPS.id})}else navigator.geolocation.clearWatch(GPS.id)}catch(e){}GPS.id=null;GPS.state="off"}
@@ -435,6 +449,60 @@ async function gpsStop(){if(GPS.id==null)return;try{if(GPS.native){const BG=Capa
 setInterval(()=>{if(GPS.id!=null&&GPS.slug)RDB.ref("live/"+GPS.slug).update({hb:Date.now(),cl:isNative()?"app":"web",bg:document.hidden?1:0,date:TODAY}).catch(()=>{})},60000);
 function gpsSettings(){try{Capacitor.registerPlugin("BackgroundGeolocation").openSettings()}catch(e){}}
 
+
+function outCardHTML(){if(!isOwner)return "";const A=(CFG.execs||[]).filter(e=>!isFactory(e.slug)&&outOf(e.slug));const U=Object.entries((CONF&&CONF.outstation)||{}).filter(([k,o])=>o&&o.from>TODAY&&execBy(k));
+  return `<div class="card anim"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap"><h3 style="margin:0">🧳 Outstation / bahar ki site</h3><button class="mini" data-outs="">➕ Team bahar bhejo</button></div>${A.length||U.length?A.map(e=>`<div class="aprow"><b style="color:${e.color}">${esc(e.name)}</b>${outTag(e.slug)}<button class="mini" data-outs="${e.slug}" style="margin-left:auto">Badlo</button></div>`).join("")+U.map(([k,o])=>`<div class="aprow"><b>${esc(execBy(k).name)}</b><span class="sub">${esc(o.place)} · ${esc(nice(o.from))} se</span><button class="mini" data-outs="${k}" style="margin-left:auto">Badlo</button></div>`).join(""):`<div class="sub" style="margin-top:6px">Abhi koi bahar nahi hai. Punjab / Jhansi jaisi site par team jaye to yahan se daalo – unka check-in/out kahin se bhi auto-approve hoga.</div>`}</div>`}
+function openOutstation(slug){if(!slug){const L=(CFG.execs||[]).filter(e=>!isFactory(e.slug));$("sheet").innerHTML=`<h2>🧳 Kaun bahar ja raha hai?</h2><div class="chips" style="margin:10px 0">${L.map(e=>`<button class="chip" data-osp="${e.slug}">${esc(e.name)}</button>`).join("")}</div><button class="cbtn" id="ospC">Cancel</button>`;$("mask").classList.add("on");$("ospC").onclick=closeSheet;document.querySelectorAll("[data-osp]").forEach(b=>b.onclick=()=>openOutstation(b.dataset.osp));return}
+  const E=execBy(slug)||{name:slug},o=((CONF&&CONF.outstation)||{})[slug]||{};const P=["Punjab","Jhansi","Bhiwadi","Jaipur"];
+  $("sheet").innerHTML=`<h2>🧳 Outstation duty – ${esc(E.name)}</h2><div class="hint">Bahar ki site par team gayi hai to yahan daalo. In dino check-in / check-out kahin se bhi auto-approve hoga, owner ko "plan ke bahar" alert nahi aayega, aur har jagah 🧳 Outstation likha dikhega.</div>
+  <div class="fld"><label>Kahan? *</label><div class="chips">${P.map(x=>`<button class="chip" data-op="${x}">${x}</button>`).join("")}</div><input id="osP" value="${esc(o.place||"")}" placeholder="City / site – e.g. Jhansi, Aerova site"></div>
+  <div class="fld two"><div><label>Kab se *</label><input id="osF" type="date" value="${esc(o.from||TODAY)}"></div><div><label>Kab tak *</label><input id="osT" type="date" value="${esc(o.to||addDays(TODAY,2))}"></div></div>
+  <div class="fld"><label>Note (optional)</label><input id="osN" value="${esc(o.note||"")}" placeholder="e.g. Aerova Punjab – 3 sites, team ke saath Rohit"></div>
+  <div class="err" id="osE"></div><button class="sbtn" id="osS">✅ Save outstation</button>${o.place?`<button class="cbtn" id="osD" style="color:#b91c1c">Outstation khatam karo</button>`:""}<button class="cbtn" id="osC">Cancel</button>`;
+  $("mask").classList.add("on");$("osC").onclick=closeSheet;document.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>{$("osP").value=b.dataset.op});
+  const save=async v=>{try{await RDB.ref("config/app/outstation/"+slug).set(v);CONF.outstation=Object.assign({},CONF.outstation||{});if(v)CONF.outstation[slug]=v;else delete CONF.outstation[slug];
+      try{if(window.SVN)await SVN.toSlug(slug,{title:v?`🧳 Outstation duty: ${v.place}`:"🏠 Outstation khatam",body:v?`${nice(v.from)} se ${nice(v.to)} tak · check-in/out kahin se bhi`:"Ab normal attendance rules",url:"./#t=home",kind:"att"})}catch(_){}
+      closeSheet();toast(v?"🧳 Outstation saved":"Outstation khatam");render()}catch(e){$("osE").textContent="Save nahi hua – "+(e.code||e.message)}};
+  $("osS").onclick=()=>{const place=$("osP").value.trim(),from=$("osF").value,to=$("osT").value;if(!place||!from||!to){$("osE").textContent="Jagah aur dates daalo";return}if(to<from){$("osE").textContent="'Kab tak' date 'Kab se' ke baad honi chahiye";return}save({place,from,to,note:$("osN").value.trim(),by:"owner",at:Date.now()})};
+  if($("osD"))$("osD").onclick=()=>save(null)}
+// ===== Fix pack 13 Dec: overflow shift · site pin check · tracking health =====
+async function shiftOverflow(slug){const O=ovfList(slug);if(!O.length)return;if(!confirm(`${O.length} job kal (${nice(TOMORROW)}) pe shift karein?\nCustomer ko message "Postpone" wale button se jayega.`))return;
+  const reason="Pichhli site ka kaam lamba chal gaya",by={},moved=[];O.forEach(s=>{const o=stopById(s.id);if(o)(by[o.date+"-"+o.slug]=by[o.date+"-"+o.slug]||[]).push(o)});
+  try{for(const k in by){const ref=db.doc("routes/"+k),sn=await ref.get();if(!sn.exists)continue;const ids=new Set(by[k].map(o=>o.s.id));
+      await ref.update({stops:(sn.data().stops||[]).map(x=>ids.has(x.id)?Object.assign({},x,{movedTo:TOMORROW,movedWhy:reason}):x)});
+      by[k].forEach(o=>{const n=Object.assign({},o.s,{id:TOMORROW+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),added:false,resch:{from:o.date,reason}});delete n.carry;delete n.movedTo;delete n.movedWhy;delete n.ord;moved.push(n);
+        if(ROUTES[k])ROUTES[k].stops=(ROUTES[k].stops||[]).map(x=>ids.has(x.id)?Object.assign({},x,{movedTo:TOMORROW,movedWhy:reason}):x)})}
+    const nk=TOMORROW+"-"+slug,nref=db.doc("routes/"+nk),nsn=await nref.get();if(nsn.exists)await nref.update({stops:(nsn.data().stops||[]).concat(moved)});else await nref.set({exec:slug,date:TOMORROW,start:CFG.defaultStart,stops:moved});
+    ROUTES[nk]=ROUTES[nk]||{exec:slug,date:TOMORROW,start:CFG.defaultStart,stops:[]};ROUTES[nk].stops=(ROUTES[nk].stops||[]).filter(x=>!moved.some(m=>m.id===x.id)).concat(moved);
+    toast(`📅 ${moved.length} job kal pe shift ho gaye`);render()}catch(e){toast("Shift nahi hua – net check karke dobara dabao")}}
+function pinReqs(){const o=[];Object.values(TRIPS).forEach(t=>{if(!t.exec||!t.date||t.date<addDays(TODAY,-7))return;Object.entries(t.stops||{}).forEach(([sid,x])=>{const a=x&&x.arr;if(a&&a.pinReq&&!a.pinOk&&!a.pinRej)o.push({t,sid,a})})});return o.sort((p,q)=>q.a.at-p.a.at)}
+function pinApprHTML(){if(!isOwner)return "";const R=pinReqs();if(!R.length)return "";
+  return `<div class="card anim apcard"><h3>📍 Site check – Reached door se dabaya <span class="badge">${R.length}</span></h3><div class="sub" style="margin-bottom:6px">Team ne bola "pin galat hai". Map kholo: agar sahi jagah hai to ✓ (site ka pin theek ho jayega), warna ✕ (fake check-in).</div>${R.map(({t,sid,a})=>{const E=execBy(t.exec)||{name:t.exec,color:"#555"};const o=stopById(sid);const g=a.gps||[];
+    return `<div class="aprow"><div class="tav" style="background:${E.color};width:36px;height:36px;font-size:14px">${esc(ini(E.name))}</div><div style="flex:1;min-width:0"><b>${esc(E.name)}</b> · ${esc(o?o.s.name:sid)} <span class="sub">${esc(nice(t.date))} ${fmt(toMin(a.at))}</span><div class="sub"><b class="r">${kmTxt(a.siteM||0)} door</b> pin se${g.length?` · <a href="https://maps.google.com/?q=${g[0]},${g[1]}" target="_blank" rel="noopener">Team ki location ↗</a>`:""}${o&&o.s.ll?` · <a href="https://maps.google.com/?q=${o.s.ll[0]},${o.s.ll[1]}" target="_blank" rel="noopener">Site pin ↗</a>`:""}</div></div><div class="apb"><button class="mini" style="background:#16a34a;color:#fff" data-pin="${t.date}-${t.exec}|${esc(sid)}|ok">✓</button><button class="mini red" data-pin="${t.date}-${t.exec}|${esc(sid)}|rej">✕</button></div></div>`}).join("")}</div>`}
+async function pinDecide(key,sid,v){const t=TRIPS[key];const a=t&&t.stops&&t.stops[sid]&&t.stops[sid].arr;if(!a)return;
+  try{const na=Object.assign({},a,v==="ok"?{pinOk:Date.now()}:{pinRej:Date.now()});await db.doc("trips/"+key).update({stops:{[sid]:{arr:na}}});t.stops[sid].arr=na;
+    if(v==="ok"&&a.gps){const o=stopById(sid);if(o){const rk=o.date+"-"+o.slug,ref=db.doc("routes/"+rk),sn=await ref.get();if(sn.exists)await ref.update({stops:(sn.data().stops||[]).map(x=>x.id===sid?Object.assign({},x,{ll:[+(+a.gps[0]).toFixed(6),+(+a.gps[1]).toFixed(6)],pinFix:Date.now()}):x)})}}
+    try{const sv=window.SVN;if(sv&&sv.uidOf){const u=await sv.uidOf(t.exec);if(u)await sv.send(u,{title:v==="ok"?"✅ Site pin approved":"❌ Reached rejected",body:v==="ok"?"Owner ne check kar liya – theek hai":"Site pe pahunche bina Reached mana hai",url:"./"})}}catch(_){}
+    toast(v==="ok"?"✅ Pin theek kar diya":"❌ Reject – fake check-in mark");render()}catch(e){toast("Save nahi hua – owner login chahiye")}}
+/* a site without pin gets the pin from the first real check-in (owner app writes it once) */
+const PIN_HEALED=new Set();
+async function pinHeal(){if(!isOwner||!db)return;const todo={};Object.values(TRIPS).forEach(t=>Object.entries(t.stops||{}).forEach(([sid,x])=>{const a=x&&x.arr;if(!a||!a.newPin||PIN_HEALED.has(sid))return;const o=stopById(sid);if(!o||o.s.ll)return;PIN_HEALED.add(sid);(todo[o.date+"-"+o.slug]=todo[o.date+"-"+o.slug]||{})[sid]=a.newPin}));
+  for(const rk in todo){try{const ref=db.doc("routes/"+rk),sn=await ref.get();if(!sn.exists)continue;const M=todo[rk];await ref.update({stops:(sn.data().stops||[]).map(x=>M[x.id]&&!x.ll?Object.assign({},x,{ll:M[x.id],pinAuto:Date.now()}):x)})}catch(e){}}}
+/* ---- tracking health: battery optimisation + native heartbeat ---- */
+const PWR={ign:null,maker:""};
+async function pwrCheck(){if(!isNative())return;try{const r=await Capacitor.registerPlugin("SvPower").isIgnoring();PWR.ign=!!r.ignoring;PWR.maker=r.maker||""}catch(e){PWR.ign=null}}
+async function pwrFix(){try{await Capacitor.registerPlugin("SvPower").request()}catch(e){try{gpsSettings()}catch(_){}}setTimeout(()=>{pwrCheck().then(()=>{try{render()}catch(_){}})},6000)}
+function pwrPrompt(){const k="svs-pwr-"+TODAY;try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){}if($("mask")&&$("mask").classList.contains("on"))return;
+  $("sheet").innerHTML=`<h2>🔋 Live tracking ke liye ek setting</h2><div class="hint">Phone ka battery saver app ko band kar deta hai – phir owner ko aapki location nahi dikhti aur aap "offline" dikhte ho.</div><div class="card" style="padding:12px"><b>Next screen pe "Allow" dabao</b><div class="sub">Location ke liye bhi <b>"Allow all the time"</b> chuno.</div></div><button class="sbtn" id="pwrGo">✅ Theek hai – setting kholo</button><button class="cbtn" id="pwrNo">Baad me</button>`;
+  $("mask").classList.add("on");$("pwrGo").onclick=()=>{closeSheet();pwrFix()};$("pwrNo").onclick=closeSheet}
+/* Android calls this every minute from native code – works even when the screen is off */
+window.svHb=function(){try{if(GPS.id!=null&&GPS.slug)RDB.ref("live/"+GPS.slug).update({hb:Date.now(),cl:isNative()?"app":"web",bg:document.hidden?1:0,date:TODAY,nhb:1}).catch(()=>{})}catch(e){}};
+function trkBanner(slug,T){if(!T.start||T.finish||isFactory(slug))return "";const I=[];
+  if(!isNative())I.push(["🌐 Browser me live tracking kaam nahi karti – <b>SV Screens app (APK)</b> se kholo",""]);
+  if(GPS.state==="denied"||GPS.state==="error")I.push(["📍 Location permission band hai – <b>Allow all the time</b> chuno","gps"]);
+  if(isNative()&&PWR.ign===false)I.push([`🔋 Battery saver tracking band kar dega${PWR.maker?" ("+esc(PWR.maker)+")":""} – <b>Allow</b> dabao`,"pwr"]);
+  const lv=LIVE&&LIVE[slug];if(lv&&lv.date===TODAY){const h=Math.round((Date.now()-(lv.hb||lv.at||0))/60000);if(h>10)I.push([`📵 Aapki location ${h} min se owner tak nahi pahunchi – app khula rakho, net ON`,""])}
+  if(!I.length)return "";return `<div class="card anim" style="border:2px solid #fecaca;background:#fef2f2;padding:12px"><b class="r">⚠️ Live tracking theek nahi chal rahi</b>${I.map(([t,k])=>`<div class="sub" style="margin-top:6px;display:flex;gap:8px;align-items:center"><span style="flex:1">${t}</span>${k?`<button class="mini" data-trkfix="${k}">Theek karo</button>`:""}</div>`).join("")}</div>`}
 function gpsFallback(slug){if(GPS.fb||!navigator.geolocation)return;GPS.fb=navigator.geolocation.watchPosition(p=>{GPS.state="on";gpsPush(slug,p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.coords.speed)},()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:60000})}
 
 
@@ -468,6 +536,19 @@ const KIND=slug=>(execBy(slug)||{}).kind||"sales";
 const isInst=slug=>KIND(slug)==="install";
 /* time on site: installation takes far longer than a sales visit; per-stop override s.dur (minutes) */
 const vDur=(slug,s)=>Number(s&&s.dur)||(isInst(slug)?INST_MIN:V);const INST_MIN=150;
+/* work day ends here – anything planned after it is overflow (no more 1:30 AM plans) */
+const DAY_END=()=>hm((typeof CFG!=="undefined"&&CFG.dayEnd)||"19:30");const OVF_GRACE=30;
+const isBoss=slug=>{const E=execBy(slug)||{};return !!E.owner||slug==="sagar"||/^sagar$/i.test(String(E.name||"").trim())};
+/* Reached is accepted only this close to the site pin (metres) */
+const SITE_R=500;
+const kmTxt=m=>m>=1000?(m/1000).toFixed(1)+" km":m+" m";
+/* site pin can arrive as [lat,lng], "lat,lng" text or {lat,lng} – always use [lat,lng] numbers (text pins broke distance/ETA/Reached) */
+function normLL(v){try{let a=null;if(Array.isArray(v))a=[+v[0],+v[1]];else if(typeof v==="string"){const m=v.match(/(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/);if(m)a=[+m[1],+m[2]]}else if(v&&typeof v==="object"&&v.lat!=null)a=[+v.lat,+(v.lng!=null?v.lng:v.lon)];
+  if(!a||!isFinite(a[0])||!isFinite(a[1])||(a[0]===0&&a[1]===0))return null;if(Math.abs(a[0])>60&&Math.abs(a[1])<=60)a=[a[1],a[0]];return a}catch(e){return null}}
+/* SIMPLE MODE (Dec 2026): team app = attendance + salary + live tracking only; sales also see their daily leads. Owner can switch off with config/app/simple=false */
+const simpleOn=()=>!(typeof CONF!=="undefined"&&CONF&&CONF.simple===false);
+function simpleHome(slug,T){const mo=TODAY.slice(0,7),R=attRows(slug,mo),ins=isInst(slug);let late=0,ot=0,pres=0;R.forEach(x=>{if(x.ai==="rej")return;pres++;const l=x.inM-shIn(slug);if(l>0&&x.la!=="ok")late+=Math.ceil(l/15)*15;if(ins&&x.outM!=null&&x.outM>shOut(slug)&&(x.ao==="ok"||x.ao==="legacy"))ot+=Math.floor((x.outM-shOut(slug))/15)*15});
+  return `<div class="card anim"><h3 style="margin:0 0 8px">🗓️ Is mahine ka hisaab</h3><div class="tstats" style="margin:0"><div><b>${pres}</b><span>Din present</span></div><div><b class="${late?"r":""}">${late?dur(late):"0"}</b><span>Late</span></div><div><b>${ins?(ot?dur(ot):"0"):"–"}</b><span>${ins?"Overtime":"OT nahi"}</span></div></div><div class="sub" style="margin-top:8px">⏱ ${SHIFTS[shiftKey(slug)].label} · har late minute 15-min block me katta hai${ins?" · shift ke baad ka kaam overtime me judta hai":""}. Poori detail neeche <b>Attendance</b> tab me.</div></div>`}
 const addDays=(d,n)=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()+n);return dkey(x)};
 const TOMORROW=addDays(TODAY,1);
 const niceDay=d=>{try{const x=new Date(d+"T00:00:00");return (d===TODAY?"Today, ":d===TOMORROW?"Tomorrow, ":"")+x.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})}catch(e){return d}};
@@ -493,7 +574,8 @@ function todayList(slug){
 }
 function startPlan(slug){const r=ROUTES[TODAY+"-"+slug];return hm(r&&r.start||CFG.defaultStart)}
 function legsFor(list){const pts=[FACT.ll].concat(list.map(s=>s.ll||null));const L=[];for(let i=0;i<list.length;i++){L.push(leg(pts[i],pts[i+1]))}L.push(leg(pts[list.length]||null,FACT.ll));return L}
-function plan(slug,list){let t=startPlan(slug);const L=legsFor(list),o=[];list.forEach((s,i)=>{t+=L[i].min;if(s.after&&t<hm(s.after))t=hm(s.after);const vd=vDur(slug,s);o.push({arr:t,dep:t+vd});t+=vd});return {stops:o,L,start:startPlan(slug),end:t+L[list.length].min}}
+function plan(slug,list){let t=startPlan(slug);const L=legsFor(list),o=[];list.forEach((s,i)=>{t+=L[i].min;if(s.after&&t<hm(s.after))t=hm(s.after);const vd=vDur(slug,s);o.push({arr:t,dep:t+vd,over:t+vd>DAY_END()+OVF_GRACE});t+=vd});return {stops:o,L,start:startPlan(slug),end:t+L[list.length].min}}
+function ovfList(slug,st){st=st||status(slug);const {list,P,ev}=st;return list.filter((s,i)=>P.stops[i]&&P.stops[i].over&&!(ev[s.id]&&(ev[s.id].dep||ev[s.id].arr)))}
 function live(slug,list,P){const T=tripToday(slug),ev=eventsOf(slug),now=nowMin();let anchor=T.start?toMin(T.start.at):null;const out=[];
   list.forEach((s,i)=>{const x=ev[s.id]||{},o={};
     if(x.dep){o.state="done";o.arr=x.arr?toMin(x.arr.at):null;o.dep=toMin(x.dep.at);anchor=o.dep}
@@ -510,6 +592,7 @@ function status(slug){
   const base={list,P,L,T,ev,done,n,km};
   if(!n)return Object.assign(base,{cls:"n",txt:"No sites today",now:"Route not set yet"});
   if(T.finish)return Object.assign(base,{cls:"g",txt:"🏁 Day closed",now:`Day closed at ${fmt(toMin(T.finish.at))}`});
+  if(!T.start&&isBoss(slug))return Object.assign(base,{cls:"n",txt:"👤 Owner – aapke apne visits",now:`${n} site pending · Postpone 📅 ya Govind/Vicky ko de do`});
   if(!T.start){const late=now-P.start;return Object.assign(base,{cls:late>LATE?"r":"n",txt:late>LATE?`⏱ Not started · ${dur(late)} late`:"Not started",now:`Planned start: ${fmt(P.start)}`})}
   const i=nextIdx(slug,list);
   if(i<0)return Object.assign(base,{cls:"g",txt:"🏠 Returning",now:"All sites done – heading back"});
@@ -660,7 +743,7 @@ function openForm(slug,type,i){
   document.querySelectorAll(".chip:not(.oc):not(.aw)").forEach(c=>c.onclick=()=>{document.querySelectorAll(".chip:not(.oc):not(.aw)").forEach(x=>x.classList.remove("on"));c.classList.add("on");F.reason=c.dataset.r;$("ob").style.display=F.reason.includes("Other")?"block":"none"});
   const fi=$("file");if(fi)fi.onchange=()=>{const f=fi.files[0];if(!f)return;F.file=f;const u=$("up");u.classList.add("ok");u.textContent="✅ Screenshot ready (tap to change)";const im=document.createElement("img");im.src=URL.createObjectURL(f);u.appendChild(im);u.appendChild(fi)};
   $("fcan").onclick=closeSheet;$("fsub").onclick=submitForm;F.awayWhy="";document.querySelectorAll(".aw").forEach(c=>c.onclick=()=>{document.querySelectorAll(".aw").forEach(x=>x.classList.remove("on"));c.classList.add("on");F.awayWhy=c.dataset.aw});
-  F.gps=null;if($("gpsBox"))getGPS().then(g=>{const b=$("gpsBox");if(!b)return;if(g){F.gps=g;const s=type==="arr"?list[i]:null;let t=`✅ Phone GPS found (±${Math.round(g[2])} m)`;if(s&&s.ll){const m=Math.round(hv([g[0],g[1]],s.ll)*1000);t+=m<400?` · ${m} m from site ✓`:` · ⚠️ ${m>=1000?(m/1000).toFixed(1)+" km":m+" m"} away from site`}b.textContent=t;b.style.color="var(--grn)";b.style.fontWeight="700"}else{b.textContent="Phone GPS not available here – paste a Maps link below";}});
+  F.gps=null;if($("gpsBox"))getGPS().then(g=>{const b=$("gpsBox");if(!b)return;if(g){F.gps=g;const s=type==="arr"?list[i]:null;let t=`✅ Phone GPS found (±${Math.round(g[2])} m)`;if(s&&s.ll){const m=Math.round(hv([g[0],g[1]],s.ll)*1000);const far=m>Math.min(1500,Math.max(SITE_R,Math.round((g[2]||0)*1.5)));t+=!far?` · ${m} m from site ✓`:` · ⚠️ ${kmTxt(m)} away – Reached site pe hi hoga`;if(far){b.textContent=t;b.style.color="var(--red)";b.style.fontWeight="700";return}}else if(s&&!s.ll){t+=" · 📍 is site ka pin yahi save hoga"}b.textContent=t;b.style.color="var(--grn)";b.style.fontWeight="700"}else{b.textContent="Phone GPS not available here – paste a Maps link below";}});
 }
 function noEmo(s){return String(s).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}\u{FE0F}\u{200D}\u{20E3}]/gu,"").replace(/[ \t]{2,}/g," ").replace(/ +\n/g,"\n").replace(/\n +/g,"\n")}
 function wa(num,txt){txt=noEmo(txt);const n=String(num||"").replace(/\D/g,"");if(!n)return null;return "https://wa.me/"+(n.length===10?"91"+n:n)+"?text="+encodeURIComponent(txt)}
@@ -725,14 +808,17 @@ async function submitForm(){
   let km=null,mn=null;if(F.maps&&F.est){km=F.est.km;mn=F.est.min}
   const loc=(($("loc")||{}).value||"").trim();
   if(loc&&!/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(loc)&&!/^-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+$/.test(loc)){err.textContent="⚠️ Paste a Google Maps link in Location";return}
-  if(F.type==="arr"&&!loc&&!F.gps){err.textContent="⚠️ Arrival proof required: paste your Google Maps location link";return}
+  if(F.type==="arr"&&!loc&&!F.gps&&!isOwner){err.textContent="⚠️ Arrival proof required: paste your Google Maps location link";return}
+  let SITE=null;if(!isOwner&&(F.type==="arr"||F.type==="dep")){const s0=status(F.slug).list[F.i];if(s0&&F.gps){if(s0.ll){const m=Math.round(hv([F.gps[0],F.gps[1]],s0.ll)*1000),lim=Math.min(1500,Math.max(SITE_R,Math.round((F.gps[2]||0)*1.5)));SITE={m,lim,far:m>lim}}else SITE={newPin:[+(+F.gps[0]).toFixed(6),+(+F.gps[1]).toFixed(6)]}}}
+  if(F.type==="arr"&&SITE&&SITE.far&&!F.pinReq){err.innerHTML=`⚠️ Aap site se <b>${kmTxt(SITE.m)}</b> door ho. Site pe pahunch kar hi Reached dabao.<br><button type="button" class="mini" id="pinReq" style="margin-top:8px;padding:8px 10px">📍 Main site pe hi hoon – pin galat hai</button><div class="sub" style="margin-top:4px">Ye request owner ke paas jayegi – owner check karke approve karega.</div>`;const pb=$("pinReq");if(pb)pb.onclick=()=>{F.pinReq=true;err.innerHTML="✓ Owner ko pin-check request jayegi. Ab <b>Submit</b> dabao."};return}
+  if(F.type==="dep"&&!isOwner){const st0=status(F.slug),s1=st0.list[F.i];if(s1&&!(st0.ev[s1.id]&&st0.ev[s1.id].arr)){err.textContent="⚠️ Pehle 📍 Reached dabao – site pe pahunch kar";return}}
   if(F.type==="dep"&&!F.outcome){err.textContent="⚠️ Select the visit result";return}
   if(F.needShot&&F.type!=="finish"&&!F.file){err.textContent="⚠️ Google Maps screenshot is required";return}
   let GEO=null;if(F.type==="start"||F.type==="finish"){GEO=geoCheck(F.slug,F.type);if(GEO.err){err.textContent="⚠️ "+GEO.err;return}}if(GEO){const se=await selfieCheckAndUpload(F.slug,F.type);if(se){err.textContent="⚠️ "+se;return}}
   let PRO=null;if(F.type==="dep"){PRO=proFormCheck(F.slug,status(F.slug).list[F.i]);if(PRO.err){err.textContent="⚠️ "+PRO.err;return}}
   btn.disabled=true;btn.textContent="Saving…";
   try{
-    const ev={at:Date.now()};if(GEO){ev.selfie=1;ev.appr=GEO.appr;ev.geo={d:GEO.d,why:GEO.why||"",site:GEO.site||""}}if(reason)ev.reason=reason;const note=$("note").value.trim();if(note)ev.note=note;if(km!=null){ev.mapsKm=Math.round(km*10)/10;ev.mapsMin=mn}if(myId)ev.by=myId;if(loc)ev.loc=loc;if(F.gps)ev.gps=F.gps;if(F.type==="dep"){ev.outcome=F.outcome;if(PRO){ev.otp=PRO.otp;ev.chk=PRO.chk}const o=F.outcome;if(["order","qsend","quote"].includes(o)){const a=(($("oamt")||{}).value||"").replace(/\D/g,"");if(a)ev.amt=+a}if(o==="order"){const d=(($("oid")||{}).value||"");if(d)ev.idate=d}if(o==="later"){const d=(($("ofd")||{}).value||"");if(d)ev.fdate=d}const av=(($("oadv")||{}).value||"").replace(/\D/g,"");if(av&&o==="order")ev.adv=+av;const vc=(($("ovc")||{}).value||"").replace(/\D/g,"");if(vc&&o!=="order")ev.vc=+vc;const cl=(($("ocol")||{}).value||"").replace(/\D/g,"");if(cl)ev.col=+cl;const md=($("omode")||{}).value;if(md&&(ev.vc||ev.adv||ev.col))ev.mode=md}
+    const ev={at:Date.now()};if(GEO){ev.selfie=1;ev.appr=GEO.appr;ev.geo={d:GEO.d,why:GEO.why||"",site:GEO.site||""}}if(reason)ev.reason=reason;const note=$("note").value.trim();if(note)ev.note=note;if(km!=null){ev.mapsKm=Math.round(km*10)/10;ev.mapsMin=mn}if(myId)ev.by=myId;if(loc)ev.loc=loc;if(F.gps)ev.gps=F.gps;if(SITE){if(SITE.m!=null)ev.siteM=SITE.m;if(SITE.far&&F.type==="arr")ev.pinReq=1;if(SITE.far&&F.type==="dep")ev.farOut=SITE.m;if(SITE.newPin)ev.newPin=SITE.newPin}if(F.type==="arr"&&!F.gps&&!isOwner)ev.unv=1;if(isOwner)ev.byOwner=1;if(F.type==="dep"){ev.outcome=F.outcome;if(PRO){ev.otp=PRO.otp;ev.chk=PRO.chk}const o=F.outcome;if(["order","qsend","quote"].includes(o)){const a=(($("oamt")||{}).value||"").replace(/\D/g,"");if(a)ev.amt=+a}if(o==="order"){const d=(($("oid")||{}).value||"");if(d)ev.idate=d}if(o==="later"){const d=(($("ofd")||{}).value||"");if(d)ev.fdate=d}const av=(($("oadv")||{}).value||"").replace(/\D/g,"");if(av&&o==="order")ev.adv=+av;const vc=(($("ovc")||{}).value||"").replace(/\D/g,"");if(vc&&o!=="order")ev.vc=+vc;const cl=(($("ocol")||{}).value||"").replace(/\D/g,"");if(cl)ev.col=+cl;const md=($("omode")||{}).value;if(md&&(ev.vc||ev.adv||ev.col))ev.mode=md}
     const phf=$("phf");const PF=phf&&phf.files&&phf.files.length?[...phf.files]:null;if(PF)ev.ph=Math.min(6,PF.length);
     if(F.file){btn.textContent="Uploading screenshot…";const r=await assets.upload(F.file,F.file.type?undefined:{type:"image/jpeg"});ev.shot=r.id}
     const st=status(F.slug),ref=db.doc("trips/"+TODAY+"-"+F.slug);
@@ -751,10 +837,10 @@ function renderOwner(){
   if(!isOwner){view="login";return render()}
   syncFromField();
   const KO=E=>isFactory(E.slug)?3:isHelper(E.slug)?2:E.kind==="install"?1:0;const sts=CFG.execs.map(E=>({E,st:status(E.slug)})).sort((a,b)=>KO(a.E)-KO(b.E));
-  const tot=sts.filter(x=>!isHelper(x.E.slug)).reduce((a,x)=>a+x.st.n,0),dn=sts.filter(x=>!isHelper(x.E.slug)).reduce((a,x)=>a+x.st.done,0),km=sts.reduce((a,x)=>a+x.st.km,0),lateN=sts.filter(x=>x.st.cls==="r").length;
+  const tot=sts.filter(x=>!isHelper(x.E.slug)).reduce((a,x)=>a+x.st.n,0),dn=sts.filter(x=>!isHelper(x.E.slug)).reduce((a,x)=>a+x.st.done,0),km=sts.reduce((a,x)=>a+x.st.km,0),lateN=sts.filter(x=>x.st.cls==="r"&&!isBoss(x.E.slug)).length;
   let h=`<div class="live anim"><div class="who"><span>OWNER · LIVE DASHBOARD</span><button id="back">Sign out</button></div><div class="clk" id="clk"></div><div class="nx">Live – updates the moment your team taps a button</div></div>
   <div class="kpis anim"><div class="kpi"><b>${dn}/${tot}</b><span>Sites done</span></div><div class="kpi"><b>${Math.round(km)}</b><span>KM (Maps)</span></div><div class="kpi"><b>${sts.filter(x=>!isFactory(x.E.slug)&&x.st.T.start&&!x.st.T.finish).length}</b><span>In field</span></div><div class="kpi"><b style="color:${lateN?"var(--red)":"var(--grn)"}">${lateN}</b><span>Late</span></div></div>
-  ${accessHTML()}${leaveApprHTML()}${approvalsHTML()}${teamStrip()}${alertsHTML()}<div style="display:flex;gap:8px;margin-bottom:12px"><button class="obtn" id="addV" style="flex:1;padding:13px">➕ Add visit / installation</button><button class="obtn ghost" id="dRep" style="padding:13px">📊 Day report</button></div>`;
+  ${accessHTML()}${leaveApprHTML()}${approvalsHTML()}${pinApprHTML()}${outCardHTML()}${teamStrip()}${alertsHTML()}<div style="display:flex;gap:8px;margin-bottom:12px"><button class="obtn" id="addV" style="flex:1;padding:13px">➕ Add visit / installation</button><button class="obtn ghost" id="dRep" style="padding:13px">📊 Day report</button></div>`;
   let lastKind="";const idle=[];
   sts.forEach(({E,st})=>{
     if(!st.n&&!st.T.start){idle.push(E.name);return}
@@ -764,15 +850,18 @@ function renderOwner(){
     let cmp="";let rows=`<tr><td><b>🏭 Start</b></td><td>${fmt(P.start)}</td><td>${T.start?fmt(toMin(T.start.at)):"–"}</td><td>–</td><td>${T.start?dcell(toMin(T.start.at)-P.start):"–"}</td><td>${esc(T.start&&T.start.reason||"")}</td><td>${mcell(T.start)}</td><td>${scell(T.start)}</td><td></td></tr>`;
     list.forEach((s,i)=>{const x=ev[s.id]||{},p=P.stops[i],a=x.arr?toMin(x.arr.at):null,d=x.dep?toMin(x.dep.at):null;
       const rs=[x.dep&&x.dep.outcome&&OLBL(x.dep.outcome)+(x.dep.amt?" "+rup(x.dep.amt):"")+(x.dep.adv?" · adv "+rup(x.dep.adv):"")+(x.dep.vc?" · VC "+rup(x.dep.vc):""),x.arr&&x.arr.reason,x.dep&&x.dep.reason,x.dep&&x.dep.note&&"📝 "+x.dep.note].filter(Boolean).map(esc).join("<br>");
-      cmp+=`<div class="crow ${x.dep?"cd":""}"><div class="cn" style="background:${x.dep?"#16a34a":E.color}">${i+1}</div><div class="cb"><b>${esc(s.name)}</b> <span class="sub">${esc(s.mob||"")}</span><div class="sub">Plan ${fmt(p.arr)}${a!=null?` · In ${fmt(a)} ${dcell(a-p.arr)}`:(i===st.i?` · ${s.ll?"ETA "+fmt(Math.max(L[i].arr,nowMin())):"📍 pin missing"}`:"")}${d!=null?` · Out ${fmt(d)}`:""}</div>${rs?`<div class="cr">${rs}</div>`:""}</div><div class="ca">${x.dep&&x.dep.ph?`<button class="mini" data-ph="${esc(s.id)}|${esc(s.name)}">📷${x.dep.ph}</button>`:""}${!x.dep?`<button class="mini" data-rs="${esc(s.id)}">📅</button><button class="mini red" data-act="cancel" data-s="${E.slug}" data-id="${esc(s.id)}">✕</button>`:""}<button class="mini" data-ed="${esc(s.id)}">✏️</button></div></div>`;
-      rows+=`<tr><td><b>${i+1}. ${esc(s.name)}</b><div class="sub">${esc(s.mob||"")}</div>${s.carry?`<br><span class="tag p">⏪ ${esc(nice(s.carry))}</span>`:""}${s.added?`<br><span class="tag n">🆕</span>`:""}</td><td>${fmt(p.arr)}</td><td>${a!=null?fmt(a)+acell(x.arr,s):(i===st.i&&!x.arr?`<span style="color:var(--mute)">${s.ll?"ETA "+fmt(Math.max(L[i].arr,nowMin())):"📍 pin missing"}</span>`:"–")}</td><td>${d!=null?fmt(d):"–"}</td><td>${a!=null?dcell(a-p.arr):"–"}</td><td>${rs}</td><td>${mcell(x.dep)}</td><td>${scell(x.dep)}</td><td>${!x.dep?`<button class="mini" data-act="pri" data-s="${E.slug}" data-id="${esc(s.id)}">⭐</button><button class="mini" data-up="${E.slug}|${esc(s.id)}" title="Move up">⬆️</button><button class="mini" data-rs="${esc(s.id)}" title="Postpone">📅</button><button class="mini red" data-act="cancel" data-s="${E.slug}" data-id="${esc(s.id)}">✕</button>`:""}<button class="mini" data-ed="${esc(s.id)}" title="Edit">✏️</button></td></tr>`});
-    h+=`<div class="card ex anim" data-ex="${E.slug}" style="border-left-color:${E.color}"><div class="exhead"><div><div class="exname"><span class="dot" style="background:${st.T.start&&!st.T.finish?"#22c55e":"#94a3b8"};animation:${st.T.start&&!st.T.finish?"pulse 1.8s infinite":"none"}"></span>${esc(E.name)}</div><div class="sub">${st.n} sites · planned return ${fmt(P.end)} · ${Math.round(st.km)} km (Maps)</div></div><span class="stat ${st.cls}">${esc(st.txt)}</span></div>
-      <div class="now">${esc(st.now)}</div>${(()=>{const R=list.map(s=>(ev[s.id]||{}).dep).filter(Boolean);if(!R.length)return "";const c={};R.forEach(d=>{c[d.outcome]=(c[d.outcome]||0)+1});const amt=R.filter(d=>d.outcome==="order").reduce((a,d)=>a+(d.amt||0),0);return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">${Object.entries(c).map(([k,n])=>`<span class="res ${OCLS(k)}" style="margin:0;padding:4px 9px;font-size:12px">${esc(OLBL(k))} × ${n}</span>`).join("")}${amt?`<span class="res g" style="margin:0;padding:4px 9px;font-size:12px">💰 ${rup(amt)}</span>`:""}</div>`})()}${st.n?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="mini" data-morn="${E.slug}" style="background:#16a34a;color:#fff;border-color:#16a34a;padding:6px 10px">🌅 Morning messages</button><span class="sub">${liveTag(E.slug)}</span></div>`:""}<div class="bar"><i style="width:${pct}%;background:${E.color}"></i></div>
+      cmp+=`<div class="crow ${x.dep?"cd":""}"><div class="cn" style="background:${x.dep?"#16a34a":E.color}">${i+1}</div><div class="cb"><b>${esc(s.name)}</b> <span class="sub">${esc(s.mob||"")}</span><div class="sub">Plan ${p.over&&a==null&&d==null?`<b style="color:var(--red)">⚠️ aaj fit nahi</b>`:fmt(p.arr)}${a!=null?` · In ${fmt(a)} ${dcell(a-p.arr)}`:(i===st.i?` · ${s.ll?"ETA "+fmt(Math.max(L[i].arr,nowMin())):"📍 pin missing"}`:"")}${d!=null?` · Out ${fmt(d)}`:""}</div>${rs?`<div class="cr">${rs}</div>`:""}</div><div class="ca">${x.dep&&x.dep.ph?`<button class="mini" data-ph="${esc(s.id)}|${esc(s.name)}">📷${x.dep.ph}</button>`:""}${!x.dep&&!isInst(E.slug)?`<button class="mini" data-of="${E.slug}|${i}" style="background:#16a34a;color:#fff;border-color:#16a34a" title="Owner result bhare">📝</button>`:""}${!x.dep?`<button class="mini" data-rs="${esc(s.id)}">📅</button><button class="mini red" data-act="cancel" data-s="${E.slug}" data-id="${esc(s.id)}">✕</button>`:""}<button class="mini" data-ed="${esc(s.id)}">✏️</button></div></div>`;
+      rows+=`<tr><td><b>${i+1}. ${esc(s.name)}</b><div class="sub">${esc(s.mob||"")}</div>${s.carry?`<br><span class="tag p">⏪ ${esc(nice(s.carry))}</span>`:""}${s.added?`<br><span class="tag n">🆕</span>`:""}</td><td>${p.over&&a==null&&d==null?`<b style="color:var(--red)">⚠️ Kal</b>`:fmt(p.arr)}</td><td>${a!=null?fmt(a)+acell(x.arr,s):(i===st.i&&!x.arr?`<span style="color:var(--mute)">${s.ll?"ETA "+fmt(Math.max(L[i].arr,nowMin())):"📍 pin missing"}</span>`:"–")}</td><td>${d!=null?fmt(d):"–"}</td><td>${a!=null?dcell(a-p.arr):"–"}</td><td>${rs}</td><td>${mcell(x.dep)}</td><td>${scell(x.dep)}</td><td>${!x.dep&&!isInst(E.slug)?`<button class="mini" data-of="${E.slug}|${i}" style="background:#16a34a;color:#fff;border-color:#16a34a" title="Owner result bhare">📝</button>`:""}${!x.dep?`<button class="mini" data-act="pri" data-s="${E.slug}" data-id="${esc(s.id)}">⭐</button><button class="mini" data-up="${E.slug}|${esc(s.id)}" title="Move up">⬆️</button><button class="mini" data-rs="${esc(s.id)}" title="Postpone">📅</button><button class="mini red" data-act="cancel" data-s="${E.slug}" data-id="${esc(s.id)}">✕</button>`:""}<button class="mini" data-ed="${esc(s.id)}" title="Edit">✏️</button></td></tr>`});
+    h+=`<div class="card ex anim" data-ex="${E.slug}" style="border-left-color:${E.color}"><div class="exhead"><div><div class="exname"><span class="dot" style="background:${st.T.start&&!st.T.finish?"#22c55e":"#94a3b8"};animation:${st.T.start&&!st.T.finish?"pulse 1.8s infinite":"none"}"></span>${esc(E.name)}</div><div class="sub">${st.n} sites · ${P.end>DAY_END()+OVF_GRACE?`<b style="color:var(--red)">return ${fmt(DAY_END())} ke baad ⚠️</b>`:"planned return "+fmt(P.end)} · ${Math.round(st.km)} km (Maps)</div></div><span class="stat ${st.cls}">${esc(st.txt)}</span></div>
+      <div class="now">${esc(st.now)}</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0">${outTag(E.slug)}${isFactory(E.slug)?"":`<button class="mini" data-outs="${E.slug}">🧳 ${outOf(E.slug)?"Outstation badlo":"Bahar ki site / Outstation"}</button>`}</div>${(()=>{const O=ovfList(E.slug,st);return O.length?`<div class="banner warn ovfb" style="margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:180px">⚠️ <b>${O.length} job aaj ${fmt(DAY_END())} tak fit nahi</b> · purane pending jobs raat tak plan ho rahe the</span><button class="mini" data-ovf="${E.slug}" style="background:#dc2626;color:#fff;border-color:#dc2626;padding:6px 10px">📅 Kal pe shift (${O.length})</button></div>`:""})()}${(()=>{const R=list.map(s=>(ev[s.id]||{}).dep).filter(Boolean);if(!R.length)return "";const c={};R.forEach(d=>{c[d.outcome]=(c[d.outcome]||0)+1});const amt=R.filter(d=>d.outcome==="order").reduce((a,d)=>a+(d.amt||0),0);return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">${Object.entries(c).map(([k,n])=>`<span class="res ${OCLS(k)}" style="margin:0;padding:4px 9px;font-size:12px">${esc(OLBL(k))} × ${n}</span>`).join("")}${amt?`<span class="res g" style="margin:0;padding:4px 9px;font-size:12px">💰 ${rup(amt)}</span>`:""}</div>`})()}${st.n?`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="mini" data-morn="${E.slug}" style="background:#16a34a;color:#fff;border-color:#16a34a;padding:6px 10px">🌅 Morning messages</button><span class="sub">${liveTag(E.slug)}</span></div>`:""}<div class="bar"><i style="width:${pct}%;background:${E.color}"></i></div>
       ${(()=>{const r=ROUTES[TODAY+"-"+E.slug];const seen={};const xs=(r&&r.stops||[]).filter(x=>(x.cancelled||(x.movedTo&&x.movedTo!==TODAY))&&!(r.stops||[]).some(y=>y!==x&&!y.cancelled&&!y.movedTo&&(y.mob||y.name)===(x.mob||x.name))).filter(x=>{const k=(x.mob||x.name)+"|"+(x.cancelled?"c":x.movedTo);if(seen[k])return false;return seen[k]=1});if(!xs.length)return "";return `<div style="margin:8px 0;padding:8px 10px;background:#f8fafc;border-radius:10px;font-size:12.5px">${xs.map(x=>x.cancelled?`<div>❌ <b>${esc(x.name)}</b> · ${esc(x.mob||"")} – ${esc(x.cancel&&x.cancel.reason||"Cancelled")}${x.cancel&&x.cancel.by?` <span class="sub">(${esc(x.cancel.by)})</span>`:""}</div>`:`<div>📅 <b>${esc(x.name)}</b> · ${esc(x.mob||"")} – postponed to ${esc(nice(x.movedTo))}${x.movedWhy?` – ${esc(x.movedWhy)}`:""}</div>`).join("")}</div>`})()}${st.n?`<div class="cmp">${cmp}</div><div class="tblwrap" style="overflow-x:auto"><table><thead><tr><th>Site</th><th>Plan</th><th>In</th><th>Out</th><th>Delay</th><th>Reason / Note</th><th>Maps</th><th>📷</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="sub">No sites assigned today</div>`}</div>`});
   if(idle.length)h+=`<div class="card anim" style="padding:12px"><span class="sub">💤 No work today: <b>${idle.map(esc).join(", ")}</b></span></div>`;
   $("view").innerHTML=h;bindZoom();
   $("back").onclick=()=>{if(confirm("Sign out?"))ownerLogout()};$("addV").onclick=()=>openAdd();bindAlerts();bindAccess();bindLeaves();bindAppr();document.querySelectorAll("[data-tl]").forEach(b=>b.onclick=()=>openTimeline(b.dataset.tl));$("dRep").onclick=()=>{const o=(CONF.phones||{}).owner;const u=wa(o||"",dayReport());if(!o){toast("Set your WhatsApp number in More → Team, PINs & numbers");return}window.open(u,"_blank")};
   document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>b.dataset.act==="cancel"?openCancel(b.dataset.id):stopAction(b.dataset.s,b.dataset.id,b.dataset.act));
+  document.querySelectorAll("[data-outs]").forEach(b=>b.onclick=()=>openOutstation(b.dataset.outs));
+  document.querySelectorAll("[data-of]").forEach(b=>b.onclick=()=>{const [sl,ix]=b.dataset.of.split("|");openForm(sl,"dep",+ix);const h2=document.querySelector("#sheet h2");if(h2)h2.insertAdjacentHTML("afterend",`<div class="banner info">👤 Owner entry – ${esc((execBy(sl)||{}).name||sl)} ki taraf se result bhar rahe ho. GPS ki zaroorat nahi.</div>`)});
+  document.querySelectorAll("[data-ovf]").forEach(b=>b.onclick=()=>shiftOverflow(b.dataset.ovf));document.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>{const [k,sid,v]=b.dataset.pin.split("|");pinDecide(k,sid,v)});try{pinHeal()}catch(e){}
   document.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>openResch(b.dataset.rs));document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>openEdit(b.dataset.ed));document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const [sl,id]=b.dataset.up.split("|");moveUp(sl,id)});
   document.querySelectorAll("[data-morn]").forEach(b=>b.onclick=()=>openMorning(b.dataset.morn));document.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.ph.split("|");openPhotos(id,n)});
   tick();
@@ -1386,15 +1475,17 @@ const ini=n=>String(n||"?").replace(/^Team /,"").trim()[0]||"?";
 function upcomingOf(slug){const o=[];Object.values(ROUTES).filter(r=>r.exec===slug&&r.date>TODAY).sort((a,b)=>a.date<b.date?-1:1).forEach(r=>(r.stops||[]).forEach(s=>{if(!s.cancelled&&!s.movedTo)o.push({s,date:r.date})}));return o}
 function doneOf(slug){const o=[];Object.values(TRIPS).filter(t=>t.exec===slug&&t.date>=addDays(TODAY,-14)).sort((a,b)=>a.date<b.date?1:-1).forEach(t=>Object.entries(t.stops||{}).forEach(([id,x])=>{if(!x.dep)return;const f=stopById(id);if(f)o.push({s:f.s,date:t.date,x})}));return o}
 function jobState(x,T){if(x&&x.dep)return 3;if(x&&x.arr)return 2;if(T&&T.start)return 1;return 0}
-function teamNav(){const it=[["home","🏠","Home"],["jobs","🧰","Jobs"],["att","🗓️","Attendance"],["me","👤","Profile"]].filter(x=>!(session&&isFactory(session.slug)&&x[0]==="jobs"));return `<nav class="bnav">${it.map(([v,i,l])=>`<button class="${TTAB===v?"on":""}" data-tt="${v}"><i>${i}</i><span>${l}</span></button>`).join("")}</nav>`}
+function teamNav(){const it=[["home","🏠","Home"],["jobs","🧰","Jobs"],["att","🗓️","Attendance"],["me","👤","Profile"]].filter(x=>!(session&&(isFactory(session.slug)||(simpleOn()&&isInst(session.slug)))&&x[0]==="jobs"));return `<nav class="bnav">${it.map(([v,i,l])=>`<button class="${TTAB===v?"on":""}" data-tt="${v}"><i>${i}</i><span>${l}</span></button>`).join("")}</nav>`}
 function drawNav(){const n=$("navwrap");if(!n)return;const own=isOwner&&["owner","map","jobs","leads","more","updates","att","coll","quote","perf","access"].includes(view);const team=view==="exec"&&session&&!JOPEN;
   n.innerHTML=own?navHTML():team?teamNav():"";document.body.classList.toggle("hasnav",own||team);
   n.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{view=b.dataset.nav;closeSheet();render();window.scrollTo(0,0)});
   n.querySelectorAll("[data-tt]").forEach(b=>b.onclick=()=>{TTAB=b.dataset.tt;JOPEN=null;closeSheet();render();window.scrollTo(0,0)})}
 
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-trkfix]");if(!b)return;if(b.dataset.trkfix==="pwr")pwrFix();else gpsSettings()});
 function renderExec(slug){if(!execBy(slug)){$("view").innerHTML=`<div class="empty">Loading…</div>`;return}notiInit();const E=execBy(slug),st=status(slug),{list,P,ev,T}=st;
   if(T.start&&!T.finish&&!isFactory(slug))gpsStart(slug);else if(T.finish)gpsStop();
   if(JOPEN)return renderJob(slug,JOPEN);
+  if(TTAB==="jobs"&&simpleOn()&&isInst(slug))TTAB="home";
   if(TTAB==="jobs")return renderTJobs(slug);if(TTAB==="att")return renderTAtt(slug);if(TTAB==="me")return renderTMe(slug);
   // ---- HOME ----
   const hr=new Date().getHours(),greet=hr<12?"Good morning":hr<17?"Good afternoon":"Good evening";
@@ -1407,6 +1498,9 @@ function renderExec(slug){if(!execBy(slug)){$("view").innerHTML=`<div class="emp
   else if(!T.finish){const on=Date.now()-T.start.at;h+=`<div class="attc on anim"><div class="ah"><span class="adot"></span><b>On duty</b><span class="pill2">${dur(on/60000)}</span></div><div class="sub">Checked in ${fmt(toMin(T.start.at))} ${apprBadge(T,"in")} · ${isFactory(slug)?"🏭 Factory":gpsOk?"📡 Live location ON":GPS.state==="denied"?"<span class='r'>⚠️ Location OFF – tap Profile</span>":"📡 Starting live location…"}</div><button class="bigbtn ghost2" id="tOut">🏁 Check out – Attendance OUT</button></div>`}
   else h+=`<div class="attc done anim"><div class="ah"><span class="adot ok"></span><b>Shift complete</b></div><div class="sub">IN ${fmt(toMin(T.start.at))} · OUT ${fmt(toMin(T.finish.at))} · ${dur((T.finish.at-T.start.at)/60000)} on duty</div></div>`;
   if(isFactory(slug)){const a=T.start?apprBadge(T,"in"):"";h+=T.start?`<div class="card anim"><div class="srow"><span>Attendance IN</span><b>${fmt(toMin(T.start.at))} ${a}</b></div>${T.finish?`<div class="srow"><span>Attendance OUT</span><b>${fmt(toMin(T.finish.at))} ${apprBadge(T,"out")}</b></div>`:""}</div>`:"";h+=`<div class="card anim"><div class="sub">🏭 Shift 10:00 AM – 7:00 PM · attendance works only inside the factory.</div></div>`;$("view").innerHTML=h;tick();if($("tIn"))$("tIn").onclick=()=>openForm(slug,"start");if($("tOut"))$("tOut").onclick=()=>openForm(slug,"finish");return}
+  {const o=outOf(slug);if(o)h+=`<div class="card anim" style="border:2px solid #fcd34d;background:#fffbeb;padding:12px"><b>🧳 Aap Outstation duty par ho – ${esc(o.place)}</b><div class="sub">${o.from?esc(nice(o.from)):""}${o.to?" se "+esc(nice(o.to))+" tak":""} · Check-in / Check-out kahin se bhi kar sakte ho, auto-approve hoga.${o.note?" · "+esc(o.note):""}</div></div>`}
+  h+=trkBanner(slug,T);
+  if(simpleOn()&&isInst(slug)){h+=simpleHome(slug,T)}else{
   // stats
   h+=`<div class="tstats anim"><div><b>${st.done}/${st.n}</b><span>Jobs done</span></div><div><b>${rup(coll)}</b><span>Collected</span></div><div><b>${Math.round(st.km)}</b><span>Km</span></div></div>`;
   // next job
@@ -1417,6 +1511,7 @@ function renderExec(slug){if(!execBy(slug)){$("view").innerHTML=`<div class="emp
   if(!isInst(slug)&&st.n)h+=`<div class="qa2 anim"><button id="tMorn">🌅<span>Customer confirmations</span></button><button id="tQuote">🧮<span>Quotation</span></button></div>`;
   else if(st.n)h+=`<div class="qa2 anim"><button id="tMorn">🌅<span>Customer confirmations</span></button><button id="tCallO">📞<span>Call office</span></button></div>`;
   const up=upcomingOf(slug);if(up.length)h+=`<div class="sec anim">Upcoming</div>`+up.slice(0,3).map(({s,date})=>`<div class="mini2 anim"><b>${esc(niceDay(date))}</b> · ${esc(s.name)} <span class="sub">· ${esc(s.time||"")}</span></div>`).join("");
+  }
   $("view").innerHTML=h;tick();
   if($("tIn"))$("tIn").onclick=()=>openForm(slug,"start");if($("tOut"))$("tOut").onclick=()=>{const left=list.filter(s=>!(ev[s.id]&&ev[s.id].dep)).length;if(left&&!confirm(`${left} job(s) still open. Check out anyway?`))return;openForm(slug,"finish")};
   if($("tMorn"))$("tMorn").onclick=()=>openMorning(slug);if($("tQuote"))$("tQuote").onclick=()=>{view="quote";render()};if($("tCallO"))$("tCallO").onclick=()=>{const o=(CONF.phones||{}).owner;if(o)location.href="tel:+91"+o;else toast("Office number not set")};
@@ -1484,8 +1579,8 @@ function askPin(slug){const E=execBy(slug);let pin="";
     session={slug};saveSession();try{localStorage.setItem("svs-sess",JSON.stringify(session))}catch(e){}closeSheet();view="exec";TTAB="home";JOPEN=null;render();toast(`Welcome ${E.name} 👋`)};
   $("mask").classList.add("on");draw()}
 // owner home: team-today strip
-function teamStrip(){const pres=CFG.execs.filter(e=>tripToday(e.slug).start).length;
-  return `<div class="card anim" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>👥 Team today <span class="sub">· tap for timeline</span></b><span class="sub">${pres}/${CFG.execs.length} checked in</span></div><div class="tstrip">${CFG.execs.map(e=>{const T=tripToday(e.slug);const c=T.finish?"out":T.start?"in":"no";return `<div class="tsi ${c}" data-tl="${e.slug}"><div class="tav" style="background:${e.color}">${esc(ini(e.name))}</div><span>${esc(e.name.replace(/^Team /,""))}</span><em>${T.start?fmt(toMin(T.start.at)):"—"}</em></div>`}).join("")}</div></div>`}
+function teamStrip(){const pres=CFG.execs.filter(e=>!isBoss(e.slug)&&tripToday(e.slug).start).length;
+  return `<div class="card anim" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>👥 Team today <span class="sub">· tap for timeline</span></b><span class="sub">${pres}/${CFG.execs.filter(e=>!isBoss(e.slug)).length} checked in</span></div><div class="tstrip">${CFG.execs.map(e=>{const T=tripToday(e.slug);const c=T.finish?"out":T.start?"in":"no";return `<div class="tsi ${c}" data-tl="${e.slug}"><div class="tav" style="background:${e.color}">${esc(ini(e.name))}</div><span>${esc(e.name.replace(/^Team /,""))}</span><em>${T.start?fmt(toMin(T.start.at)):"—"}</em></div>`}).join("")}</div></div>`}
 function saveSession(){try{localStorage.setItem("svs-sess",JSON.stringify(session))}catch(e){}}
 function loadSession(){try{return JSON.parse(localStorage.getItem("svs-sess")||sessionStorage.getItem("svs-sess")||"null")}catch(e){return null}}
 function logout(){session=null;JOPEN=null;TTAB="home";try{localStorage.removeItem("svs-sess");sessionStorage.removeItem("svs-sess")}catch(e){}view="login";render()}
@@ -1501,6 +1596,8 @@ const chkOf=(slug,s)=>isComp(s)?CHK.comp:isInst(slug)?CHK.install:CHK.sales;
 function proFormBlock(slug,s){const L=chkOf(slug,s);return `<div class="fld"><label>✅ Checklist *</label><div class="ckl">${L.map((t,k)=>`<label class="ck"><input type="checkbox" data-ck="${k}"> ${esc(t)}</label>`).join("")}</div></div>
   <div class="fld"><label>🔐 Customer happy code *</label><input id="otpIn" inputmode="numeric" maxlength="4" placeholder="4-digit code from customer" style="font-size:22px;letter-spacing:8px;text-align:center"><label class="ck" style="margin-top:6px"><input type="checkbox" id="otpSkip"> Customer not available / not sharing code</label></div>`}
 function proFormCheck(slug,s){const L=chkOf(slug,s);const ok=[...document.querySelectorAll("[data-ck]")].filter(x=>x.checked).length;
+  if(isOwner)return {otp:"owner",chk:ok};/* owner entry: no checklist / happy code */
+  if(!isInst(slug))return {otp:"na",chk:ok};/* sales visit: GPS-checked Reached is the proof – no happy code */
   if(F.outcome&&!["notmet","no"].includes(F.outcome)&&ok<L.length)return {err:`Tick all ${L.length} checklist items`};
   const v=(($("otpIn")||{}).value||"").trim(),skip=($("otpSkip")||{}).checked;
   if(F.outcome&&["notmet"].includes(F.outcome))return {otp:"na",chk:ok};
@@ -1559,10 +1656,16 @@ function attBlock(slug,type){if(isFactory(slug))return `<div class="banner info"
 function geoCheck(slug,type){const g=F.gps;if(!g)return {err:"Location is OFF or weak. Turn on GPS (High accuracy) and tap Submit again."};
   if(g[2]>300)return {err:`GPS is not accurate yet (±${Math.round(g[2])} m). Step outside / wait 10 seconds and tap Submit again.`};
   const d=Math.round(hv([g[0],g[1]],factLL())*1000);if(d<=factR())return {appr:"auto",d};
+  {const o=outOf(slug);if(o)return {appr:"auto",d,why:"🧳 Outstation – "+o.place,site:"",out:o.place}}
+  /* field staff come from home / end at the last site every day – pick the usual reason instead of blocking; owner still approves */
+  if(!isFactory(slug)&&!F.awayWhy)F.awayWhy=AWAY_WHY[type][0];
   if(isFactory(slug))return {err:`You are ${d>=1000?(d/1000).toFixed(1)+" km":d+" m"} away from the factory. Factory staff can mark attendance only at the factory.`};
   if(!F.awayWhy)return {err:`You are ${d>=1000?(d/1000).toFixed(1)+" km":d+" m"} away from the factory – select why, it will go to the owner for approval.`};
   if(/Other/.test(F.awayWhy)&&!(($("note")||{}).value||"").trim())return {err:"Write the reason in the note."};
   const site=nearSite(slug,[g[0],g[1]]);return {appr:"pending",d,why:F.awayWhy,site:site?site.name:""}}
+/* OUTSTATION DUTY (Punjab / Jhansi / any outside site): owner marks person + place + dates; check-in/out from anywhere is auto-approved and labelled */
+function outOf(slug,date){const o=((CONF&&CONF.outstation)||{})[slug];date=date||TODAY;if(!o||!o.place)return null;if(o.from&&date<o.from)return null;if(o.to&&date>o.to)return null;return o}
+function outTag(slug){const o=outOf(slug);return o?`<span class="outtag">🧳 Outstation · ${esc(o.place)}${o.to?` · ${esc(nice(o.to))} tak`:""}</span>`:""}
 function nearSite(slug,ll){let best=null,bd=1e9;todayList(slug).forEach(s=>{if(!s.ll)return;const d=hv(ll,s.ll)*1000;if(d<bd){bd=d;best=s}});return bd<=350?best:null}
 // approvals (owner) – stored privately; public mirror only for display
 let APPR={};let APPR_ON=false;
@@ -1733,7 +1836,7 @@ function startData(){if(DATA_ON)return;DATA_ON=true;const me=window.SV_TEAM_SLUG
   pubSubscribe();(me?RDB.ref("live/"+me):RDB.ref("live")).on("value",s=>{LIVE=me?{[me]:s.val()}:(s.val()||{});if(me&&!LIVE[me])delete LIVE[me];if(view==="map")mapUpdate();else if(view==="owner"&&!$("mask").classList.contains("on"))render()},()=>{});
   const re=()=>{if($("mask").classList.contains("on"))return;render()};const onErr=e=>{$("banner").innerHTML=`<div class="banner warn">Connection issue – ${esc(e&&e.code||"retrying")}</div>`};
   db.doc("config/app").onSnapshot(sn=>{ CONF=sn.exists?sn.data():{pins:{}};syncStaff();re()},onErr);
-  db.collection("routes").onSnapshot(sn=>{const r={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date)r[x.date+"-"+x.exec]=x});ROUTES=r;checkNew();re()},onErr);
+  db.collection("routes").onSnapshot(sn=>{const r={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date){(x.stops||[]).forEach(st=>{if(st&&st.ll!=null){const n=normLL(st.ll);if(n)st.ll=n;else delete st.ll}});r[x.date+"-"+x.exec]=x}});ROUTES=r;checkNew();re()},onErr);
   db.collection("flags").onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{m[d.id]=d.data()});FLAGS=m;re()},()=>{});
   db.collection("msgs").onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{m[d.id]=d.data()});MSGS=m;re()},()=>{});
   db.collection("trips").onSnapshot(sn=>{const t={};sn.docs.forEach(d=>{const x=d.data();if(x&&x.exec&&x.date)t[x.date+"-"+x.exec]=x});TRIPS=t;re()},onErr)}
@@ -1813,7 +1916,7 @@ function salaryCalc(slug,month){const sal=+((PRIV.salary||{})[slug]||0),P=payRul
     const outOK=x&&x.outM!=null&&(x.ao==="ok"||x.ao==="legacy");
     if(mon||hol){if(hol&&!mon){c.hol++;c.base+=perDay}else if(mon){c.wo++;c.base+=perDay}if(x&&outOK){const w=Math.floor((x.outM-x.inM)/15)*15;c.duty++;c.extra+=w*perMin*(mon?P.mon:1)}c.days[k]=x?"duty":hol?"hol":"off";continue}
     if(x){c.present++;c.base+=perDay;const late=x.inM-shIn(slug);if(late>P.grace&&x.la!=="ok"){const b=Math.ceil(late/15)*15;c.lateMin+=b}
-      if(outOK){if(x.outM<shOut(slug)){if(x.ea!=="ok")c.earlyMin+=Math.ceil((shOut(slug)-x.outM)/15)*15}else c.ot+=Math.floor((x.outM-shOut(slug))/15)*15}else if(k<TODAY)c.noOut++;c.days[k]=late>P.grace?"late":"ok";continue}
+      if(outOK){if(x.outM<shOut(slug)){if(x.ea!=="ok")c.earlyMin+=Math.ceil((shOut(slug)-x.outM)/15)*15}else if(isInst(slug))c.ot+=Math.floor((x.outM-shOut(slug))/15)*15}/* overtime only for Installer & Helper */else if(k<TODAY)c.noOut++;c.days[k]=late>P.grace?"late":"ok";continue}
     const l=leaveOn(slug,k);if(l&&l.status==="ok"){if(l.paid){c.pl++;c.base+=perDay}else c.ul++;c.days[k]=l.paid?"pl":"ul";continue}
     if(k<TODAY){c.abs++;c.days[k]="abs"}}
   c.ded=(c.lateMin+c.earlyMin)*perMin;c.otPay=c.ot*perMin*P.ot;c.pay=Math.max(0,Math.round(c.base-c.ded+c.otPay+c.extra));c.perMin=perMin;
@@ -1821,7 +1924,7 @@ function salaryCalc(slug,month){const sal=+((PRIV.salary||{})[slug]||0),P=payRul
 function salaryTableHTML(month){const P=payRules();const rows=CFG.execs.map(E=>({E,c:salaryCalc(E.slug,month)}));
   return `<div class="card anim"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💵 Payroll – ${esc(month)}</h3><button class="mini" id="payRules" style="background:#0e0d0b;color:#e8cf8a">⚙️ Rules & holidays</button></div>
   <div style="overflow-x:auto;margin-top:8px"><table class="ptab"><thead><tr><th>Name</th><th>Salary</th><th>Present</th><th>Absent</th><th>Leave P/U</th><th>Late cut</th><th>Early cut</th><th>OT</th><th>Earned</th></tr></thead><tbody>${rows.map(({E,c})=>`<tr data-ps="${E.slug}"><td><b style="color:${E.color}">${esc(E.name)}</b>${c.pend||c.noOut?`<div class="sub r">${c.pend?c.pend+" pending ":""}${c.noOut?c.noOut+" no OUT":""}</div>`:""}</td><td>${c.sal?rup(c.sal):"<span class='sub'>set</span>"}</td><td>${c.present}${c.wo?` +${c.wo}M`:""}${c.hol?` +${c.hol}🪔`:""}${c.duty?` +${c.duty}⭐`:""}</td><td class="${c.abs?"r":""}">${c.abs}</td><td>${c.pl}/${c.ul}</td><td class="${c.lateMin?"r":""}">${c.lateMin?dur(c.lateMin):"–"}</td><td class="${c.earlyMin?"r":""}">${c.earlyMin?dur(c.earlyMin):"–"}</td><td>${c.ot?dur(c.ot):"–"}</td><td><b>${c.sal?rup(c.pay):"–"}</b></td></tr>`).join("")||`<tr><td colspan="9" class="sub">No approved team members yet.</td></tr>`}</tbody></table></div>
-  <div class="sub" style="margin-top:6px">Per day = monthly salary ÷ days in month (30/31) · Monday weekly off is paid. No half day. Every minute counts in 15-min blocks: late IN / early OUT cut, after 7 PM added${P.grace?` · ${P.grace} min grace`:" · no grace"} · Monday & holiday duty extra · absent without approved leave = 1 day cut. Tap a name for the slip.</div></div>`}
+  <div class="sub" style="margin-top:6px">Per day = monthly salary ÷ days in month (30/31) · Monday weekly off is paid. No half day. Every minute counts in 15-min blocks: late IN / early OUT cut, overtime only for Installer & Helper${P.grace?` · ${P.grace} min grace`:" · no grace"} · Monday & holiday duty extra · absent without approved leave = 1 day cut. Tap a name for the slip.</div></div>`}
 function bindPayroll(month){if($("payRules"))$("payRules").onclick=openPayRules;document.querySelectorAll("[data-ps]").forEach(r=>r.onclick=()=>openSlip(r.dataset.ps,month))}
 function openSlip(slug,month){const E=execBy(slug),c=salaryCalc(slug,month);const r=(l,v,cl)=>`<div class="srow"><span>${l}</span><b class="${cl||""}">${v}</b></div>`;
   $("sheet").innerHTML=`<h2>🧾 ${esc(E.name)} · ${esc(month)}</h2><div class="hint">Earned till today. Per day ${rup(Math.round(c.perDay))} (salary ÷ ${c.work} days) · per 15 min ${rup(Math.round(c.perMin*15*100)/100)}</div>
@@ -2076,7 +2179,7 @@ const _renderJobT=renderJob;renderJob=function(slug,id){_renderJobT(slug,id);con
   if($("jPY"))$("jPY").onclick=()=>teamTool("pay",s);
   if($("jEX"))$("jEX").onclick=()=>teamTool("exp",s);
   if($("jWC"))$("jWC").onclick=()=>teamTool("wc",s);if($("jQT"))$("jQT").onclick=()=>teamTool("q",s);if($("jQ"))$("jQ").onclick=()=>teamTool("q",s)};
-const _renderExecT=renderExec;renderExec=function(slug){_renderExecT(slug);if(JOPEN||TTAB!=="home"||!execBy(slug)||isFactory(slug))return;
+const _renderExecT=renderExec;renderExec=function(slug){_renderExecT(slug);if(JOPEN||TTAB!=="home"||!execBy(slug)||isFactory(slug)||(simpleOn()&&isInst(slug)))return;
   if($("tQuote"))$("tQuote").onclick=()=>teamTool("q");
   const v=$("view");if(!v||$("tTool"))return;const nxt=v.querySelector(".sec")||v.querySelector(".tstats");
   const h=isInst(slug)?`<button class="ttool anim" id="tTool"><i>🛡</i><div><b>Warranty certificates</b><span>Make & send after installation</span></div><em>›</em></button>`:`<button class="ttool anim" id="tTool"><i>🧮</i><div><b>My quotations</b><span>Make new · see approved · download PDF</span></div><em>›</em></button>`;
@@ -2334,9 +2437,9 @@ function facBind(){document.querySelectorAll("[data-fqt]").forEach(b=>b.onclick=
   document.querySelectorAll("[data-fqr]").forEach(b=>b.onclick=()=>facShortSet(b.dataset.fqr,"received").then(()=>toast("✓ Marked received")));
   document.querySelectorAll("[data-fqph]").forEach(b=>b.onclick=()=>facReadyPhoto(b.dataset.fqph));
   document.querySelectorAll("[data-fqp]").forEach(b=>b.onclick=()=>{const x=FAC.photo[facKey(b.dataset.fqp)];if(!x)return;$("sheet").innerHTML=`<h2>📦 Ready photo</h2><img src="${x.d}" style="width:100%;border-radius:16px"><button class="cbtn" id="fpC">Close</button>`;$("mask").classList.add("on");$("fpC").onclick=closeSheet});
-  document.querySelectorAll("[data-fso]").forEach(b=>b.onclick=()=>{const sid=b.dataset.fso;const eta=prompt("Expected arrival date (YYYY-MM-DD)",addDays(TODAY,1));if(eta===null)return;facShortSet(sid,"ordered",{eta:eta||""}).then(()=>toast("✓ Marked ordered"))})}
+  document.querySelectorAll("[data-fsr]").forEach(b=>b.onclick=()=>{facShortSet(b.dataset.fsr,"received",{recAt:Date.now()}).then(()=>toast("✓ Material received"))});document.querySelectorAll("[data-fso]").forEach(b=>b.onclick=()=>{const sid=b.dataset.fso;const eta=prompt("Expected arrival date (YYYY-MM-DD)",addDays(TODAY,1));if(eta===null)return;facShortSet(sid,"ordered",{eta:eta||""}).then(()=>toast("✓ Marked ordered"))})}
 function facShortCardHTML(){const S=Object.entries(FAC.short||{}).filter(([,x])=>x&&x.status!=="received").sort((a,b)=>(a[1].at||0)-(b[1].at||0));if(!S.length)return "";
-  return `<div class="card anim fqalert"><h3>🔴 Material short <span class="badge">${S.length}</span></h3>${S.map(([sid,x])=>`<div class="aprow"><div style="flex:1;min-width:0"><b>${esc(x.itemName||x.item)}</b> · ${esc(x.c||"")}<div class="sub">${esc(x.note||"")}${x.qty?" · "+esc(x.qty):""} · needed by ${esc(nice(x.needBy||TODAY))} · by ${esc(x.byName||x.by||"")}</div>${x.status==="ordered"?`<div class="sub g">Ordered · arriving ${esc(x.eta?nice(x.eta):"soon")}</div>`:""}</div>${x.status!=="ordered"?`<button class="mini" data-fso="${sid}">Ordered</button>`:""}</div>`).join("")}</div>`}
+  return `<div class="card anim fqalert"><h3>🔴 Material short <span class="badge">${S.length}</span></h3>${S.map(([sid,x])=>`<div class="aprow"><div style="flex:1;min-width:0"><b>${esc(x.itemName||x.item)}</b> · ${esc(x.c||"")}<div class="sub">${esc(x.note||"")}${x.qty?" · "+esc(x.qty):""} · needed by ${esc(nice(x.needBy||TODAY))} · by ${esc(x.byName||x.by||"")}${(x.needBy||TODAY)<TODAY?` <b style="color:var(--red)">⏰ ${Math.round((new Date(TODAY)-new Date(x.needBy))/864e5)} din late</b>`:""}</div>${x.status==="ordered"?`<div class="sub ${(x.eta&&x.eta<TODAY)||(x.needBy||TODAY)<TODAY?"r":"g"}">Ordered · ${x.eta&&x.eta<TODAY?"⚠️ "+esc(nice(x.eta))+" ko aana tha – abhi tak nahi aaya":"arriving "+esc(x.eta?nice(x.eta):"soon")}</div>`:""}</div>${x.status!=="ordered"?`<button class="mini" data-fso="${sid}">Ordered</button>`:`<button class="mini" data-fsr="${sid}" style="background:#16a34a;color:#fff">✓ Aa gaya</button>`}</div>`).join("")}</div>`}
 // factory incharge home = production queue
 if(typeof renderExec==="function"){const _renderExecFac=renderExec;renderExec=function(slug){const r=_renderExecFac.apply(this,arguments);try{if(isFactory(slug)&&(typeof TTAB==="undefined"||TTAB==="home")&&!JOPEN){facSubscribe();const v=$("view");if(v&&!v.querySelector(".fqq")){const Q=facQueue();const wrap=document.createElement("div");wrap.className="fqq";
       const LT=facLater();const byD={};Q.forEach(o=>{const k=o.due<TODAY?"late":o.due;(byD[k]=byD[k]||[]).push(o)});const dl=k=>k==="late"?"⚠️ Date nikal gayi – abhi tak install nahi":k===TODAY?"Aaj installation":k===addDays(TODAY,1)?"Kal installation":niceDay(k)+" installation";
@@ -2741,16 +2844,14 @@ function saaBind(slug){const n=saaNext(slug);const on=$("saaOn");if(on)on.onclic
   if($("saaOff"))$("saaOff").onclick=()=>{if(!confirm("SV AI guide band karein? More/Me se kabhi bhi wapas chalu kar sakte ho."))return;try{localStorage.setItem("svs-saathi","off");speechSynthesis.cancel()}catch(_){}render()};
   if($("saaGo"))$("saaGo").onclick=()=>{if(n.go&&$(n.go))return $(n.go).click();if(n.open){JOPEN=n.open;render();window.scrollTo(0,0);return}if(n.url)return window.open(n.url,"_blank");if(n.fn)n.fn()};
   if(SAA.last[slug]!==n.k){SAA.last[slug]=n.k;setTimeout(()=>saaSpeak(n.s),600)}}
-{const _re=renderExec;renderExec=function(slug){_re.apply(this,arguments);try{if(JOPEN||TTAB==="jobs"||TTAB==="att"||TTAB==="me")return;const v=$("view");if(!v||!execBy(slug))return;
-  const th=v.querySelector(".thead");const html=saaCard(slug);if(th)th.insertAdjacentHTML("afterend",html);else v.insertAdjacentHTML("afterbegin",html);saaBind(slug)}catch(e){console.warn("saathi",e)}}}
+{const _re=renderExec;renderExec=function(slug){_re.apply(this,arguments);try{if(JOPEN||TTAB==="jobs"||TTAB==="att"||TTAB==="me"||(simpleOn()&&isInst(slug)))return;const v=$("view");if(!v||!execBy(slug))return;
+  svAiSet("team",slug)}catch(e){console.warn("saathi",e)}}}
 /* owner: Saathi bolke batata hai poore business ka haal */
 function saaOwnerSay(){const ex=(CFG.execs||[]).filter(E=>!isFactory(E.slug));let live=0,off=0,offPlan=0,notIn=0;ex.forEach(E=>{const T=tripToday(E.slug)||{};const n=(todayList(E.slug)||[]).length;if(!T.start){if(n)notIn++;return}const st=l3State(E.slug);if(st.k==="live")live++;else if(st.k!=="off")off++;try{const I=trkInfo(E.slug);if(I&&I.off)offPlan++}catch(_){}});
   let appr=0;try{appr=pendingApprovals().length}catch(_){}const al=(typeof ownerAlerts==="function"?ownerAlerts():[]).length;
   const t=`${live} log live hain${off?`, ${off} ka signal nahi aa raha`:""}${offPlan?`, ${offPlan} plan ke bahar ruke hain`:""}${notIn?`, ${notIn} ne abhi tak din shuru nahi kiya`:""}. ${appr?appr+" attendance approval baaki. ":""}${al?al+" zaroori alert dekhiye.":""}`;
   const s=`${live} लोग लाइव हैं${off?`, ${off} का सिग्नल नहीं आ रहा`:""}${offPlan?`, ${offPlan} प्लान के बाहर रुके हैं`:""}${notIn?`, ${notIn} ने अभी तक दिन शुरू नहीं किया`:""}। ${appr?appr+" अटेंडेंस अप्रूवल बाकी। ":""}${al?al+" ज़रूरी अलर्ट देखिए।":""}`;return {t,s}}
-{const _ro=renderOwner;renderOwner=function(){_ro.apply(this,arguments);try{if(!isOwner)return;const v=$("view");const k=v&&v.querySelector(".kpis");if(!k)return;const o=saaOwnerSay();
-  k.insertAdjacentHTML("afterend",`<div class="saa own anim"><div class="saah"><span class="saai">🤖</span><b>SV AI · business ka haal</b><button id="saaOR">🔊 Suno</button></div><div class="saat">${esc(o.t)}</div></div>`);
-  $("saaOR").onclick=()=>{try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(saaOwnerSay().s)}}catch(e){console.warn("saathi owner",e)}}}
+{const _ro=renderOwner;renderOwner=function(){_ro.apply(this,arguments);try{if(!isOwner)return;const v=$("view");if(view!=="owner")return;svAiSet("owner")}catch(e){console.warn("saathi owner",e)}}}
 {const _ta=trkAlert;trkAlert=function(slug,key,title,body){const fresh=!TRK.alerted[key];_ta.apply(this,arguments);if(fresh){const E=execBy(slug)||{name:slug};saaSpeak(`ध्यान दीजिए। ${E.name} ${/door/.test(title)?"अगली साइट से दूर जा रहे हैं":"प्लान के बाहर रुके हैं"}।`)}}}
 try{speechSynthesis&&speechSynthesis.getVoices()}catch(_){}
 {const st=document.createElement("style");st.textContent=`.saa{margin:10px 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#17130d,#2a2216);color:#f6ecd6;box-shadow:0 10px 26px rgba(40,28,10,.28);border:1px solid #6b5426}
@@ -2838,7 +2939,7 @@ setInterval(()=>{try{crewMirror()}catch(_){}},30000);
     if(!isHelper(sl)){const cr=crewOf(sl);c.insertAdjacentHTML("beforeend",`<button class="crewb" data-crew="${sl}">👥 Saath mein: <b>${cr.length?cr.map(x=>esc((execBy(x)||{}).name||x)).join(", "):"koi nahi chuna"}</b> · badlo</button>`)}
     else{const l=crewLeadOf(sl);c.insertAdjacentHTML("beforeend",`<div class="crewb h">🤝 ${l?"Aaj "+esc((execBy(l)||{}).name||l)+" ke saath":"Aaj kisi installer ke saath nahi lagaya"}</div>`)}});
   document.querySelectorAll("[data-crew]").forEach(b=>b.onclick=()=>openCrew(b.dataset.crew))}catch(e){console.warn("crew ui",e)}}}
-{const _re2=renderExec;renderExec=function(slug){_re2.apply(this,arguments);try{if(JOPEN||TTAB!=="home")return;const l=crewLeadOf(slug);const v=$("view");const th=v&&v.querySelector(".thead");if(l&&th)th.insertAdjacentHTML("afterend",`<div class="crewb h">🤝 Aaj aap <b>${esc((execBy(l)||{}).name||l)}</b> ke saath ho – unke saare jobs neeche hain</div>`)}catch(_){}}}
+{const _re2=renderExec;renderExec=function(slug){_re2.apply(this,arguments);try{if(JOPEN||TTAB!=="home"||(simpleOn()&&isInst(slug)))return;const l=crewLeadOf(slug);const v=$("view");const th=v&&v.querySelector(".thead");if(l&&th)th.insertAdjacentHTML("afterend",`<div class="crewb h">🤝 Aaj aap <b>${esc((execBy(l)||{}).name||l)}</b> ke saath ho – unke saare jobs neeche hain</div>`)}catch(_){}}}
 {const st=document.createElement("style");st.textContent=`.crewb{display:block;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed #c9a14f;background:#fffaf0;color:#5b4520;font:600 13px Manrope,system-ui;text-align:left}.crewb.h{border-style:solid;background:#eef7f3;border-color:#9ccbb8;color:#0b5a4a}
 .crewl{display:flex;flex-direction:column;gap:8px;margin:12px 0}.crewi{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #eadfc6;border-radius:12px;background:#fff}.crewi input{width:20px;height:20px}.crewi span{margin-left:auto;font-size:12px;color:#7a6a4a}`;document.head.appendChild(st)}
 
@@ -2879,7 +2980,7 @@ async function aioAsk(sys,q){const url=(CONF&&CONF.aiUrl)||"";if(!url)throw new 
 async function aioRun(deps,win){if(AIO.busy||!isOwner)return;AIO.busy=true;const done=[];try{for(const dep of deps){try{const t=await aioAsk(aioSys(dep),"Abhi ka review do – JSON.");const m=t.match(/\{[\s\S]*\}/);const o=m?JSON.parse(m[0]):{summary:t,tasks:[]};
       await privUpd("ai/last/"+dep,{summary:String(o.summary||"").slice(0,600),at:Date.now()});
       for(const tk of (o.tasks||[]).slice(0,6)){if(!tk||!tk.action||!aioValid(tk.action))continue;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-        await privUpd("ai/props/"+id,{dep,title:String(tk.title||"").slice(0,140),why:String(tk.why||"").slice(0,300),action:tk.action,status:"pending",at:Date.now()})}done.push(dep)}catch(e){console.warn("aio",dep,e)}}
+        await privUpd("ai/props/"+id,{dep,title:String(tk.title||"").slice(0,140),why:String(tk.why||"").slice(0,300),action:tk.action,status:"pending",at:Date.now()})}done.push(dep);AIO.err=""}catch(e){console.warn("aio",dep,e);AIO.err=String(e&&e.message||e).slice(0,120)}}
     if(win)await privUpd("ai/runs/"+TODAY+"-"+win,{at:Date.now(),done})}finally{AIO.busy=false;try{render()}catch(_){}}return done}
 function aioValid(a){const ex=s=>!!execBy(s);const dt=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")&&d>=TODAY;
   if(a.type==="notify")return ex(a.to)&&!!a.msg;if(a.type==="move_stop")return ex(a.slug)&&dt(a.to)&&(todayList(a.slug)||[]).some(s=>s.id===a.stop);
@@ -2895,10 +2996,10 @@ async function aioExec(id){const p=AIO.props[id];if(!p||p.status!=="pending")ret
     if(a.type==="lead_next")await privUpd("leads/"+a.lead,{next:a.date,lastNote:("AI: "+(a.note||"")).slice(0,140),updated:Date.now()});
     await privUpd("ai/props/"+id,{status:"done",by:Date.now()});toast("✅ Ho gaya");try{await privUpd("audit/"+Date.now().toString(36),{what:"ai",id,type:a.type,at:Date.now()})}catch(_){}}catch(e){toast("Nahi hua – "+(e.message||e))}}
 function aioCard(){const P=Object.entries(AIO.props||{}).filter(([,p])=>p&&p.status==="pending").sort((a,b)=>b[1].at-a[1].at);const last=(PRIV.ai&&PRIV.ai.last)||AIO.last||{};
-  return `<div class="card aio anim"><div class="aioh"><b>🏢 AI Office</b><span>${P.length?P.length+" approval baaki":"sab clear ✓"}</span><button id="aioRun">${AIO.busy?"⏳ kaam chal raha…":"▶ Abhi review karo"}</button></div>
+  return `<div class="card aio anim"><div class="aioh"><b>🏢 AI Office</b><span>${P.length?P.length+" approval baaki":AIO.err?"⚠️ chal nahi raha":Object.keys(last).length?"sab clear ✓":"⏳ pehli report baaki"}</span><button id="aioRun">${AIO.busy?"⏳ kaam chal raha…":"▶ Abhi review karo"}</button></div>
   <div class="aioag">${Object.entries(AIO_AG).map(([k,a])=>{const l=last[k]||{};return `<div class="aiop"><div class="aion">${a.i} <b>${a.n}</b><small>${l.at?ago2(l.at):"abhi tak nahi"}</small></div><div class="aios">${esc(l.summary||"Pehli report ka intezaar…")}</div></div>`}).join("")}</div>
   ${P.length?`<div class="aioq">${P.slice(0,12).map(([id,p])=>`<div class="aiot"><div><b>${AIO_AG[p.dep]?AIO_AG[p.dep].i:"🤖"} ${esc(p.title)}</b><div class="aiod">${esc(aioDesc(p.action))}</div><div class="aiow">${esc(p.why||"")}</div></div><div class="aiob"><button data-aiok="${id}">✓</button><button data-aino="${id}">✕</button></div></div>`).join("")}</div>`:""}
-  <div class="aiof">Har report din me 3 baar apne-aap (≈10 AM, 1:30 PM, 6:30 PM jab owner app khula ho). Koi bhi kaam aapke ✓ ke bina nahi hota.</div></div>`}
+  ${AIO.err?`<div class="banner warn" style="margin:8px 0">⚠️ AI team kaam nahi kar rahi: <b>${esc(AIO.err)}</b>${/link nahi/i.test(AIO.err)?" – More → Settings me AI link (worker URL) daalna baaki hai.":""}</div>`:""}<div class="aiof">Har report din me 3 baar apne-aap (≈10 AM, 1:30 PM, 6:30 PM jab owner app khula ho). Koi bhi kaam aapke ✓ ke bina nahi hota.</div></div>`}
 const ago2=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?"abhi":m<60?m+" min pehle":m<1440?Math.round(m/60)+" ghante pehle":Math.round(m/1440)+" din pehle"};
 {const _ro4=renderOwner;renderOwner=function(){_ro4.apply(this,arguments);try{if(!isOwner)return;aioSub();try{privRef("ai/last").once("value").then(s=>{const v=s.val()||{};if(JSON.stringify(v)!==JSON.stringify(AIO.last||{})){AIO.last=v;if(view==="owner"&&!$("mask").classList.contains("on"))render()}})}catch(_){}
   const anc=document.querySelector(".saa.own")||document.querySelector(".kpis");if(!anc)return;anc.insertAdjacentHTML("afterend",aioCard());
@@ -2995,6 +3096,103 @@ function ateEdit(slug,month,k){const x=attRows(slug,month).find(r=>r.date===k),I
 {const _os=openSlip;openSlip=function(slug,month){const r=_os.apply(this,arguments);try{if(isOwner){ateSub();const s=$("sheet"),c=$("slC");const w=document.createElement("div");w.innerHTML=ateList(slug,month);c?c.before(w.firstChild):s.appendChild(w.firstChild);
   s.querySelectorAll("[data-ate]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();ateEdit(slug,month,b.dataset.ate)})}}catch(e){console.warn("ate",e)}return r}}
 (()=>{const st=document.createElement("style");st.textContent=`.ateR{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee;font-size:13px}.ateR.ed{background:#fffbeb}.ateEd{border:1.5px solid #e8cf8a;border-radius:12px;padding:12px;margin:12px 0;background:#fffdf6}.ateR .r{color:#dc2626}`;document.head.appendChild(st)})();
+
+/* ===== SHIFT REMINDERS (IN-5, IN, OUT-5, OUT) + LIVE OVERTIME COUNTER – 13 Dec 2026 ===== */
+const REM={key:"",said:{}};
+function remTimes(slug){const i=shIn(slug),o=shOut(slug),ins=isInst(slug);return [
+  {k:"in5",m:i-5,t:"⏰ 5 min me shift shuru",b:"Pahunchte hi Check-in dabana – late ka paisa katta hai",v:"Paanch minute mein shift shuru hogi. Check-in karna mat bhoolna."},
+  {k:"in",m:i,t:"🚀 Check-in ka time ho gaya",b:"Abhi app kholo aur Check-in karo",v:"Shift shuru ho gayi hai. Abhi check-in karo."},
+  {k:"out5",m:o-5,t:"🕔 5 min me shift khatam",b:ins?"Kaam chal raha hai to chalne do – overtime judega":"Kaam samet lo – 5 min baad Check-out karna",v:ins?"Paanch minute mein shift khatam. Kaam chal raha hai to overtime judega.":"Paanch minute mein shift khatam hogi. Check-out ki taiyaari karo."},
+  {k:"out",m:o,t:"🏁 Check-out ka time",b:ins?"Kaam khatam? Check-out karo. Kaam chal raha hai to overtime shuru – baad me Check-out zaroor karna":"Abhi Check-out karo – bina Check-out ke din poora nahi judta",v:ins?"Shift khatam. Kaam khatam ho gaya to check-out karo. Kaam chal raha hai to overtime shuru ho gaya hai.":"Shift khatam ho gayi. Abhi check-out karo."}]}
+function remSkip(r,T,now){if(r.k.startsWith("in"))return !!T.start;return !!T.finish||!T.start}
+async function remSync(slug){if(!slug||typeof isNative!=="function"||!isNative())return;const T=tripToday(slug)||{};const key=[slug,TODAY,shiftKey(slug),!!T.start,!!T.finish].join("|");if(REM.key===key)return;REM.key=key;
+  try{const LN=Capacitor.registerPlugin("LocalNotifications");let p=await LN.checkPermissions().catch(()=>({}));if(p.display!=="granted"){p=await LN.requestPermissions().catch(()=>({}));if(p.display!=="granted")return}
+    const ids=[];for(let w=1;w<=7;w++)for(let j=0;j<4;j++)ids.push(9100+w*10+j);await LN.cancel({notifications:ids.map(id=>({id}))}).catch(()=>{});
+    const wd=new Date().getDay()+1,now=nowMin(),N=[];remTimes(slug).forEach((r,j)=>{for(let w=1;w<=7;w++){if(w===2)continue;/* Monday weekly off */if(w===wd&&now<r.m&&remSkip(r,T,now))continue;
+      N.push({id:9100+w*10+j,title:r.t,body:r.b,schedule:{on:{weekday:w,hour:Math.floor(r.m/60),minute:r.m%60},allowWhileIdle:true}})}});
+    if(N.length)await LN.schedule({notifications:N})}catch(e){console.warn("rem",e)}}
+function remSay(t){try{const ss=window.speechSynthesis;if(!ss||!t)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="hi-IN";u.rate=0.95;const v=(ss.getVoices()||[]).find(v=>/hi[-_]IN/i.test(v.lang));if(v)u.voice=v;ss.speak(u)}catch(_){}}
+function remTick(){try{if(typeof session==="undefined"||!session||!session.slug||view!=="exec")return;const slug=session.slug;if(new Date().getDay()===1)return;const T=tripToday(slug)||{},now=nowMin();
+  remTimes(slug).forEach(r=>{const k=TODAY+r.k;if(REM.said[k]||now<r.m||now>r.m+2||remSkip(r,T,now))return;REM.said[k]=1;remSay(r.v);try{toast(r.t)}catch(_){}})}catch(e){}}
+setInterval(remTick,20000);
+/* overtime counter on the attendance card (Installer & Helper only) */
+function otNow(slug){const T=tripToday(slug)||{};if(!isInst(slug)||!T.start||T.finish)return null;const m=nowMin()-shOut(slug);return m>0?m:null}
+function otPaint(){try{const el=document.getElementById("otLive");if(!el||typeof session==="undefined"||!session)return;const m=otNow(session.slug);if(m==null){el.remove();return}
+  el.innerHTML=`⏱ <b>Overtime chal raha hai: ${dur(m)}</b><div class="sub">Pakka judega: ${dur(Math.floor(m/15)*15)} · kaam khatam hote hi Check-out karna</div>`}catch(_){}}
+setInterval(otPaint,20000);
+{const _reR=renderExec;renderExec=function(slug){_reR.apply(this,arguments);try{remSync(slug);if(JOPEN||TTAB!=="home")return;const m=otNow(slug);const card=document.querySelector(".attc");
+  if(m!=null&&card&&!document.getElementById("otLive")){card.insertAdjacentHTML("beforeend",`<div id="otLive" class="otlive"></div>`);otPaint()}}catch(e){console.warn("rem/ot",e)}}}
+{const st=document.createElement("style");st.textContent=`.otlive{margin-top:10px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}`;document.head.appendChild(st)}
+
+/* ===== SV AI floating assistant – smiling icon + popup (replaces the inline cards, no more duplicates) ===== */
+const SVAI={mode:null,slug:null,peekK:"",open:false};
+const SVAI_FACE=`<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="svaig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc95"/><stop offset="1" stop-color="#c79a3c"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#svaig)"/><circle cx="32" cy="32" r="24" fill="#16120c"/><g class="svai-eyes" fill="#f6dc95"><ellipse cx="23.5" cy="28" rx="3.6" ry="4.4"/><ellipse cx="40.5" cy="28" rx="3.6" ry="4.4"/></g><path d="M21 37.5c3 5 7 7.2 11 7.2s8-2.2 11-7.2" fill="none" stroke="#f6dc95" stroke-width="3.4" stroke-linecap="round"/><circle cx="17.5" cy="37" r="2.6" fill="#e9799a" opacity=".55"/><circle cx="46.5" cy="37" r="2.6" fill="#e9799a" opacity=".55"/></svg>`;
+function svAiEl(){let b=document.getElementById("svAiFab");if(!b){b=document.createElement("button");b.id="svAiFab";b.type="button";b.setAttribute("aria-label","SV AI");b.innerHTML=`<span class="svai-face">${SVAI_FACE}</span><span class="svai-dot"></span>`;document.body.appendChild(b);b.onclick=()=>svAiToggle()}return b}
+function svAiInfo(){if(SVAI.mode==="owner"){const o=saaOwnerSay();return {k:o.t,t:o.t}}if(SVAI.mode==="team"&&SVAI.slug){if(!saaOn())return {k:"off",t:"SV AI guide band hai – chalu karne ke liye tap karo"};const n=saaNext(SVAI.slug);return n?{k:n.k,t:n.t}:null}return null}
+function svAiSet(mode,slug){SVAI.mode=mode;SVAI.slug=slug||null;const b=svAiEl();b.style.display="";const inf=svAiInfo();
+  if(mode==="team"&&slug&&saaOn()){try{const n=saaNext(slug);if(n&&SAA.last[slug]!==n.k){SAA.last[slug]=n.k;setTimeout(()=>saaSpeak(n.s),600)}}catch(_){}}
+  if(inf&&inf.k!==SVAI.peekK){const first=!SVAI.peekK;SVAI.peekK=inf.k;b.classList.add("new");if(!SVAI.open){const t=inf.t;setTimeout(()=>{if(!SVAI.open)svAiPeek(t,first?7000:5000)},first?1500:300)}}
+  if(SVAI.open)svAiDraw()}
+function svAiPeek(t,ms){let p=document.getElementById("svAiPeek");if(!p){p=document.createElement("div");p.id="svAiPeek";document.body.appendChild(p);p.onclick=()=>{p.classList.remove("on");svAiToggle(true)}}
+  p.textContent=t.length>110?t.slice(0,107)+"…":t;p.classList.add("on");clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove("on"),ms||5000)}
+function svAiToggle(force){SVAI.open=force!=null?force:!SVAI.open;let o=document.getElementById("svAiPop");const pk=document.getElementById("svAiPeek");if(pk)pk.classList.remove("on");
+  if(!SVAI.open){if(o)o.classList.remove("on");return}
+  if(!o){o=document.createElement("div");o.id="svAiPop";document.body.appendChild(o)}svAiEl().classList.remove("new");svAiDraw();requestAnimationFrame(()=>o.classList.add("on"))}
+function svAiDraw(){const o=document.getElementById("svAiPop");if(!o)return;let body="";
+  if(SVAI.mode==="owner"){const s=saaOwnerSay();body=`<div class="svai-msg">${esc(s.t)}</div><div class="svai-act"><button id="svaiSay">🔊 Suno</button><button data-sai="1">💬 Kuch bhi poochho · 🎤</button></div>`}
+  else if(SVAI.mode==="team"&&SVAI.slug){body=saaCard(SVAI.slug).replace(/class="saa anim"/,'class="saa inpop"')}
+  o.innerHTML=`<div class="svai-card"><div class="svai-h"><span class="svai-mini">${SVAI_FACE}</span><div><b>SV AI</b><small>${SVAI.mode==="owner"?"Business ka haal – live":"Aapka live guide"}</small></div><button id="svaiX" aria-label="Close">✕</button></div>${body}</div>`;
+  o.onclick=e=>{if(e.target===o)svAiToggle(false)};const x=document.getElementById("svaiX");if(x)x.onclick=()=>svAiToggle(false);
+  const sy=document.getElementById("svaiSay");if(sy)sy.onclick=()=>{try{localStorage.setItem("svs-saathi-voice","on")}catch(_){}saaSpeak(saaOwnerSay().s)};
+  o.querySelectorAll("[data-sai]").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>svAiToggle(false),0)));
+  if(SVAI.mode==="team"&&SVAI.slug){try{saaBind(SVAI.slug)}catch(_){}const go=document.getElementById("saaGo");if(go)go.addEventListener("click",()=>svAiToggle(false))}}
+/* hide the bubble where it does not belong (login screen, job detail, other owner pages) */
+setInterval(()=>{try{const b=document.getElementById("svAiFab");if(!b)return;const ok=(isOwner&&view==="owner")||(typeof session!=="undefined"&&session&&view==="exec"&&!JOPEN&&TTAB==="home"&&!(simpleOn()&&isInst(session.slug)));b.style.display=ok?"":"none";if(!ok){const p=document.getElementById("svAiPeek");if(p)p.classList.remove("on");if(SVAI.open)svAiToggle(false)}}catch(_){}},700);
+{const st=document.createElement("style");st.textContent=`
+#svAiFab{position:fixed;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:9000;width:62px;height:62px;border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;box-shadow:0 10px 28px rgba(80,56,12,.45),0 0 0 4px rgba(246,220,149,.35);animation:svaiFloat 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+#svAiFab .svai-face{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
+#svAiFab .svai-dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#16a34a;border:2px solid #fff;display:none}
+#svAiFab.new .svai-dot{display:block;animation:pulse 1.6s infinite}
+#svAiFab:active{transform:scale(.92)}
+.svai-eyes{transform-origin:32px 28px;animation:svaiBlink 4.2s infinite}
+@keyframes svaiBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes svaiFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#svAiPeek{position:fixed;right:88px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:9000;max-width:min(260px,calc(100vw - 110px));padding:10px 13px;border-radius:16px 16px 4px 16px;background:#16120c;color:#f6ecd6;font:600 13px/1.4 Manrope,system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.25);border:1px solid #6b5426;opacity:0;transform:translateY(8px) scale(.96);pointer-events:none;transition:.25s}
+#svAiPeek.on{opacity:1;transform:none;pointer-events:auto}
+#svAiPop{position:fixed;inset:0;z-index:9500;background:rgba(14,13,11,.0);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 12px calc(170px + env(safe-area-inset-bottom));pointer-events:none;transition:background .2s}
+#svAiPop.on{background:rgba(14,13,11,.35);pointer-events:auto}
+#svAiPop .svai-card{width:min(380px,100%);max-height:70vh;overflow:auto;padding:14px;border-radius:22px;background:linear-gradient(160deg,#17130d,#2a2216);color:#f6ecd6;border:1px solid #6b5426;box-shadow:0 20px 50px rgba(0,0,0,.4);transform:translateY(20px) scale(.95);opacity:0;transition:.25s;transform-origin:bottom right}
+#svAiPop.on .svai-card{transform:none;opacity:1}
+.svai-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}.svai-h b{display:block;color:#f4d58d;font-size:16px}.svai-h small{color:#c9b98f;font-size:12px}
+.svai-mini{width:40px;height:40px;flex:none;display:block}.svai-h button{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #6b5426;background:transparent;color:#f6ecd6;font-size:15px}
+.svai-msg{font-size:14.5px;line-height:1.5;padding:12px;border-radius:14px;background:rgba(255,255,255,.06)}
+.svai-act{display:flex;flex-direction:column;gap:8px;margin-top:10px}.svai-act button{padding:12px;border-radius:14px;border:1px solid #6b5426;background:rgba(246,220,149,.12);color:#f6dc95;font-weight:700;font-size:14px}
+#svAiPop .saa.inpop{margin:0;box-shadow:none;border:0;padding:0;background:transparent}
+#svAiPop .saiask{margin-top:10px}
+#svAiPop .saa.inpop .saai,#svAiPop .saa.inpop .saah>b,#svAiPop .saa.inpop .saal{display:none}#svAiPop .saa.inpop .saah{justify-content:flex-end;margin-bottom:6px}
+`;document.head.appendChild(st)}
+
+/* ===== OUTSTATION: no "plan ke bahar" alerts + label in team strip ===== */
+{const _ta2=trkAlert;trkAlert=function(slug){if(typeof outOf==="function"&&outOf(slug))return;return _ta2.apply(this,arguments)}}
+{const st=document.createElement("style");st.textContent=`.outtag{display:inline-block;padding:4px 9px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font:700 12px/1.2 Manrope,system-ui,sans-serif}`;document.head.appendChild(st)}
+
+/* ===== NOTIFICATIONS AUTO-RESOLVE: approvals vanish once decided, duplicates count once, info alerts clear after 24 h ===== */
+const NRES={busy:false,last:0};
+function nresAppr(n){try{const m=String(n.title||"").match(/^🛂\s*(.+?)\s*·\s*(.+)$/);if(!m)return null;const E=(CFG.execs||[]).find(e=>String(e.name).trim().toLowerCase()===m[1].trim().toLowerCase());if(!E)return null;
+  const typ=/Late IN/i.test(m[2])?"late":/Early OUT/i.test(m[2])?"early":/^IN/i.test(m[2])?"in":/^OUT/i.test(m[2])?"out":null;if(!typ)return null;
+  const d=new Date(n.at),date=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const t=TRIPS[date+"-"+E.slug];if(!t)return null;
+  const st=typ==="late"||typ==="early"?timeAppr(t,typ):apprState(t,typ);return st&&st!=="pending"}catch(e){return null}}
+async function notifResolve(){if(NRES.busy||Date.now()-NRES.last<45000)return;const u=firebase.auth&&firebase.auth().currentUser;if(!u||typeof RDB==="undefined")return;NRES.busy=true;NRES.last=Date.now();
+  try{const s=await RDB.ref("notif/"+u.uid).orderByChild("at").startAt(Date.now()-14*864e5).get();const L=[];s.forEach(c=>{const v=c.val();if(v&&!v.read)L.push([c.key,v])});if(!L.length)return;
+    const upd={},now=Date.now(),seen={};L.sort((a,b)=>b[1].at-a[1].at);
+    L.forEach(([id,n])=>{let done=false;if(n.kind==="att"&&isOwner){const r=nresAppr(n);if(r===true)done=true}
+      if(!done&&now-n.at>24*3600e3)done=true;
+      if(!done){const k=(n.kind||"")+"|"+String(n.title||"").replace(/[0-9₹,.:]+/g,"#");if(seen[k])done=true;else seen[k]=1}
+      if(done)upd[id+"/read"]=1});
+    if(Object.keys(upd).length)await RDB.ref("notif/"+u.uid).update(upd)}catch(e){console.warn("notifResolve",e)}finally{NRES.busy=false}}
+setInterval(()=>{try{notifResolve()}catch(_){}},60000);setTimeout(()=>{try{notifResolve()}catch(_){}},8000);
+/* resolve right after the owner decides an approval */
+{const _d=decide;decide=async function(){const r=await _d.apply(this,arguments);NRES.last=0;setTimeout(()=>{try{notifResolve()}catch(_){}},1200);return r}}
 </script>
 <script id="svluxjs">/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
 (function(){if(window.SVLux)return;window.SVLux=1;document.documentElement.classList.add("lux");
