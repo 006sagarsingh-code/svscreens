@@ -430,9 +430,9 @@ async function rcPdfLux(d){
     else if(I.kind==="zebra"){const fc=tone(I.mc||"BEIGE");const cas=Math.max(5,ih*0.06);const bh_=Math.max(3,ih/34);let k=0;for(let yy=iy;yy<iy+ih-cas;yy+=bh_,k++)rect(pg,ix,yy,iw,Math.min(bh_,iy+ih-cas-yy),{color:fc,opacity:k%2?0.55:1});rect(pg,ix,iy+ih-cas,iw,cas,{color:PC,borderColor:K.ink,borderWidth:0.3});label="ROLLER · DUAL FABRIC BANDS"}
     else if(I.kind==="duet"){fabPanel(ix,iy,iw/2,ih,"l",null);meshPanel(ix+iw/2,iy,iw/2,ih,null,null);ln(pg,ix+iw/2,iy,ix+iw/2,iy+ih,1.2,PC);rect(pg,ix+iw/2-2,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,ix+iw/2-0.8,iy+ih*0.45,1.6,ih*0.12,{color:K.gold});label="FABRIC + MESH · DUAL LAYER"}
     else if(I.kind==="combo"){/* site video: ONE track. Honeycomb comes from each jamb with its own handle bar; the two middle mesh panels hang off those handle bars and meet at a free centre bar (two-way) */
-      const q=iw/4,hb=4,cb=5,bar=(x,w,c)=>{rect(pg,x,iy,w,ih,{color:c,borderColor:K.ink,borderWidth:0.3});rect(pg,x+w/2-0.9,iy+ih*0.44,1.8,ih*0.12,{color:K.gold})};
+      const q=iw/4,hb=4,cb=4,bar=(x,w,c)=>{rect(pg,x,iy,w,ih,{color:c,borderColor:K.ink,borderWidth:0.3});rect(pg,x+w/2-0.9,iy+ih*0.44,1.8,ih*0.12,{color:K.gold})};
       fabPanel(ix,iy,q,ih,"l",null);fabPanel(ix+3*q,iy,q,ih,"r",null);meshPanel(ix+q+hb/2,iy,q-hb/2-cb/2,ih,null,null);meshPanel(ix+2*q+cb/2,iy,q-hb/2-cb/2,ih,null,null);
-      bar(ix+q-hb/2,hb,PC);bar(ix+3*q-hb/2,hb,PC);bar(ix+2*q-cb/2,cb,hex("#1f2226"));
+      bar(ix+q-hb/2,hb,PC);bar(ix+3*q-hb/2,hb,PC);bar(ix+2*q-cb/2,cb,PC);ln(pg,ix+2*q,iy+1,ix+2*q,iy+ih-1,0.7,hex("#1f2226"));
       label="4-PANEL · HC SIDES · MESH MIDDLE · FREE CENTRE BAR"}
     else{const P_=I.kind==="honey"?fabPanel:meshPanel;if(I.op==="TW")P_(ix,iy,iw,ih,null,null),[ix,ix+iw-4].forEach(hx=>{rect(pg,hx,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.2,iy+ih*0.45,1.6,ih*0.12,{color:K.gold})});
       else if(I.op==="C"&&n>=2){const pw=iw/n;for(let k=0;k<n;k++){const left=k<n/2;P_(ix+k*pw,iy,pw,ih,left?(k===0?"l":null):(k===n-1?"r":null),left&&k===Math.floor(n/2)-1?"r":!left&&k===Math.floor(n/2)?"l":null)}}
