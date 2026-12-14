@@ -4694,8 +4694,10 @@ async function rcPdfLux(d){
     else if(I.kind==="duet"){fabPanel(ix,iy,iw/2,ih,"l",null);meshPanel(ix+iw/2,iy,iw/2,ih,null,null);ln(pg,ix+iw/2,iy,ix+iw/2,iy+ih,1.2,PC);rect(pg,ix+iw/2-2,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,ix+iw/2-0.8,iy+ih*0.45,1.6,ih*0.12,{color:K.gold});label="FABRIC + MESH · DUAL LAYER"}
     else if(I.kind==="combo"){/* site video: ONE track. Honeycomb from each jamb with its own handle bar; the mesh hangs between those two handle bars, moves either way, NO bar in the centre */
       const q=iw/4,hb=4,cb=4,bar=(x,w,c)=>{rect(pg,x,iy,w,ih,{color:c,borderColor:K.ink,borderWidth:0.3});rect(pg,x+w/2-0.9,iy+ih*0.44,1.8,ih*0.12,{color:K.gold})};
-      fabPanel(ix,iy,q,ih,"l",null);fabPanel(ix+3*q,iy,q,ih,"r",null);meshPanel(ix+q+hb/2,iy,2*q-hb,ih,null,null);
-      bar(ix+q-hb/2,hb,PC);bar(ix+3*q-hb/2,hb,PC);
+      fabPanel(ix,iy,q,ih,"l",null);fabPanel(ix+3*q,iy,q,ih,"r",null);meshPanel(ix+q+hb,iy,2*q-2*hb,ih,null,null);
+      /* each joint = honeycomb handle bar + mesh end bar, stuck together */
+      const MB=mix(toHex(PC),"#000000",0.22);bar(ix+q-hb,hb,PC);bar(ix+q,hb,MB);bar(ix+3*q-hb,hb,MB);bar(ix+3*q,hb,PC);
+      [ix+q,ix+3*q].forEach(x=>ln(pg,x,iy+0.5,x,iy+ih-0.5,0.5,hex("#1f2226")));
       label="4-PANEL · HC SIDES · MESH MIDDLE · NO CENTRE BAR"}
     else{const P_=I.kind==="honey"?fabPanel:meshPanel;if(I.op==="TW")P_(ix,iy,iw,ih,null,null),[ix,ix+iw-4].forEach(hx=>{rect(pg,hx,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.2,iy+ih*0.45,1.6,ih*0.12,{color:K.gold})});
       else if(I.op==="C"&&n>=2){const pw=iw/n;for(let k=0;k<n;k++){const left=k<n/2;P_(ix+k*pw,iy,pw,ih,left?(k===0?"l":null):(k===n-1?"r":null),left&&k===Math.floor(n/2)-1?"r":!left&&k===Math.floor(n/2)?"l":null)}}
@@ -4711,7 +4713,7 @@ async function rcPdfLux(d){
     {const oy=fy+fh+(I.kind==="fold"?11:I.kind==="combo"?11:6),c=K.gold3;const A=(x1,x2)=>{ln(pg,x1,oy,x2,oy,1,c);arrow(pg,x2,oy,x2>x1?"r":"l",c,3.6)};
       if(I.kind==="grill"||I.kind==="zebra"){}else if(I.kind==="combo"){/* top view: one track · outer panels from the jambs, centre bar free both ways */
         const ty=oy,seg=(a,b,col)=>ln(pg,fx+fw*a,ty,fx+fw*b,ty,1.8,col);seg(0.005,0.25,hex("#8a5e3c"));seg(0.25,0.75,hex("#26292d"));seg(0.75,0.995,hex("#8a5e3c"));
-        [0.25,0.75].forEach(f=>rect(pg,fx+fw*f-1.2,ty-2.6,2.4,5.2,{color:PC,borderColor:K.ink,borderWidth:0.3}));
+        [0.25,0.75].forEach(f=>{rect(pg,fx+fw*f-2.4,ty-2.6,2.4,5.2,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,fx+fw*f,ty-2.6,2.4,5.2,{color:mix(toHex(PC),"#000000",0.22),borderColor:K.ink,borderWidth:0.3})});
         A(fx+fw*0.06,fx+fw*0.2);A(fx+fw*0.94,fx+fw*0.8);ln(pg,fx+fw*0.38,ty+6,fx+fw*0.62,ty+6,0.8,c);arrow(pg,fx+fw*0.37,ty+6,"l",c,3.2);arrow(pg,fx+fw*0.63,ty+6,"r",c,3.2)}
       else if(I.op==="C"){A(fx+fw*0.1,fx+fw*0.44);A(fx+fw*0.9,fx+fw*0.56)}else if(I.op==="TW"){A(fx+fw*0.5,fx+fw*0.12);A(fx+fw*0.5,fx+fw*0.88)}else if(I.op==="RL")A(fx+fw*0.9,fx+fw*0.1);else A(fx+fw*0.1,fx+fw*0.9)}
     if(label)T(pg,label,fx+fw/2,fy-mm(6.4)-12,5.4,B,{a:"c",c:K.gold3,ls:0.5,max:fw+padL});
