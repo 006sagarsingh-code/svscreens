@@ -403,7 +403,7 @@ async function rcPdfLux(d){
     return {kind,panels,op,opAuto,sleek,frosted,tw:!!f.tw||op==="TW",pc:String(pc).trim(),mc:String(mc).trim(),mt,combo,meshT}}
   function arrow(pg,x,y,dir,c,s){s=s||4;let p;if(dir==="l")p=[[x,y],[x+s,y+s/2],[x+s,y-s/2]];else if(dir==="r")p=[[x,y],[x-s,y+s/2],[x-s,y-s/2]];else if(dir==="u")p=[[x,y],[x-s/2,y-s],[x+s/2,y-s]];else p=[[x,y],[x-s/2,y+s],[x+s/2,y+s]];poly(pg,p,{color:c})}
   /* the door itself, fitted into box (ax,ay,aw,ah) with dimension lines */
-  function door(pg,r,I,ax,ay,aw,ah){const padL=26,padB=22,padT=16,padR=8;const bw=aw-padL-padR,bh=ah-padB-padT;const sc=Math.min(bw/r.w,bh/r.h);const fw=r.w*sc,fh=r.h*sc;const fx=ax+padL+(bw-fw)/2,fy=ay+padB+(bh-fh)/2;
+  function door(pg,r,I,ax,ay,aw,ah){const padL=26,padB=22,padT=I.kind==="combo"?26:16,padR=8;const bw=aw-padL-padR,bh=ah-padB-padT;const sc=Math.min(bw/r.w,bh/r.h);const fw=r.w*sc,fh=r.h*sc;const fx=ax+padL+(bw-fw)/2,fy=ay+padB+(bh-fh)/2;
     const PC=tone(I.pc),pf=Math.max(2.6,Math.min(6,Math.min(fw,fh)*0.035)),botH=I.sleek?Math.max(1.6,pf*0.4):pf*1.2;
     /* 3D: extruded profile (top + side faces), cast shadow on the floor */
     const PH=toHex(PC),dd=Math.max(4,Math.min(11,Math.min(fw,fh)*0.055)),ex=dd*0.85,ey=dd*0.6;
@@ -429,10 +429,11 @@ async function rcPdfLux(d){
     else if(I.kind==="grill"){glassView(ix,iy,iw,ih);const st=Math.max(3,Math.min(6,iw/24));for(let xx=ix+st;xx<ix+iw-1;xx+=st)ln(pg,xx,iy,xx,iy+ih,0.5,hex("#9aa0a6"));label="SS WIRE @ 2\" C/C"}
     else if(I.kind==="zebra"){const fc=tone(I.mc||"BEIGE");const cas=Math.max(5,ih*0.06);const bh_=Math.max(3,ih/34);let k=0;for(let yy=iy;yy<iy+ih-cas;yy+=bh_,k++)rect(pg,ix,yy,iw,Math.min(bh_,iy+ih-cas-yy),{color:fc,opacity:k%2?0.55:1});rect(pg,ix,iy+ih-cas,iw,cas,{color:PC,borderColor:K.ink,borderWidth:0.3});label="ROLLER · DUAL FABRIC BANDS"}
     else if(I.kind==="duet"){fabPanel(ix,iy,iw/2,ih,"l",null);meshPanel(ix+iw/2,iy,iw/2,ih,null,null);ln(pg,ix+iw/2,iy,ix+iw/2,iy+ih,1.2,PC);rect(pg,ix+iw/2-2,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,ix+iw/2-0.8,iy+ih*0.45,1.6,ih*0.12,{color:K.gold});label="FABRIC + MESH · DUAL LAYER"}
-    else if(I.kind==="combo"){const q=iw/4;fabPanel(ix,iy,q,ih,"l","r");fabPanel(ix+3*q,iy,q,ih,"r","l");
-      /* middle pair: freedom style, a handle bar at both ends of each panel, slides either way */
-      [ix+q,ix+2*q].forEach(x0=>{meshPanel(x0,iy,q,ih,null,null);[x0,x0+q-4].forEach(hx=>{rect(pg,hx,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.2,iy+ih*0.45,1.6,ih*0.12,{color:K.gold})})});
-      label="4-PANEL · HONEYCOMB SIDES · MIDDLE FREEDOM TWO-WAY"}
+    else if(I.kind==="combo"){/* site-verified 4-panel: honeycomb L+R on one track, pleated mesh L+R on the other; the bar where each pair meets floats anywhere */
+      const st=Math.max(4,iw*0.045);meshPanel(ix+st,iy,iw-2*st,ih,null,null);fabPanel(ix,iy,st,ih,null,null);fabPanel(ix+iw-st,iy,st,ih,null,null);
+      [ix+st,ix+iw-st-3].forEach(hx=>rect(pg,hx,iy,3,ih,{color:PC,borderColor:K.ink,borderWidth:0.3}));
+      const mx=ix+iw/2-2.5;rect(pg,mx,iy,5,ih,{color:hex("#1f2226"),borderColor:K.ink,borderWidth:0.3});rect(pg,mx+1.6,iy+ih*0.44,1.8,ih*0.12,{color:K.gold});
+      label="4-PANEL · HONEYCOMB L+R + MESH L+R · FREE MIDDLE BAR"}
     else{const P_=I.kind==="honey"?fabPanel:meshPanel;if(I.op==="TW")P_(ix,iy,iw,ih,null,null),[ix,ix+iw-4].forEach(hx=>{rect(pg,hx,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.2,iy+ih*0.45,1.6,ih*0.12,{color:K.gold})});
       else if(I.op==="C"&&n>=2){const pw=iw/n;for(let k=0;k<n;k++){const left=k<n/2;P_(ix+k*pw,iy,pw,ih,left?(k===0?"l":null):(k===n-1?"r":null),left&&k===Math.floor(n/2)-1?"r":!left&&k===Math.floor(n/2)?"l":null)}}
       else P_(ix,iy,iw,ih,I.op==="RL"?"r":"l",I.op==="RL"?"l":"r");if(I.op==="TW")label="FREEDOM TWO-WAY"}
@@ -444,8 +445,10 @@ async function rcPdfLux(d){
     if(!["security","fold","grill","zebra"].includes(I.kind)){rect(pg,fx,fy,fw,botH,{color:I.sleek?K.gold:PC});if(I.sleek)label=label?label+" · 10 MM SLEEK BOTTOM":"10 MM SLEEK BOTTOM"}
     rect(pg,fx-1.5,fy-1.4,fw+3,1.4,{color:K.gold3});
     /* opening arrows */
-    {const oy=fy+fh+(I.kind==="fold"?11:6),c=K.gold3;const A=(x1,x2)=>{ln(pg,x1,oy,x2,oy,1,c);arrow(pg,x2,oy,x2>x1?"r":"l",c,3.6)};
-      if(I.kind==="grill"||I.kind==="zebra"){}else if(I.kind==="combo"){A(fx+fw*0.04,fx+fw*0.21);A(fx+fw*0.96,fx+fw*0.79);[[0.27,0.48],[0.52,0.73]].forEach(([a,b])=>{ln(pg,fx+fw*a+3,oy,fx+fw*b-3,oy,1,c);arrow(pg,fx+fw*a,oy,"l",c,3.6);arrow(pg,fx+fw*b,oy,"r",c,3.6)})}
+    {const oy=fy+fh+(I.kind==="fold"?11:I.kind==="combo"?11:6),c=K.gold3;const A=(x1,x2)=>{ln(pg,x1,oy,x2,oy,1,c);arrow(pg,x2,oy,x2>x1?"r":"l",c,3.6)};
+      if(I.kind==="grill"||I.kind==="zebra"){}else if(I.kind==="combo"){/* top view: two tracks, each pair meets at a free bar (↔) */
+        [[0,hex("#8a5e3c"),"HONEYCOMB"],[7,hex("#26292d"),"MESH"]].forEach(([o,col,nm])=>{const ty=oy+o;ln(pg,fx+2,ty,fx+fw/2-6,ty,1.6,col);ln(pg,fx+fw/2+6,ty,fx+fw-2,ty,1.6,col);rect(pg,fx+fw/2-1.5,ty-2.5,3,5,{color:K.gold});
+          ln(pg,fx+fw/2-12,ty,fx+fw/2-4,ty,0.6,c);arrow(pg,fx+fw/2-13,ty,"l",c,2.6);ln(pg,fx+fw/2+4,ty,fx+fw/2+12,ty,0.6,c);arrow(pg,fx+fw/2+13,ty,"r",c,2.6);T(pg,nm,fx-2,ty-1.8,4.6,B,{a:"r",c:K.muted,ls:0.3})})}
       else if(I.op==="C"){A(fx+fw*0.1,fx+fw*0.44);A(fx+fw*0.9,fx+fw*0.56)}else if(I.op==="TW"){A(fx+fw*0.5,fx+fw*0.12);A(fx+fw*0.5,fx+fw*0.88)}else if(I.op==="RL")A(fx+fw*0.9,fx+fw*0.1);else A(fx+fw*0.1,fx+fw*0.9)}
     if(label)T(pg,label,fx+fw/2,fy-mm(6.4)-12,5.4,B,{a:"c",c:K.gold3,ls:0.5,max:fw+padL});
     /* dimensions */
