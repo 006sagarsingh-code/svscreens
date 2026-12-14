@@ -197,7 +197,7 @@ async function rcPdfLux(d){
   const confOf=r=>{if(!r.isA)return [];const I=info(r),t=U([r.d,r.var].join(" "));const c=[];
     if(I.kind==="security")c.push("SLIDING FOLDING · WITH LOCK");
     else if(I.kind==="fold")c.push(I.op==="C"?"FOLDING · CENTRE OPENING":I.op==="RL"?"FOLDING · OPENS R → L":"FOLDING · OPENS L → R");
-    else if(I.kind==="combo")c.push("4-PANEL · HONEYCOMB + MESH");
+    else if(I.kind==="combo")c.push("4-PANEL · MIDDLE TWO-WAY");
     else if(I.kind==="grill")c.push("FIXED · SS WIRE");else if(I.kind==="zebra")c.push("ROLLER BLIND");
     else{const win=I.kind==="window";if(I.op==="TW")c.push("FREEDOM · TWO-WAY");else if(I.op==="C")c.push((I.panels>2?I.panels+"-PANEL":win?"DOUBLE WINDOW":"DOUBLE DOOR")+" · CENTRE OPENING");else c.push((win?"SINGLE WINDOW":"SINGLE DOOR")+(I.op==="RL"?" · OPENS R → L":" · OPENS L → R"))}
     if(I.sleek)c.push("10 MM SLEEK BOTTOM");if(I.kind==="duet")c.push("DUAL LAYER · FABRIC + MESH");return c};
@@ -429,7 +429,10 @@ async function rcPdfLux(d){
     else if(I.kind==="grill"){glassView(ix,iy,iw,ih);const st=Math.max(3,Math.min(6,iw/24));for(let xx=ix+st;xx<ix+iw-1;xx+=st)ln(pg,xx,iy,xx,iy+ih,0.5,hex("#9aa0a6"));label="SS WIRE @ 2\" C/C"}
     else if(I.kind==="zebra"){const fc=tone(I.mc||"BEIGE");const cas=Math.max(5,ih*0.06);const bh_=Math.max(3,ih/34);let k=0;for(let yy=iy;yy<iy+ih-cas;yy+=bh_,k++)rect(pg,ix,yy,iw,Math.min(bh_,iy+ih-cas-yy),{color:fc,opacity:k%2?0.55:1});rect(pg,ix,iy+ih-cas,iw,cas,{color:PC,borderColor:K.ink,borderWidth:0.3});label="ROLLER · DUAL FABRIC BANDS"}
     else if(I.kind==="duet"){fabPanel(ix,iy,iw/2,ih,"l",null);meshPanel(ix+iw/2,iy,iw/2,ih,null,null);ln(pg,ix+iw/2,iy,ix+iw/2,iy+ih,1.2,PC);rect(pg,ix+iw/2-2,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,ix+iw/2-0.8,iy+ih*0.45,1.6,ih*0.12,{color:K.gold});label="FABRIC + MESH · DUAL LAYER"}
-    else if(I.kind==="combo"){const q=iw/4;fabPanel(ix,iy,q,ih,"l","r");meshPanel(ix+q,iy,q,ih,null,"r");meshPanel(ix+2*q,iy,q,ih,null,"l");fabPanel(ix+3*q,iy,q,ih,"r","l");label="4-PANEL · HONEYCOMB SIDES · MESH MIDDLE"}
+    else if(I.kind==="combo"){const q=iw/4;fabPanel(ix,iy,q,ih,"l","r");fabPanel(ix+3*q,iy,q,ih,"r","l");
+      /* middle pair: freedom style, a handle bar at both ends of each panel, slides either way */
+      [ix+q,ix+2*q].forEach(x0=>{meshPanel(x0,iy,q,ih,null,null);[x0,x0+q-4].forEach(hx=>{rect(pg,hx,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.2,iy+ih*0.45,1.6,ih*0.12,{color:K.gold})})});
+      label="4-PANEL · HONEYCOMB SIDES · MIDDLE FREEDOM TWO-WAY"}
     else{const P_=I.kind==="honey"?fabPanel:meshPanel;if(I.op==="TW")P_(ix,iy,iw,ih,null,null),[ix,ix+iw-4].forEach(hx=>{rect(pg,hx,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.2,iy+ih*0.45,1.6,ih*0.12,{color:K.gold})});
       else if(I.op==="C"&&n>=2){const pw=iw/n;for(let k=0;k<n;k++){const left=k<n/2;P_(ix+k*pw,iy,pw,ih,left?(k===0?"l":null):(k===n-1?"r":null),left&&k===Math.floor(n/2)-1?"r":!left&&k===Math.floor(n/2)?"l":null)}}
       else P_(ix,iy,iw,ih,I.op==="RL"?"r":"l",I.op==="RL"?"l":"r");if(I.op==="TW")label="FREEDOM TWO-WAY"}
@@ -442,7 +445,8 @@ async function rcPdfLux(d){
     rect(pg,fx-1.5,fy-1.4,fw+3,1.4,{color:K.gold3});
     /* opening arrows */
     {const oy=fy+fh+(I.kind==="fold"?11:6),c=K.gold3;const A=(x1,x2)=>{ln(pg,x1,oy,x2,oy,1,c);arrow(pg,x2,oy,x2>x1?"r":"l",c,3.6)};
-      if(I.kind==="grill"||I.kind==="zebra"){}else if(I.op==="C"||I.kind==="combo"){A(fx+fw*0.1,fx+fw*0.44);A(fx+fw*0.9,fx+fw*0.56)}else if(I.op==="TW"){A(fx+fw*0.5,fx+fw*0.12);A(fx+fw*0.5,fx+fw*0.88)}else if(I.op==="RL")A(fx+fw*0.9,fx+fw*0.1);else A(fx+fw*0.1,fx+fw*0.9)}
+      if(I.kind==="grill"||I.kind==="zebra"){}else if(I.kind==="combo"){A(fx+fw*0.04,fx+fw*0.21);A(fx+fw*0.96,fx+fw*0.79);[[0.27,0.48],[0.52,0.73]].forEach(([a,b])=>{ln(pg,fx+fw*a+3,oy,fx+fw*b-3,oy,1,c);arrow(pg,fx+fw*a,oy,"l",c,3.6);arrow(pg,fx+fw*b,oy,"r",c,3.6)})}
+      else if(I.op==="C"){A(fx+fw*0.1,fx+fw*0.44);A(fx+fw*0.9,fx+fw*0.56)}else if(I.op==="TW"){A(fx+fw*0.5,fx+fw*0.12);A(fx+fw*0.5,fx+fw*0.88)}else if(I.op==="RL")A(fx+fw*0.9,fx+fw*0.1);else A(fx+fw*0.1,fx+fw*0.9)}
     if(label)T(pg,label,fx+fw/2,fy-mm(6.4)-12,5.4,B,{a:"c",c:K.gold3,ls:0.5,max:fw+padL});
     /* dimensions */
     const dc=K.gold3,dy=fy-mm(3.6);ln(pg,fx,fy-2,fx,dy-3,0.4,dc);ln(pg,fx+fw,fy-2,fx+fw,dy-3,0.4,dc);ln(pg,fx+4,dy,fx+fw-4,dy,0.6,dc);arrow(pg,fx,dy,"l",dc,4);arrow(pg,fx+fw,dy,"r",dc,4);
@@ -455,7 +459,7 @@ async function rcPdfLux(d){
     T(pg,descOf(r),x+mm(4)+cw_+mm(3),top-hh/2-2.8,8,S,{c:K.white,ls:8*0.12,max:w-cw_-mm(52)});if(r.loc)pill(pg,U(r.loc),x+w-mm(4),top-hh/2-mm(2.1),{a:"r",bg:hex("#3a3123"),c:K.gold2,sz:5.8,ls:5.8*0.16,icon:"pin",ic:K.gold2,h:mm(4.2)});
     const spW=mm(72),cvW=w-spW,by=top-ch,bh=ch-hh;/* canvas with 5 mm grid */
     rect(pg,x+0.35,by+0.35,cvW-0.35,bh-0.35,{color:hex("#fdfbf6")});for(let gx=x+mm(5);gx<x+cvW;gx+=mm(5))ln(pg,gx,by+0.4,gx,by+bh,0.42,K.line2);for(let gy=by+mm(5);gy<by+bh;gy+=mm(5))ln(pg,x+0.4,gy,x+cvW,gy,0.42,K.line2);ln(pg,x+cvW,by,x+cvW,by+bh,0.57,K.line);
-    const opT={C:"CENTRE OPENING",LR:"OPENS L → R",RL:"OPENS R → L",TW:"FREEDOM TWO-WAY",FIX:"FIXED","4P":"4-PANEL · CENTRE OPENING"}[I.op]||"OPENS L → R";const tags=[I.kind==="security"?"SLIDING FOLDING":I.kind==="fold"?(I.op==="C"?"CENTRE OPENING":opT):opT,"3D VIEW · NOT TO SCALE"];let tx=x+mm(3);
+    const opT={C:"CENTRE OPENING",LR:"OPENS L → R",RL:"OPENS R → L",TW:"FREEDOM TWO-WAY",FIX:"FIXED","4P":"4-PANEL · MIDDLE TWO-WAY"}[I.op]||"OPENS L → R";const tags=[I.kind==="security"?"SLIDING FOLDING":I.kind==="fold"?(I.op==="C"?"CENTRE OPENING":opT):opT,"3D VIEW · NOT TO SCALE"];let tx=x+mm(3);
     tags.forEach(t=>{const tw=wOf(t,B,5.8,5.8*0.12)+mm(3.2);rr(pg,tx,top-hh-mm(2.5)-mm(4.2),tw,mm(4.2),mm(0.8),{color:K.white,borderColor:K.gold,borderWidth:0.57});T(pg,t,tx+mm(1.6),top-hh-mm(2.5)-mm(2.1)-2.1,5.8,B,{c:K.gold3,ls:5.8*0.12});tx+=tw+mm(1.2)});
     door(pg,r,I,x+mm(2),by+mm(2),cvW-mm(4),bh-mm(9.5));
     /* spec column */
