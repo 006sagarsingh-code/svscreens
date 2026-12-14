@@ -405,6 +405,11 @@ async function rcPdfLux(d){
   /* the door itself, fitted into box (ax,ay,aw,ah) with dimension lines */
   function door(pg,r,I,ax,ay,aw,ah){const padL=26,padB=22,padT=16,padR=8;const bw=aw-padL-padR,bh=ah-padB-padT;const sc=Math.min(bw/r.w,bh/r.h);const fw=r.w*sc,fh=r.h*sc;const fx=ax+padL+(bw-fw)/2,fy=ay+padB+(bh-fh)/2;
     const PC=tone(I.pc),pf=Math.max(2.6,Math.min(6,Math.min(fw,fh)*0.035)),botH=I.sleek?Math.max(1.6,pf*0.4):pf*1.2;
+    /* 3D: extruded profile (top + side faces), cast shadow on the floor */
+    const PH=toHex(PC),dd=Math.max(4,Math.min(11,Math.min(fw,fh)*0.055)),ex=dd*0.85,ey=dd*0.6;
+    for(let k=0;k<6;k++)poly(pg,[[fx+k*0.6,fy-0.5],[fx+fw,fy-0.5],[fx+fw+ex*1.8-k,fy-4-k*0.9],[fx+ex*1.8+k*2,fy-4-k*0.9]],{color:P.rgb(0,0,0),opacity:0.035});
+    poly(pg,[[fx,fy+fh],[fx+fw,fy+fh],[fx+fw+ex,fy+fh+ey],[fx+ex,fy+fh+ey]],{color:mix(PH,"#ffffff",0.28),borderColor:K.ink,borderWidth:0.3});
+    poly(pg,[[fx+fw,fy],[fx+fw+ex,fy+ey],[fx+fw+ex,fy+fh+ey],[fx+fw,fy+fh]],{color:mix(PH,"#000000",0.32),borderColor:K.ink,borderWidth:0.3});
     rect(pg,fx,fy,fw,fh,{color:PC,borderColor:K.ink,borderWidth:0.5});const ix=fx+pf,iy=fy+botH,iw=fw-2*pf,ih=fh-pf-botH;
     const glassView=(x,y,w,h,frost)=>{for(let k=0;k<10;k++){const t=k/9;rect(pg,x,y+h*k/10,w,h/10+0.3,{color:frost?mix("#e4e6e8","#f1f2f3",t):mix("#eef1f3","#f7f8f9",t)})}};
     const meshPanel=(x,y,w,h,stack,handle)=>{glassView(x,y,w,h);const mc=I.meshT==="ss"?hex("#2c3035"):I.meshT==="grey"?hex("#8a9097"):hex("#3d4248");rect(pg,x,y,w,h,{color:mc,opacity:I.meshT==="ss"?0.34:I.meshT==="grey"?0.08:0.14});
@@ -423,11 +428,16 @@ async function rcPdfLux(d){
       const py=fy+fh+5,m=Math.min(24,Math.max(6,Math.round(iw/sw/2)));for(let q=0;q<m;q++)ln(pg,fx+fw*q/m,py+(q%2?3:0),fx+fw*(q+1)/m,py+((q+1)%2?3:0),0.6,K.ink2);label=I.frosted?"FROSTED ACRYLIC · FOLDING":"CLEAR ACRYLIC · FOLDING"}
     else if(I.kind==="grill"){glassView(ix,iy,iw,ih);const st=Math.max(3,Math.min(6,iw/24));for(let xx=ix+st;xx<ix+iw-1;xx+=st)ln(pg,xx,iy,xx,iy+ih,0.5,hex("#9aa0a6"));label="SS WIRE @ 2\" C/C"}
     else if(I.kind==="zebra"){const fc=tone(I.mc||"BEIGE");const cas=Math.max(5,ih*0.06);const bh_=Math.max(3,ih/34);let k=0;for(let yy=iy;yy<iy+ih-cas;yy+=bh_,k++)rect(pg,ix,yy,iw,Math.min(bh_,iy+ih-cas-yy),{color:fc,opacity:k%2?0.55:1});rect(pg,ix,iy+ih-cas,iw,cas,{color:PC,borderColor:K.ink,borderWidth:0.3});label="ROLLER · DUAL FABRIC BANDS"}
-    else if(I.kind==="duet"){fabPanel(ix,iy,iw/2,ih,"l",null);meshPanel(ix+iw/2,iy,iw/2,ih,null,null);ln(pg,ix+iw/2,iy,ix+iw/2,iy+ih,1.2,PC);rect(pg,ix+iw/2-2,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,ix+iw/2-0.8,iy+ih*0.45,1.6,ih*0.12,{color:K.gold});label="HONEYCOMB FABRIC + PLEATED MESH · DUAL LAYER"}
+    else if(I.kind==="duet"){fabPanel(ix,iy,iw/2,ih,"l",null);meshPanel(ix+iw/2,iy,iw/2,ih,null,null);ln(pg,ix+iw/2,iy,ix+iw/2,iy+ih,1.2,PC);rect(pg,ix+iw/2-2,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,ix+iw/2-0.8,iy+ih*0.45,1.6,ih*0.12,{color:K.gold});label="FABRIC + MESH · DUAL LAYER"}
     else if(I.kind==="combo"){const q=iw/4;fabPanel(ix,iy,q,ih,"l","r");meshPanel(ix+q,iy,q,ih,null,"r");meshPanel(ix+2*q,iy,q,ih,null,"l");fabPanel(ix+3*q,iy,q,ih,"r","l");label="4-PANEL · HONEYCOMB SIDES · MESH MIDDLE"}
     else{const P_=I.kind==="honey"?fabPanel:meshPanel;if(I.op==="TW")P_(ix,iy,iw,ih,null,null),[ix,ix+iw-4].forEach(hx=>{rect(pg,hx,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.2,iy+ih*0.45,1.6,ih*0.12,{color:K.gold})});
       else if(I.op==="C"&&n>=2){const pw=iw/n;for(let k=0;k<n;k++){const left=k<n/2;P_(ix+k*pw,iy,pw,ih,left?(k===0?"l":null):(k===n-1?"r":null),left&&k===Math.floor(n/2)-1?"r":!left&&k===Math.floor(n/2)?"l":null)}}
       else P_(ix,iy,iw,ih,I.op==="RL"?"r":"l",I.op==="RL"?"l":"r");if(I.op==="TW")label="FREEDOM TWO-WAY"}
+    /* 3D: inner reveal shadow, glass sheen, profile bevel */
+    for(let k=0;k<4;k++){rect(pg,ix,iy+ih-(k+1)*1.1,iw,1.1,{color:P.rgb(0,0,0),opacity:0.07*(4-k)/4});rect(pg,ix+k*1.1,iy,1.1,ih,{color:P.rgb(0,0,0),opacity:0.05*(4-k)/4})}
+    if(!["zebra"].includes(I.kind)&&!(I.kind==="honey")){poly(pg,[[ix+iw*0.55,iy+ih],[ix+iw*0.72,iy+ih],[ix+iw*0.38,iy],[ix+iw*0.21,iy]],{color:P.rgb(1,1,1),opacity:0.16});poly(pg,[[ix+iw*0.76,iy+ih],[ix+iw*0.8,iy+ih],[ix+iw*0.46,iy],[ix+iw*0.42,iy]],{color:P.rgb(1,1,1),opacity:0.14})}
+    ln(pg,fx+0.4,fy+fh-0.4,fx+fw-0.4,fy+fh-0.4,0.8,mix(PH,"#ffffff",0.55));ln(pg,fx+0.4,fy+0.4,fx+0.4,fy+fh-0.4,0.8,mix(PH,"#ffffff",0.45));ln(pg,fx+fw-0.4,fy+0.4,fx+fw-0.4,fy+fh-0.4,0.8,mix(PH,"#000000",0.35));
+    ln(pg,ix,iy+ih,ix+iw,iy+ih,0.6,mix(PH,"#000000",0.45));ln(pg,ix+iw,iy,ix+iw,iy+ih,0.6,mix(PH,"#ffffff",0.5));
     if(!["security","fold","grill","zebra"].includes(I.kind)){rect(pg,fx,fy,fw,botH,{color:I.sleek?K.gold:PC});if(I.sleek)label=label?label+" · 10 MM SLEEK BOTTOM":"10 MM SLEEK BOTTOM"}
     rect(pg,fx-1.5,fy-1.4,fw+3,1.4,{color:K.gold3});
     /* opening arrows */
@@ -445,7 +455,7 @@ async function rcPdfLux(d){
     T(pg,descOf(r),x+mm(4)+cw_+mm(3),top-hh/2-2.8,8,S,{c:K.white,ls:8*0.12,max:w-cw_-mm(52)});if(r.loc)pill(pg,U(r.loc),x+w-mm(4),top-hh/2-mm(2.1),{a:"r",bg:hex("#3a3123"),c:K.gold2,sz:5.8,ls:5.8*0.16,icon:"pin",ic:K.gold2,h:mm(4.2)});
     const spW=mm(72),cvW=w-spW,by=top-ch,bh=ch-hh;/* canvas with 5 mm grid */
     rect(pg,x+0.35,by+0.35,cvW-0.35,bh-0.35,{color:hex("#fdfbf6")});for(let gx=x+mm(5);gx<x+cvW;gx+=mm(5))ln(pg,gx,by+0.4,gx,by+bh,0.42,K.line2);for(let gy=by+mm(5);gy<by+bh;gy+=mm(5))ln(pg,x+0.4,gy,x+cvW,gy,0.42,K.line2);ln(pg,x+cvW,by,x+cvW,by+bh,0.57,K.line);
-    const opT={C:"CENTRE OPENING",LR:"OPENS L → R",RL:"OPENS R → L",TW:"FREEDOM TWO-WAY",FIX:"FIXED","4P":"4-PANEL · CENTRE OPENING"}[I.op]||"OPENS L → R";const tags=[I.kind==="security"?"SLIDING FOLDING":I.kind==="fold"?(I.op==="C"?"CENTRE OPENING":opT):opT,"NOT TO SCALE"];let tx=x+mm(3);
+    const opT={C:"CENTRE OPENING",LR:"OPENS L → R",RL:"OPENS R → L",TW:"FREEDOM TWO-WAY",FIX:"FIXED","4P":"4-PANEL · CENTRE OPENING"}[I.op]||"OPENS L → R";const tags=[I.kind==="security"?"SLIDING FOLDING":I.kind==="fold"?(I.op==="C"?"CENTRE OPENING":opT):opT,"3D VIEW · NOT TO SCALE"];let tx=x+mm(3);
     tags.forEach(t=>{const tw=wOf(t,B,5.8,5.8*0.12)+mm(3.2);rr(pg,tx,top-hh-mm(2.5)-mm(4.2),tw,mm(4.2),mm(0.8),{color:K.white,borderColor:K.gold,borderWidth:0.57});T(pg,t,tx+mm(1.6),top-hh-mm(2.5)-mm(2.1)-2.1,5.8,B,{c:K.gold3,ls:5.8*0.12});tx+=tw+mm(1.2)});
     door(pg,r,I,x+mm(2),by+mm(2),cvW-mm(4),bh-mm(9.5));
     /* spec column */
