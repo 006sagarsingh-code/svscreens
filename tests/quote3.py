@@ -19,6 +19,20 @@ CFG=[{"d":"GERMAN PLEATED MESH DOOR  -  DOUBLE DOOR","loc":"BALCONY","col":"WHIT
  {"d":"PLEATED MESH DOOR","loc":"LIVING ROOM","col":"BROWN / BLACK / IVORY","w":"300","h":"240","q":"1","r":"350","op":"4P"},
  {"d":"GERMAN PLEATED MESH DOOR  -  SINGLE DOOR","loc":"KITCHEN","col":"IVORY / GREY","w":"90","h":"210","q":"1","r":"450","op":"RL","var":"SLEEK"}]
 cases["cfg"]=dict(BASE,rows=CFG,band="GERMAN PLEATED MESH 95 GSM  -  JINDAL ALUMINIUM SECTIONS")
+NEW=[{"d":"PP / PET PLEATED MESH DOOR","loc":"MAIN ENTRANCE","fl":"GROUND FLOOR","cP":"WHITE","cM":"BLACK","col":"WHITE / BLACK","w":"240","h":"230","q":"1","r":"220","op":"C","var":"SLEEK"},
+ {"d":"HONEYCOMB PARTITION DOOR","loc":"LIVING ROOM","fl":"GROUND FLOOR","op":"4P","p4s":"H","p4m":"M","mt":"ger","cP":"BROWN","cM":"GREY","cF":"BEIGE","col":"BROWN / GREY / BEIGE","w":"420","h":"250","q":"1","r":"350"},
+ {"d":"GERMAN PLEATED MESH DOOR","loc":"BALCONY","fl":"1ST FLOOR","op":"4P","p4s":"M","p4m":"M","cP":"BLACK","cM":"GREY","col":"BLACK / GREY","w":"400","h":"240","q":"1","r":"275"},
+ {"d":"HONEYCOMB PARTITION DOOR","loc":"STUDY ROOM","fl":"1ST FLOOR","op":"4P","p4s":"H","p4m":"H","cP":"WHITE","cF":"GREY","col":"WHITE / GREY","w":"380","h":"240","q":"1","r":"350"},
+ {"d":"DUET SYSTEM DOOR","loc":"BEDROOM","fl":"2ND FLOOR","mt":"pet","op":"RL","cP":"WHITE","cM":"BLACK","cF":"IVORY","col":"WHITE / BLACK / IVORY","w":"100","h":"215","q":"1","r":"500"},
+ {"d":"FIXED MESH","loc":"KITCHEN","fl":"2ND FLOOR","mt":"ss","cP":"BLACK","cM":"BLACK","col":"BLACK / BLACK","w":"200","h":"40","q":"1","r":"320"},
+ {"d":"SS (STAINLESS STEEL) PLEATED MESH DOOR","loc":"TERRACE","fl":"TERRACE","op":"TW","var":"SLEEK","cP":"BLACK","cM":"BLACK","col":"BLACK / BLACK","w":"120","h":"215","q":"1","r":"320"}]
+cases["new"]=dict(BASE,rows=NEW,trans="500",band="PPF+ PET MESH 85 GSM  -  JINDAL ALUMINIUM SECTIONS")
+OPTR=[{"d":"POLYESTER FIBRE PLEATED MESH DOOR","loc":"MAIN ENTRANCE","cP":"WHITE","cM":"BLACK","col":"WHITE / BLACK","w":"240","h":"230","q":"1","r":"200","op":"C"},
+ {"d":"POLYESTER FIBRE PLEATED MESH WINDOW","loc":"KITCHEN","cP":"WHITE","cM":"BLACK","col":"WHITE / BLACK","w":"120","h":"110","q":"2","r":"200","op":"C"},
+ {"d":"HONEYCOMB PARTITION DOOR","loc":"LIVING ROOM","cP":"BLACK","cF":"IVORY","col":"BLACK / IVORY","w":"150","h":"240","q":"1","r":"350","op":"C"},
+ {"d":"FIXED MESH","loc":"STAIRS","mt":"poly","cP":"WHITE","cM":"BLACK","col":"WHITE / BLACK","w":"90","h":"60","q":"1","r":"200"}]
+cases["opt"]=dict(BASE,rows=OPTR+ACC,cmp=["poly","pet","ss","ger"],cmpR={"poly":"200","pet":"220","ss":"320","ger":"275"},band="POLYESTER FIBRE MESH 65 GSM  -  JINDAL ALUMINIUM SECTIONS",inst="1000")
+cases["opt2"]=dict(BASE,rows=OPTR[:2],cmp=["pet","ger"],band="POLYESTER FIBRE MESH 65 GSM  -  JINDAL ALUMINIUM SECTIONS")
 cases["acc"]=dict(BASE,rows=NZ+ACC)
 cases["order"]=dict(BASE,type="order",recv="8000",iDate=today,rows=MIX[:3])
 cases["final"]=dict(BASE,type="final",recv="27825",iDate=today)

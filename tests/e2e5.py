@@ -77,7 +77,7 @@ with sync_playwright() as p:
     pg.evaluate("sessionStorage.setItem('svs-tpref',JSON.stringify({mode:'q',name:'Anita Sharma',mob:'9899988877',addr:'B-4, Vasant Kunj, New Delhi',stop:'s1'}))")
     pg.goto(ORIGIN + "lekha/team.html#q"); pg.reload(); pg.wait_for_timeout(2500)
     pg.fill("[data-tmr='0|uw']", "36"); pg.fill("[data-tmr='0|uh']", "84")
-    pg.select_option("[data-tmr='0|locsel']", "BALCONY"); pg.click("[data-tmqadd]"); pg.fill("[data-tmr='1|uw']", "20"); pg.fill("[data-tmr='1|uh']", "30"); pg.select_option("[data-tmr='1|locsel']", "KITCHEN")
+    pg.select_option("[data-tmr='0|locsel']", "BALCONY"); pg.click("[data-tmqadd]"); pg.fill("[data-tmr='1|uw']", "20"); pg.fill("[data-tmr='1|uh']", "30"); pg.select_option("[data-tmr='1|locsel']", "KITCHEN"); pg.select_option("[data-tmr='0|op']", "LR"); pg.select_option("[data-tmr='1|op']", "RL")
     pg.fill("[data-tmq='visit']", "249"); pg.wait_for_timeout(300)
     pg.click("[data-tmqsave]"); pg.wait_for_timeout(1500); shot(pg, "10_q_saved")
     db = json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); q = db["lkt"]["qreq"]["uG"]; qid = list(q)[0]; print("saved:", q[qid]["status"], q[qid]["no"], "qseq:", db["lkt"].get("qseq"))
@@ -85,7 +85,7 @@ with sync_playwright() as p:
         pg.click(f"[data-tmqpdf='{qid}']")
     dl.value.save_as(str(OUT / "quotation_now.pdf")); print("PDF ok right after save")
     # second quotation gets next number
-    pg.click("[data-tmqnew]"); pg.fill("[data-tmq='customer']","Second Cust"); pg.fill("[data-tmq='phone']","9811111111"); pg.fill("[data-tmq='area']","SAKET"); pg.fill("[data-tmr='0|uw']","30"); pg.fill("[data-tmr='0|uh']","60"); pg.select_option("[data-tmr='0|locsel']", "WINDOW"); pg.click("[data-tmqsave]"); pg.wait_for_timeout(1200)
+    pg.click("[data-tmqnew]"); pg.fill("[data-tmq='customer']","Second Cust"); pg.fill("[data-tmq='phone']","9811111111"); pg.fill("[data-tmq='area']","SAKET"); pg.fill("[data-tmr='0|uw']","30"); pg.fill("[data-tmr='0|uh']","60"); pg.select_option("[data-tmr='0|locsel']", "WINDOW"); pg.select_option("[data-tmr='0|op']", "LR"); pg.click("[data-tmqsave]"); pg.wait_for_timeout(1200)
     db = json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); print("numbers:", sorted(x["no"] for x in db["lkt"]["qreq"]["uG"].values()))
     # order final
     pg.click(f"[data-tmqfin='{qid}']"); pg.wait_for_timeout(600); pg.fill("#tfA","3000"); pg.click("#tfGo"); pg.wait_for_timeout(1200); shot(pg, "11_q_final")

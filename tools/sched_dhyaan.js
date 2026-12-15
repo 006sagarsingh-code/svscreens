@@ -1,0 +1,4 @@
+  // ---- DHYAAN: sab sites ki khaas baatein, team bhejne se pehle (built in by tools/build_team.py)
+  {const SF=L.map((j,i)=>{let F={list:[],acc:[]};try{F=icFlagsOf(j)}catch(_){}return {i,j,it:[...F.list.map(x=>[x[0],x[1]]),...F.acc.map(a=>["+ "+a.n+" x"+a.q+(a.u?" "+a.u:""),IC_FLAGC.acc])]}}).filter(x=>x.it.length);
+    if(SF.length){const RH=SF.map(x=>Math.max(6.5,icPills(doc,M+52,0,CW-56,x.it,6.6,false)+3));const bh=12+RH.reduce((a,b)=>a+b,0);need(bh+4);doc.setFillColor(255,250,236);doc.setDrawColor(...gold);doc.setLineWidth(0.6);doc.roundedRect(M,y,CW,bh,2,2,"FD");
+      F("bold",9,ink);T("DHYAAN  ·  team bhejne se pehle ye sab check karo",M+4,y+6.5);let yy=y+10.5;SF.forEach((x,k)=>{F("bold",7.8,ink);T(doc.splitTextToSize(cl(`${x.i+1}. ${x.j.customer}`),46)[0],M+4,yy+4);icPills(doc,M+52,yy+0.6,CW-56,x.it,6.6,true);yy+=RH[k]});y+=bh+6}}

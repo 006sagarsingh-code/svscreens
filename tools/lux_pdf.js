@@ -90,7 +90,12 @@ async function rcPdfLux(d){
     const a=String(d.addr||"").split(/\n+/).map(clean).filter(Boolean).join(", ");return {lines:a?[a]:[],short:a}})();
   const docTitle=isQ?"QUOTATION":isF?"FINAL PAYMENT RECEIPT":"ORDER CONFIRMATION";const docSub=isQ?"":isF?"":"(ADVANCE RECEIPT)";
   const metaL=[[isQ?"QUOTATION NO.":d.os?"ORDER NO.":"RECEIPT NO.",label],["DATE",dateS],isQ?["VALID TILL",validTill]:["INSTALLATION",d.iDate?rcDate(d.iDate):(isF?dateS:"WITHIN 7 DAYS")]];
-  const rows=C.rows,main=rows.filter(r=>r.isA),acc=rows.filter(r=>!r.isA);
+  const rows=C.rows,main=svFloorSort(rows.filter(r=>r.isA)),acc=rows.filter(r=>!r.isA);
+  /* one quotation · 2–4 mesh options (customer chooses by budget). Every option total is Lekha's own rcCalc on that option. */
+  const OPT=isQ?svOpts(d):null;const optRow=(r,o)=>o.C?o.C.rows[C.rows.indexOf(r)]:null;const optMin=OPT?Math.min(...OPT.map(o=>o.C?o.C.grand:Infinity)):0;
+  const FLW=main.some(r=>String(r.fl||"").trim());
+  const CAP=(()=>{if(OPT)return "MESH OPTIONS · JINDAL ALUMINIUM SECTIONS";const fam=r=>{const k=svKind(r);return k==="door"||k==="window"||k==="fixed"?"M:"+svRowMesh(r,d.band):k};const F=[...new Set(main.map(fam))];
+    if(F.length>1)return "MIXED SYSTEMS · JINDAL ALUMINIUM SECTIONS";if(F.length===1&&/^M:./.test(F[0])){const k=F[0].slice(2);if(svMeshOf(d.band)!==k&&svMeshBand(k))return svMeshBand(k).split(/\s+-\s+/).map(U).join(" · ")}return band.length?band.map(U).join(" · "):""})();
   const nPcs=main.reduce((a,r)=>a+(Number(r.q)||1),0);
   const unitOf=r=>{const u=String(r.u||"").toUpperCase().replace(/\s/g,"");if(r.isA)return "SQ.FT";if(/^(RFT|MTR|SET|PC|PCS)$/.test(u))return u==="PCS"?"PC":u;return "PC"};
   const qtyUnit=(q,u)=>u==="PC"||u==="SQ.FT"?(Number(q)>1?"PCS":"PC"):u;
@@ -123,13 +128,13 @@ async function rcPdfLux(d){
     y-=mm(3)+7.6;T(pg,"LUXURY CRAFTED PROTECTION",W/2,y,7.6,R,{a:"c",c:K.gold2,ls:7.6*0.42});
     y-=mm(6);orn(pg,W/2,y);y-=mm(5)+34;T(pg,"QUOTATION",W/2+40*0.16,y,40,C6,{a:"c",c:K.white,ls:40*0.32});
     const fam=(()=>{const f=[...new Set(main.map(r=>U(String(r.d||"").split(/\s+-\s+|\(/)[0])).filter(Boolean))];if(f.length===1){const x=f[0];return /S$/.test(x)?x:x+"S"}return f.length?"BESPOKE HOME PROTECTION":""})();
-    y-=mm(4)+8.6;T(pg,[fam,bandName].filter(Boolean).join(" · ")||"BESPOKE HOME PROTECTION SYSTEMS",W/2,y,8.6,S,{a:"c",c:K.gold2,ls:8.6*0.24,max:W-mm(50)});
+    y-=mm(4)+8.6;T(pg,[fam,OPT?`${OPT.length} MESH OPTIONS`:(CAP.split(" · ")[0]||bandName)].filter(Boolean).join(" · ")||"BESPOKE HOME PROTECTION SYSTEMS",W/2,y,8.6,S,{a:"c",c:K.gold2,ls:8.6*0.24,max:W-mm(50)});
     y-=mm(1.5)+8;T(pg,"Custom-made to your home · Measured on site · Installed by our own team",W/2,y,8,I,{a:"c",c:K.d4});
     y-=mm(14);T(pg,"PREPARED EXCLUSIVELY FOR",W/2,y,7,R,{a:"c",c:K.gold,ls:7*0.4});y-=mm(2)+22;T(pg,cust||"VALUED CUSTOMER",W/2,y,25,C6,{a:"c",c:K.white,ls:1,max:W-mm(50),min:14});
     {y-=mm(2.5)+8.2;const sz=8.2,isz=sz*1.25;const ph=d.phone?phoneS(d.phone):"",ad=addr.short;let parts=[];if(ph)parts.push(["phone",ph]);if(ad)parts.push(["pin",ad]);
       const ws=parts.map(([,s])=>isz+mm(1.5)+Math.min(wOf(s,R,sz),mm(110)));const tot=ws.reduce((a,b)=>a+b,0)+mm(5)*(parts.length-1);let x=W/2-tot/2;
       parts.forEach(([ic,s],i)=>{icon(pg,ic,x+isz/2,y+sz*0.34,isz,K.gold2,2);T(pg,s,x+isz+mm(1.5),y,sz,R,{c:K.d2,max:mm(110)});x+=ws[i]+mm(5)})}
-    {y-=mm(13);const kw=(W-mm(44)-mm(10))/3,kh=mm(25);const tiles=[["PIECES",String(nPcs||C.units),"CUSTOM UNITS"],["TOTAL AREA",num(C.area)+" SQ.FT","CHARGEABLE"],["PROJECT VALUE",money0(C.grand),C.gstPct?`INCL. GST @ ${C.gstPct}%`:"+ GST @ 18% EXTRA"]];
+    {y-=mm(13);const kw=(W-mm(44)-mm(10))/3,kh=mm(25);const tiles=[["PIECES",String(nPcs||C.units),"CUSTOM UNITS"],["TOTAL AREA",num(C.area)+" SQ.FT","CHARGEABLE"],(OPT?["OPTIONS FROM",money0(optMin),`${OPT.length} MESH OPTIONS · + GST`]:["PROJECT VALUE",money0(C.grand),C.gstPct?`INCL. GST @ ${C.gstPct}%`:"+ GST @ 18% EXTRA"])];
       tiles.forEach(([a,b,c],i)=>{const x=mm(22)+i*(kw+mm(5)),yb=y-kh;for(let k=0;k<12;k++)rect(pg,x,yb+kh*k/12,kw,kh/12+0.3,{color:mix("#1d1811","#2a2218",k/11)});
         rect(pg,x,yb,kw,kh,{borderColor:K.gold,borderWidth:0.7,borderOpacity:0.7});rect(pg,x,yb+kh-mm(0.8),kw,mm(0.8),{color:K.gold});
         T(pg,a,x+kw/2,y-mm(5)-6.6,6.6,R,{a:"c",c:K.gold2,ls:6.6*0.3});T(pg,b,x+kw/2,y-mm(5)-6.6-mm(2.5)-14,15,S,{a:"c",c:i===2?K.gold2:K.white,max:kw-10});T(pg,c,x+kw/2,yb+mm(4.4),6.6,R,{a:"c",c:K.d3,ls:0.4})});y-=kh}
@@ -186,28 +191,33 @@ async function rcPdfLux(d){
     L.forEach((l,i)=>T(pg,l,MX+mm(9),y-h/2+(L.length-1)*4.5-i*9-2.4,6.9,R,{c:K.text,ls:0.4}));y-=h+mm(3.5)}
   /* items table */
   const CL=[8,0,36,24,14,10,15,21].map(mm);CL[1]=CW-CL.reduce((a,b)=>a+b,0);const CX=[];{let x=MX;CL.forEach(w=>{CX.push(x);x+=w})}
-  const cap=band.length?band.map(U).join(" · "):"";
+  const cap=CAP;
   const thead=()=>{if(cap){const h=mm(7.4);rect(pg,MX,y-h,CW,h,{color:K.ink2});T(pg,cap,W/2,y-h/2-2.5,7,B,{a:"c",c:K.gold2,ls:7*0.26,max:CW-20});y-=h}
     const h=mm(9.6);rect(pg,MX,y-h,CW,h,{color:K.ink});const HD=[["#"],["DESCRIPTION & LOCATION"],["COLOUR"],["SIZE (CM)","W × H"],["AREA","SQ.FT"],["QTY"],["RATE"],["AMOUNT ₹"]];
     HD.forEach((L,i)=>{const a=i===1?"l":i===7?"r":"c";const x=a==="l"?CX[i]+mm(2):a==="r"?CX[i]+CL[i]-mm(3.5):CX[i]+CL[i]/2;L.forEach((s,j)=>T(pg,s,x,y-h/2+(L.length-1)*3.9-j*7.8-2.2,6.2,S,{a,c:hex("#e9dfca"),ls:6.2*0.14}))});y-=h};
   const brk=need=>{if(y-need<BOT){pg=newPage();y=header(pg,false,true);thead();return true}return false};
   const descW=CL[1]-mm(3.2);
   /* product name only · location · configuration chips (sizes & slab live in the drawings) */
-  const prodName=r=>{let t=U(String(r.d||"").replace(/\(.*?\)/g," ").split(/\s+-\s+/)[0]);t=t.replace(/\b(SINGLE|DOUBLE)\s+DOOR\b/,"").replace(/\s{2,}/g," ").trim();if(/^PLEATED MESH$/.test(t))t="PLEATED MESH DOOR";return t||descOf(r)};
+  const prodName=r=>{let t=U(String(r.d||"").replace(/\(\s*STAINLESS STEEL\s*\)/i,"#SS#").replace(/\(\s*(GERMAN|POLYESTER[^)]*|PP\s*\/\s*PET|PET|SS-?304)\s*\)/gi,"$1").replace(/\(.*?\)/g," ").split(/\s+-\s+/)[0]).replace("#SS#","(STAINLESS STEEL)");t=t.replace(/\b(SINGLE|DOUBLE)\s+DOOR\b/,"").replace(/\s{2,}/g," ").trim();if(/^PLEATED MESH$/.test(t))t="PLEATED MESH DOOR";return t||descOf(r)};
   const confOf=r=>{if(!r.isA)return [];const I=info(r),t=U([r.d,r.var].join(" "));const c=[];
     if(I.kind==="security")c.push("SLIDING FOLDING · WITH LOCK");
     else if(I.kind==="fold")c.push(I.op==="C"?"FOLDING · CENTRE OPENING":I.op==="RL"?"FOLDING · OPENS R → L":"FOLDING · OPENS L → R");
-    else if(I.kind==="combo")c.push("4-PANEL · NO CENTRE BAR");
+    else if(I.kind==="combo"){const p=I.p4;c.push("4-PANEL · NO CENTRE BAR");c.push(`SIDES: ${p.s==="H"?"HONEYCOMB":"MESH"} · MIDDLE: ${p.m==="H"?"HONEYCOMB":"MESH"}`)}
+    else if(I.kind==="fixed")c.push("FIXED MESH · NON-OPENING");
     else if(I.kind==="grill")c.push("FIXED · SS WIRE");else if(I.kind==="zebra")c.push("ROLLER BLIND");
     else{const win=I.kind==="window";if(I.op==="TW")c.push("FREEDOM · TWO-WAY");else if(I.op==="C")c.push((I.panels>2?I.panels+"-PANEL":win?"DOUBLE WINDOW":"DOUBLE DOOR")+" · CENTRE OPENING");else c.push((win?"SINGLE WINDOW":"SINGLE DOOR")+(I.op==="RL"?" · OPENS R → L":" · OPENS L → R"))}
-    if(I.sleek)c.push("10 MM SLEEK BOTTOM");if(I.kind==="duet")c.push("DUAL LAYER · FABRIC + MESH");return c};
-  const rowLayout=r=>{const t=r.isA?prodName(r):descOf(r);let L=wrap(t,B,8.4,descW,0.17);if(L.length>2)L=[L[0],L.slice(1).join(" ")];const chips=confOf(r);
-    return {L,chips,h:mm(3.4)*2+L.length*10.4+(r.loc?mm(1.5)+10.6:0)+(chips.length?mm(1.4)+10.2:0)}};
-  const colLines=r=>{const c=U(r.col);if(!c)return null;const I=info(r);const parts=c.split(/\s*\/\s*/).filter(Boolean);const pc=U(I.pc)||parts[0]||"",mc=U(I.mc).replace(/\s+/g," ")||parts[1]||"";const L=[["PROFILE",pc,pc]];
+    if(I.sleek)c.push("10 MM SLEEK BOTTOM");if(I.kind==="duet")c.push("DUAL LAYER · HONEYCOMB + MESH");
+    /* products whose name does not say the mesh: tell it (duet, fixed mesh, 4-panel with mesh, honeycomb + mesh) */
+    if(I.mk&&I.lay.m&&!svMeshNamed(r)&&!(OPT&&svSwapable(r))&&(!["pleat","window"].includes(I.kind)||/^MIXED/.test(CAP)))c.push(svMk(I.mk).n+" MESH"+(I.mk==="ger"?" · 95 GSM":""));return c};
+  const chipLines=chips=>{const out=[];let cur=[],x=0;const lim=CL[1]-mm(3.2);chips.forEach(c=>{const w=wOf(c,S,6,0.3)+mm(3.6);if(cur.length&&x+w>lim){out.push(cur);cur=[];x=0}cur.push([c,Math.min(w,lim)]);x+=w+mm(1.4)});if(cur.length)out.push(cur);return out};
+  const rowLayout=r=>{const t=r.isA?prodName(r):descOf(r);let L=wrap(t,B,8.4,descW,0.17);if(L.length>2)L=[L[0],L.slice(1).join(" ")];const chips=chipLines(confOf(r));
+    const nO=OPT&&svSwapable(r)?OPT.length:0;const h=mm(3.4)*2+L.length*10.4+(r.loc?mm(1.5)+10.6:0)+chips.length*(mm(1.4)+10.2);
+    return {L,chips,nO,h:Math.max(h,nO?nO*8.6+mm(4):0)}};
+  const colLines=r=>{const I=info(r);if(!U(r.col)&&!I.pc)return null;const pc=U(I.pc),L=[["PROFILE",pc,pc]];
     if(I.kind==="fold")L.push(["SHUTTER",I.frosted?"FROSTED · NON-TRANSPARENT":"CLEAR · TRANSPARENT",I.frosted?"WHITE":"CLEAR"]);
     else if(I.kind==="security")L.push(["JAALI","BLACK SECURITY MESH","BLACK"]);
-    else if(I.kind==="duet"||I.kind==="combo"){L.push(["MESH",parts[1]||mc,parts[1]||mc]);if(parts[2])L.push(["FABRIC",parts[2],parts[2]])}
-    else if(I.kind==="honey")L.push(["FABRIC",mc,mc]);else if(I.kind==="zebra")L.push(["FABRIC",mc,mc]);else if(I.kind==="grill")L.push(["WIRE","SS-316 STEEL","GREY"]);else if(mc)L.push(["MESH",mc,mc]);
+    else if(I.kind==="grill")L.push(["WIRE","SS-316 STEEL","GREY"]);else if(I.kind==="zebra")L.push(["FABRIC",U(I.cf||I.cm),U(I.cf||I.cm)]);
+    else{if(I.lay.m)L.push(["MESH",U(I.cm),U(I.cm)]);if(I.lay.f)L.push(["FABRIC",U(I.cf),U(I.cf)])}
     return L.filter(x=>x[1])};
   const colCell=(r,cx,cy,maxW)=>{if(r.isA){const L=colLines(r);if(L){const lh=10.5,x0=cx-maxW/2+mm(0.6);let yy=cy+(L.length-1)*lh/2;L.forEach(([k,v,sw])=>{circ(pg,x0+mm(1.1),yy,mm(1.1),{color:/CLEAR/.test(sw)?hex("#dfeaf1"):tone(sw),borderColor:hex("#cbbf a5".replace(" ","")),borderWidth:0.5});
         T(pg,k,x0+mm(3.2),yy-1.7,4.7,S,{c:K.muted,ls:0.3});T(pg,v,x0+mm(12.6),yy-2.2,6.2,B,{c:K.ink,max:maxW-mm(13.2)});yy-=lh});return}}const c=U(r.col);if(!c&&!r.isA){T(pg,"—",cx,cy-3,8.4,R,{a:"c",c:K.muted});return}if(!c){pill(pg,"TO CONFIRM",cx,cy-4.3,{a:"c",bd:K.amberBd});return}
@@ -218,22 +228,57 @@ async function rcPdfLux(d){
     const cy=yb+h/2;T(pg,String(idx).padStart(2,"0"),CX[0]+CL[0]/2,cy-3,9,B,{a:"c",c:K.gold});
     let yc=y-mm(3.4);lay.L.forEach((l,k)=>T(pg,l,CX[1]+mm(1.6),yc-8.2-k*10.4,8.4,B,{c:K.ink,ls:0.17,max:descW}));yc-=lay.L.length*10.4;
     if(r.loc){yc-=mm(1.5)+10.6;pill(pg,U(r.loc),CX[1]+mm(1.6),yc,{bg:K.ink,c:K.gold2,sz:5.8,ls:5.8*0.16,icon:"pin",ic:K.gold2,h:10.6})}
-    if(lay.chips.length){yc-=mm(1.4)+10.2;let x=CX[1]+mm(1.6);lay.chips.forEach(c=>{const w=wOf(c,S,6,0.3)+mm(3.6);if(x+w>CX[1]+CL[1])return;rr(pg,x,yc,w,10.2,5.1,{color:K.cream,borderColor:K.line,borderWidth:0.57});T(pg,c,x+mm(1.8),yc+3.2,6,S,{c:K.text,ls:0.3});x+=w+mm(1.4)})}
+    lay.chips.forEach(line=>{yc-=mm(1.4)+10.2;let x=CX[1]+mm(1.6);line.forEach(([c,w])=>{rr(pg,x,yc,w,10.2,5.1,{color:K.cream,borderColor:K.line,borderWidth:0.57});T(pg,c,x+mm(1.8),yc+3.2,6,S,{c:K.text,ls:0.3,max:w-mm(3.4)});x+=w+mm(1.4)})});
     colCell(r,CX[2]+CL[2]/2,cy,CL[2]-4);
     const u=unitOf(r);
     if(r.isA){T(pg,r.w>0&&r.h>0?`${r.w.toFixed(1)} × ${r.h.toFixed(1)}`:"—",CX[3]+CL[3]/2,cy-3,8.8,B,{a:"c",c:K.ink,max:CL[3]-4});
       const mA=minApplied(r);T(pg,r.area.toFixed(2),CX[4]+CL[4]/2,cy-(mA?0:3),8.4,S,{a:"c",c:K.text});if(mA)T(pg,"MIN. APPLIED",CX[4]+CL[4]/2,cy-8.4,5.4,S,{a:"c",c:K.amberTx,ls:0.3})}
     else{T(pg,"—",CX[3]+CL[3]/2,cy-3,8.4,R,{a:"c",c:K.muted});T(pg,"—",CX[4]+CL[4]/2,cy-3,8.4,R,{a:"c",c:K.muted})}
     T(pg,num(r.q),CX[5]+CL[5]/2,cy,8.4,S,{a:"c",c:K.text});T(pg,qtyUnit(r.q,u),CX[5]+CL[5]/2,cy-7.8,5.8,S,{a:"c",c:K.muted,ls:0.46});
+    if(lay.nO){const n=lay.nO,lh=8.6;let yy=cy+(n-1)*lh/2-2.6;OPT.forEach(o=>{const z=optRow(r,o)||r;T(pg,o.L,CX[6]+mm(1.3),yy,6,B,{c:K.gold3});T(pg,"₹"+num(z.rateP/100),CX[6]+CL[6]-mm(1.2),yy,7.4,S,{a:"r",c:K.text,max:CL[6]-mm(4)});
+        T(pg,amt(z.amt),CX[7]+CL[7]-mm(3.5),yy,8,B,{a:"r",c:K.ink,max:CL[7]-mm(4)});yy-=lh});y=yb;return}
     T(pg,"₹"+num(r.rateP/100),CX[6]+CL[6]/2,cy,8.4,S,{a:"c",c:K.text,max:CL[6]-3});T(pg,"/ "+u,CX[6]+CL[6]/2,cy-7.8,5.8,S,{a:"c",c:K.muted,ls:0.46});
     T(pg,amt(r.amt),CX[7]+CL[7]-mm(3.5),cy-3,9,B,{a:"r",c:K.ink,max:CL[7]-mm(4)});y=yb};
-  thead();let idx=0;main.forEach(r=>drawRow(r,++idx,rowLayout(r)));
+  thead();let idx=0;
+  if(FLW){const G=[];main.forEach(r=>{const f=U(r.fl).trim()||"OTHER";if(!G.length||G[G.length-1].f!==f)G.push({f,R:[]});G[G.length-1].R.push(r)});
+    G.forEach(g=>{const h=mm(7);const l0=rowLayout(g.R[0]);brk(h+l0.h);rect(pg,MX,y-h,CW,h,{color:K.ink2});rect(pg,MX,y-h,mm(1),h,{color:K.gold});icon(pg,"layers",MX+mm(5),y-h/2,mm(3.2),K.gold2,2);
+      T(pg,g.f,MX+mm(8.5),y-h/2-2.5,7.4,B,{c:K.gold2,ls:7.4*0.24});const pcs=g.R.reduce((a,r)=>a+(Number(r.q)||1),0),ar=g.R.reduce((a,r)=>a+(r.area||0),0),am=g.R.reduce((a,r)=>a+(r.amt||0),0);
+      T(pg,`${pcs} ${pcs>1?"PCS":"PC"} · ${num(Math.round(ar*100)/100)} SQ.FT`+(OPT?"":`  ·  ${money(am)}`),MX+CW-mm(3.5),y-h/2-2.4,6.8,S,{a:"r",c:hex("#e9dfca"),ls:0.4});y-=h;zebra=0;
+      g.R.forEach(r=>drawRow(r,++idx,rowLayout(r)))})}
+  else main.forEach(r=>drawRow(r,++idx,rowLayout(r)));
   if(acc.length){const h=mm(7);brk(h+mm(14));rect(pg,MX,y-h,CW,h,{color:K.cream});ln(pg,MX,y-h,MX+CW,y-h,0.57,K.line);icon(pg,"box",MX+mm(4),y-h/2,mm(3),K.gold3,2);T(pg,"ACCESSORIES & ADD-ONS",MX+mm(7.5),y-h/2-2.3,6.6,B,{c:K.gold3,ls:6.6*0.22});y-=h;zebra=0;
     acc.forEach(r=>drawRow(r,++idx,rowLayout(r)))}
-  {const h=mm(8);brk(h);rect(pg,MX,y-h,CW,h,{color:K.cream});ln(pg,MX,y,MX+CW,y,1.13,K.ink);const cy=y-h/2-3;T(pg,"TOTAL",MX+mm(4),cy+0.5,7,B,{c:K.ink,ls:7*0.24});
-    if(main.length){T(pg,`${nPcs} ${nPcs>1?"PCS":"PC"}`,CX[3]+CL[3]/2,cy,8.6,B,{a:"c",c:K.ink});T(pg,num(C.area),CX[4]+CL[4]/2,cy,8.6,B,{a:"c",c:K.ink})}T(pg,amt(C.goods),CX[7]+CL[7]-mm(3.5),cy,9.4,B,{a:"r",c:K.ink});y-=h}
-  /* summary: words + schedule (left) · charges (right) */
-  {const rw=mm(78),gap=mm(6),lw=CW-rw-gap;const ch=[["box","GOODS VALUE",C.goods],["tool","INSTALLATION",C.inst],["truck","TRANSPORTATION",C.trans],["drop","SILICONE / SEALANT",sil]];
+  {const h=OPT?Math.max(mm(8),OPT.length*9+mm(3)):mm(8);brk(h);rect(pg,MX,y-h,CW,h,{color:K.cream});ln(pg,MX,y,MX+CW,y,1.13,K.ink);const cy=y-h/2-3;T(pg,OPT?"TOTAL · GOODS VALUE PER OPTION":"TOTAL",MX+mm(4),cy+0.5,7,B,{c:K.ink,ls:7*0.24});
+    if(main.length){T(pg,`${nPcs} ${nPcs>1?"PCS":"PC"}`,CX[3]+CL[3]/2,cy,8.6,B,{a:"c",c:K.ink});T(pg,num(C.area),CX[4]+CL[4]/2,cy,8.6,B,{a:"c",c:K.ink})}
+    if(OPT){let yy=cy+3+(OPT.length-1)*4.5;OPT.forEach(o=>{T(pg,o.L,CX[6]+mm(1.3),yy,6.4,B,{c:K.gold3});T(pg,amt(o.C?o.C.goods:0),CX[7]+CL[7]-mm(3.5),yy,8.6,B,{a:"r",c:K.ink});yy-=9})}else T(pg,amt(C.goods),CX[7]+CL[7]-mm(3.5),cy,9.4,B,{a:"r",c:K.ink});y-=h}
+  if(OPT)optCards();
+  /* mesh options: one card per option · same sizes, only the mesh (and its rate) changes · the customer ticks one */
+  function optCards(){const n=OPT.length,gap=mm(3),cw=(CW-gap*(n-1))/n;const wyOf=o=>{try{return Number(wcProd(o.m.wc).fy)||0}catch(_){return 0}};
+    const lines=o=>{const c=o.C||{};const L=[["GOODS",c.goods],["INSTALLATION",c.inst],["TRANSPORT",c.trans],["SILICONE",c.sil]];if(c.disc)L.push(["DISCOUNT (−)",-c.disc]);if(c.visit)L.push(["VISIT PAID (−)",-c.visit]);if(c.gstPct)L.push([`GST @ ${c.gstPct}%`,c.gst]);return L};
+    const nl=Math.max(...OPT.map(o=>lines(o).length));const lh=mm(5.4),headH=mm(19),infoH=mm(11),gtH=mm(15),footH=mm(12.5);const ch=headH+infoH+nl*lh+mm(2)+gtH+footH;
+    const notes=[`Same sizes in every option — only the mesh and its rate change. Items without mesh cost the same in every option.`,`Tick your option and share it with us on WhatsApp. ${adv.chq?"A cancelled cheque":adv.pct+"% advance of the chosen option"} confirms the order; balance on the day of installation.`];
+    if(main.some(r=>!U(r.col)))notes.push("Profile & mesh colour to be confirmed before fabrication.");
+    const NL=notes.map(t=>wrap(t,R,7.2,CW-mm(8)));const notesH=mm(3)+NL.reduce((a,L)=>a+L.length*9.6+2,0);
+    if(y-(mm(5)+8+mm(4)+ch+notesH)<BOT){pg=newPage();y=header(pg,false,true)}
+    y-=mm(5);secT(pg,`YOUR MESH OPTIONS · ${n} CHOICES · ONE QUOTATION`,MX,y,"layers",CW);y-=mm(6);const top=y;
+    const best=OPT.reduce((a,o)=>o.C&&(!a||o.C.grand<a.C.grand)?o:a,null);const wmax=Math.max(...OPT.map(wyOf));const longW=OPT.filter(o=>wyOf(o)===wmax);
+    OPT.forEach((o,i)=>{const x=MX+i*(cw+gap),c=o.C||{grand:0},rate=Number((d.cmpR&&d.cmpR[o.k])||svMeshRate(o.k))*100;
+      rr(pg,x,top-ch,cw,ch,mm(1.6),{color:K.white,borderColor:K.line,borderWidth:0.8});rr(pg,x,top-headH,cw,headH,mm(1.6),{color:K.ink});rect(pg,x,top-headH,cw,mm(2),{color:K.ink});rect(pg,x,top-headH,cw,mm(0.7),{color:K.gold});
+      T(pg,"OPTION "+o.L,x+mm(3.5),top-mm(5.4),6.6,B,{c:K.gold2,ls:6.6*0.3});
+      const tag=n>1&&o===best?"BEST PRICE":longW.length===1&&longW[0]===o?"LONGEST WARRANTY":"";if(tag)pill(pg,tag,x+cw/2,top-mm(1.8),{a:"c",bg:K.gold2,c:K.ink,sz:5,h:mm(3.6)});
+      T(pg,o.m.n,x+mm(3.5),top-mm(11.2),10,B,{c:K.white,max:cw-mm(7)});T(pg,(o.m.k==="ss"?"SS-304 GRADE":o.m.gsm)+" · PLEATED MESH",x+mm(3.5),top-mm(15.6),6,S,{c:K.d2,ls:0.4,max:cw-mm(7)});
+      let yy=top-headH;rect(pg,x+0.4,yy-infoH,cw-0.8,infoH,{color:K.cream2});
+      T(pg,"₹"+num(rate/100),x+mm(3.5),yy-mm(4.6),10,B,{c:K.ink});T(pg,"/ SQ.FT",x+mm(3.5)+wOf("₹"+num(rate/100),B,10)+mm(0.8),yy-mm(4.6),5.6,S,{c:K.muted,ls:0.3});
+      {const wy=wyOf(o);if(wy){const t=`${wy} YEARS WARRANTY`;icon(pg,"shield",x+mm(4.9),yy-mm(8.1)+1.7,mm(2.8),K.gold3,2);T(pg,t,x+mm(7.2),yy-mm(8.1),5.6,S,{c:K.gold3,ls:0.3,max:cw-mm(10)})}}
+      yy-=infoH+mm(1);lines(o).forEach(([k,v],q)=>{const cy=yy-lh/2;T(pg,k,x+mm(3.5),cy-2.4,6.4,S,{c:K.muted,ls:0.4});T(pg,v?(v<0?"− ":"")+money(Math.abs(v)):"—",x+cw-mm(3.5),cy-2.8,8,v?B:R,{a:"r",c:v?K.ink:K.muted});if(q<nl-1)ln(pg,x+mm(3),yy-lh,x+cw-mm(3),yy-lh,0.5,K.line,{dash:[1.4,1.4]});yy-=lh});
+      yy=top-headH-infoH-mm(1)-nl*lh-mm(1);grad(pg,x+mm(1.5),yy-gtH,cw-mm(3),gtH,[[0,"#a07a2f"],[0.55,"#d4b162"],[1,"#b48a3a"]],30);
+      T(pg,"GRAND TOTAL",x+mm(3.5),yy-mm(4.6),6.4,B,{c:K.ink,ls:6.4*0.24});T(pg,c.gstPct?`INCL. GST @ ${c.gstPct}%`:"+ GST @ 18% EXTRA",x+mm(3.5),yy-mm(7.7),5.4,S,{c:K.ink,ls:0.3});
+      T(pg,money(c.grand),x+cw-mm(3.5),yy-gtH+mm(3.2),Math.min(14,cw/7.6),B,{a:"r",c:K.ink,max:cw-mm(7)});yy-=gtH;
+      const ad=(()=>{try{return rcAdvPlan(o.d)}catch(_){return {amt:0,pct:0}}})();if(!ad.chq&&ad.amt)T(pg,`TO BOOK · ${ad.pct}%: ${money0(ad.amt)}`,x+mm(3.5),yy-mm(4.2),6,S,{c:K.gold3,ls:0.3,max:cw-mm(7)});
+      rect(pg,x+mm(3.5),top-ch+mm(2.6),mm(3.6),mm(3.6),{borderColor:K.ink,borderWidth:0.8});T(pg,"I CHOOSE OPTION "+o.L,x+mm(8.4),top-ch+mm(3.4),6.4,B,{c:K.ink,ls:0.4,max:cw-mm(10)})});
+    y=top-ch-mm(3);NL.forEach(L=>{L.forEach(l=>{T(pg,l,MX+mm(2),y-7.2,7.2,R,{c:K.text});y-=9.6});y-=2});y-=mm(1)}
+  /* summary: words + schedule (left) · charges (right) · with mesh options the option cards stand in its place */
+  if(!OPT){const rw=mm(78),gap=mm(6),lw=CW-rw-gap;const ch=[["box","GOODS VALUE",C.goods],["tool","INSTALLATION",C.inst],["truck","TRANSPORTATION",C.trans],["drop","SILICONE / SEALANT",sil]];
     const extra=[];if(C.disc)extra.push(["rupee","DISCOUNT (−)",-C.disc]);if(C.visit)extra.push(["check","VISIT CHARGE ADJUSTED (−)",-C.visit]);if(C.gstPct){extra.push(["file","TAXABLE VALUE",C.taxable]);extra.push(["bank",`GST @ ${C.gstPct}%`,C.gst])}
     const trH=mm(6.6),gtH=mm(15);const recvRows=!isQ||C.recv?2:0;const totH=(ch.length+extra.length)*trH+gtH+recvRows*trH;
     const words=(C.grand>0?"Rupees "+title(inWords(Math.round(C.grand/100)))+" Only":"Zero");const WL=wrap(words,CI,11,lw-mm(9));const wordsH=mm(3.2)*2+6.3+mm(1)+WL.length*12.5;
@@ -280,7 +325,7 @@ async function rcPdfLux(d){
   cov.push("Aluminium sections & components: Jindal.");if(d.storm&&prods.some(k=>k==="cry"||k==="sec"))cov.push("Storm assurance: seasonal storm / high-wind damage covered when doors are kept closed & locked.");
   const ncov=["Damage by pets or rodents, sharp objects, tearing, mishandling or forced use.","Storm / mesh coming out of the track, or any external impact.",onlyRigid?"Scratches, cracks or dents from impact after installation.":"Pet scratching on polyester / PP mesh (Pet Screen & SS-304 excluded from this clause)."];
   const vcl=["Starts from installation date; valid with original order / payment receipt.","Any tampering or self-repair voids the warranty.",`Claims: WhatsApp +91 76786 16311 with ${isQ?"quotation":"order"} no. & photos.`];
-  const bankK=rcBank(d);const due=isQ?adv.amt:Math.max(C.due,0);
+  const bankK=rcBank(d);const due=isQ?(OPT?0:adv.amt):Math.max(C.due,0);
   const BK=bankK==="cur"?[["ACCOUNT NAME",RC_BANKS.cur.name],["ACCOUNT NO.",RC_BANKS.cur.no],["BANK",RC_BANKS.cur.bank],["BRANCH",RC_BANKS.cur.branch],["IFSC",RC_BANKS.cur.ifsc],["MODE","NEFT · IMPS · RTGS"]]:[["ACCOUNT NAME","SAGAR"],["ACCOUNT NO.","2501 2548 7484 3212"],["BANK","AU SMALL FINANCE BANK"],["BRANCH","SECTOR 31, GURUGRAM"],["IFSC","AUBL0002548"],["UPI ID",RC_UPI.pa]];
   const p2=(tsz,showSteps,draw)=>{let yy=y;const colW=(CW-mm(8))/2;const tcL=TT.map((t,i)=>({i,L:wrap(t,R,tsz,colW-mm(7))}));const itH=it=>it.L.length*tsz*1.4+mm(1.8);
     const half=Math.ceil(TT.length/2);const colH=k=>tcL.slice(k?half:0,k?TT.length:half).reduce((a,it)=>a+itH(it),0);const tcH=Math.max(colH(0),colH(1));
@@ -327,14 +372,14 @@ async function rcPdfLux(d){
       const by=top-sigH+mm(5.6);const w1=(bw-mm(10)-mm(5))*1.3/2.3;ln(pg,cx+mm(5),by,cx+mm(5)+w1,by,0.7,K.ink);ln(pg,cx+mm(5)+w1+mm(5),by,cx+bw-mm(5),by,0.7,K.ink);
       T(pg,"SIGNATURE",cx+mm(5),by-mm(1.2)-6,6,B,{c:K.muted,ls:6*0.2});T(pg,"DATE",cx+mm(5)+w1+mm(5),by-mm(1.2)-6,6,B,{c:K.muted,ls:6*0.2});yy=top-sigH}
     /* process steps, pinned to the bottom */
-    if(showSteps){const st=isQ?[["check","APPROVE","Confirm sizes, colours & rates"],["rupee","BOOK",adv.chq?"Cancelled cheque to book":`Pay ${money0(adv.amt)} advance`],["factory","CRAFT","Made at our factory to your size"],["hammer","INSTALL",d.iDate?"On or before "+rcDate(d.iDate):"Within 7 days of advance"]]
+    if(showSteps){const st=isQ?[["check","APPROVE","Confirm sizes, colours & rates"],["rupee","BOOK",adv.chq?"Cancelled cheque to book":OPT?`Pay ${adv.pct}% of your chosen option`:`Pay ${money0(adv.amt)} advance`],["factory","CRAFT","Made at our factory to your size"],["hammer","INSTALL",d.iDate?"On or before "+rcDate(d.iDate):"Within 7 days of advance"]]
         :[["check","CONFIRMED","Order & sizes approved"],["factory","CRAFT","Made at our factory to your size"],["hammer","INSTALL",d.iDate?"On "+rcDate(d.iDate):"Within 7 days of advance"],["shield","WARRANTY","Certificate after installation"]];
       const cw=CW/4,cyy=BOT+mm(2)+mm(15);for(let k=0;k<30;k++){const t=k/30;ln(pg,MX+cw/2+(CW-cw)*t,cyy,MX+cw/2+(CW-cw)*(t+1/30)+0.2,cyy,0.85,mix("#b8913d",t<0.5?"#d9b768":"#b8913d",t<0.5?t*2:(1-t)*2))}
       st.forEach(([ic,a,b],i)=>{const cx=MX+cw*i+cw/2;badge(pg,ic,cx,cyy,mm(3.9),K.ink,K.gold2,mm(3.8),{ring:1.4});T(pg,a,cx,cyy-mm(3.75)-mm(1.6)-7,7,B,{a:"c",c:K.ink,ls:7*0.24});T(pg,b,cx,cyy-mm(3.75)-mm(1.6)-7-9,6.4,R,{a:"c",c:K.muted,max:cw-mm(3)})})}
     return total};
   {const avail=y-BOT;let tsz=7.1,steps=true;if(p2(tsz,true,false)>avail)steps=false;while(p2(tsz,steps,false)>avail&&tsz>6.2)tsz-=0.1;p2(tsz,steps,true)}
   /* ---------- 4 · TECHNICAL DRAWINGS (3 per page, cards share the page height) ---------- */
-  const draws=[];rows.forEach((r,i)=>{if(r.w>0&&r.h>0)draws.push({r,i})});
+  const draws=[];main.forEach((r,i)=>{if(r.w>0&&r.h>0)draws.push({r,i})});
   for(let j=0;j<draws.length;j+=3){pg=newPage();const top=header(pg,false,false);/* band title overridden below */
     const bandY=top+mm(5);rect(pg,0,bandY,W,mm(15),{color:K.cream});ln(pg,0,bandY,W,bandY,0.57,K.line);T(pg,"TECHNICAL DRAWINGS",MX,bandY+mm(7.5)-5,15,C6,{c:K.ink,ls:15*0.32});
     {let mx=W-MX;for(let i=metaL.length-1;i>=0;i--){const [k,v]=metaL[i];const w=Math.max(wOf(v,B,9.6),wOf(k,S,5.8,5.8*0.22));T(pg,k,mx,bandY+mm(7.5)+3,5.8,S,{a:"r",c:K.muted,ls:5.8*0.22});T(pg,v,mx,bandY+mm(7.5)-8.5,9.6,B,{a:"r",c:K.ink});mx-=w+mm(8)}}
@@ -391,16 +436,20 @@ async function rcPdfLux(d){
   function tone(n){n=String(n||"").toUpperCase();return /WHITE|SAFED/.test(n)?hex("#ece9e2"):/BLACK|KAALA|KALA/.test(n)?hex("#24211c"):/CHAMPAGNE/.test(n)?hex("#cdbf9c"):/WOOD/.test(n)?hex("#8b4f2a"):/BROWN|COFFEE/.test(n)?hex("#7a5236"):/GR[AE]Y|SILVER|CHARCOAL/.test(n)?hex("#8d9093"):/IVORY|CREAM|BEIGE|OFF/.test(n)?hex("#e8dcc0"):/BLUE/.test(n)?hex("#5577a0"):hex("#3a342a")}
   /* product reading of a row (kept from v2, extended with the website configurator's products) */
   function info(r){const JX={details:[d.notes,d.band].join(" "),product:d.band||""};const t=[r.d,r.loc,r.var,r.op,d.band].join(" ").toUpperCase();let f={};try{f=icRowFlags(r,JX)}catch(_){}const combo=(()=>{try{return icCombo(r)}catch(_){return false}})();
-    const kind=/SECURITY/.test(r.d.toUpperCase())?"security":/FROST|FRUST/.test(t)&&/PANEL|FOLD|CRYSTAL|ACRYLIC/.test(t)?"fold":/CRYSTAL|ACRYLIC|FOLDING/.test(t)?"fold":/DUET/.test(t)?"duet":/INVISIBLE|GRILL/.test(t)?"grill":/ZEBRA|BLIND/.test(t)?"zebra":combo||String(r.op||"").toUpperCase()==="4P"||/4\s*-?\s*PANEL|FOUR\s*PANEL/.test(t)&&/HONEY/.test(t)?"combo":f.honey||/HONEYCOMB/.test(r.d.toUpperCase())?"honey":/WINDOW/.test(t)?"window":"pleat";
+    const sk=svKind(r),p4r=svIs4P(r)&&(sk==="door"||sk==="honey");
+    const kind=sk==="sec"?"security":sk==="cry"?"fold":sk==="duet"?"duet":sk==="grill"?"grill":sk==="zebra"?"zebra":sk==="fixed"?"fixed":p4r||(combo&&sk!=="honey")?"combo":sk==="honey"?"honey":sk==="window"?"window":/FROST|FRUST/.test(t)&&/PANEL|FOLD/.test(t)?"fold":"pleat";
+    const p4=kind==="combo"?svP4(r):null;
     const pm=t.match(/\b(\d|TWO|THREE|FOUR|FIVE|SIX)\s*-?\s*PANEL/);let panels=pm?({TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6}[pm[1]]||+pm[1]):f.dbl||/DOUBLE/.test(t)?2:1;if(kind==="fold")panels=pm?panels:Math.max(2,Math.round(r.w/75));
     let op=String(r.op||"").toUpperCase();if(!op)op=/TWO\s*-?\s*WAY|FREEDOM/.test(t)?"TW":/CENT(RE|ER)|MIDDLE|BEECH/.test(t)?"C":/R\s*-?\s*TO\s*-?\s*L|RIGHT\s*TO\s*LEFT|\bRTL\b/.test(t)?"RL":/L\s*-?\s*TO\s*-?\s*R|LEFT\s*TO\s*RIGHT|\bLTR\b/.test(t)?"LR":"";
-    const opAuto=!op;if(kind==="security"&&/^H/.test(op||""))op=op==="HR"?"RL":"LR";if(!op)op=kind==="security"?"LR":kind==="grill"||kind==="zebra"?"FIX":panels>=2&&kind!=="fold"?"C":"LR";if(op==="C"&&panels<2&&!["security","fold"].includes(kind))panels=2;
+    const opAuto=!op;if(kind==="security"&&/^H/.test(op||""))op=op==="HR"?"RL":"LR";if(!op)op=kind==="security"?"LR":kind==="grill"||kind==="zebra"?"FIX":panels>=2&&kind!=="fold"?"C":"LR";if(op==="C"&&panels<2&&!["security","fold"].includes(kind))panels=2;if(kind==="combo"){op="4P";panels=4}if(kind==="fixed"){op="FIX";panels=1}
     const sleek=!!f.sleek||/SLEEK/.test(String(r.var||"").toUpperCase());const frosted=/FROST|FRUST/.test(t)||String(r.var||"").toUpperCase()==="FROSTED";
-    let pc="",mc="";try{[pc,mc]=icSplitCol(r.col,r,JX)}catch(_){const p=String(r.col||"").split("/");pc=p[0]||"";mc=p[1]||""}
+    const lay=kind==="combo"?{m:p4.s==="M"||p4.m==="M",f:p4.s==="H"||p4.m==="H"}:svLayers(r);const CC=svCols(r);const cm=CC.m||(lay.m&&lay.f?"BLACK":""),cf=CC.f;
+    let pc=CC.p,mc=lay.m&&lay.f?`MESH ${cm}\nFABRIC ${cf||"?"}`:lay.f?cf:cm;if(!pc&&!mc){try{[pc,mc]=icSplitCol(r.col,r,JX)}catch(_){const p=String(r.col||"").split("/");pc=p[0]||"";mc=p[1]||""}}
+    const mk=svRowMesh(r,[d.band,d.notes].join(" "));
     let mt="";try{mt=icMeshType(r,JX)}catch(_){}if(/BAHAR|KAATO/i.test(mt))mt="";
     if(!mt||["fold","security","grill","zebra"].includes(kind))mt=kind==="fold"?(frosted?"FROSTED ACRYLIC PANEL":"CRYSTAL ACRYLIC FOLDING"):kind==="security"?"SECURITY METAL MESH":kind==="grill"?"SS-316 INVISIBLE GRILL":kind==="zebra"?"ZEBRA BLIND FABRIC":bandName;
-    const meshT=/SS|304|STEEL/.test(t+mt)?"ss":/CHARCOAL|GR[AE]Y/.test(String(mc).toUpperCase())?"grey":"black";
-    return {kind,panels,op,opAuto,sleek,frosted,tw:!!f.tw||op==="TW",pc:String(pc).trim(),mc:String(mc).trim(),mt,combo,meshT}}
+    const meshT=mk==="ss"||(!mk&&/SS-?304|STAINLESS|STEEL/.test(t+mt))?"ss":/CHARCOAL|GR[AE]Y/.test(svU(cm||mc))?"grey":"black";
+    return {kind,panels,op,opAuto,sleek,frosted,tw:!!f.tw||op==="TW",pc:String(pc).trim(),mc:String(mc).trim(),cm:svU(cm).trim(),cf:svU(cf).trim(),lay,mk,p4,mt,combo,meshT}}
   function arrow(pg,x,y,dir,c,s){s=s||4;let p;if(dir==="l")p=[[x,y],[x+s,y+s/2],[x+s,y-s/2]];else if(dir==="r")p=[[x,y],[x-s,y+s/2],[x-s,y-s/2]];else if(dir==="u")p=[[x,y],[x-s/2,y-s],[x+s/2,y-s]];else p=[[x,y],[x-s/2,y+s],[x+s/2,y+s]];poly(pg,p,{color:c})}
   /* the door itself, fitted into box (ax,ay,aw,ah) with dimension lines */
   function door(pg,r,I,ax,ay,aw,ah){const padL=26,padB=22,padT=I.kind==="combo"?24:16,padR=8;const bw=aw-padL-padR,bh=ah-padB-padT;const sc=Math.min(bw/r.w,bh/r.h);const fw=r.w*sc,fh=r.h*sc;const fx=ax+padL+(bw-fw)/2,fy=ay+padB+(bh-fh)/2;
@@ -429,13 +478,16 @@ async function rcPdfLux(d){
     else if(I.kind==="grill"){glassView(ix,iy,iw,ih);const st=Math.max(3,Math.min(6,iw/24));for(let xx=ix+st;xx<ix+iw-1;xx+=st)ln(pg,xx,iy,xx,iy+ih,0.5,hex("#9aa0a6"));label="SS WIRE @ 2\" C/C"}
     else if(I.kind==="zebra"){const fc=tone(I.mc||"BEIGE");const cas=Math.max(5,ih*0.06);const bh_=Math.max(3,ih/34);let k=0;for(let yy=iy;yy<iy+ih-cas;yy+=bh_,k++)rect(pg,ix,yy,iw,Math.min(bh_,iy+ih-cas-yy),{color:fc,opacity:k%2?0.55:1});rect(pg,ix,iy+ih-cas,iw,cas,{color:PC,borderColor:K.ink,borderWidth:0.3});label="ROLLER · DUAL FABRIC BANDS"}
     else if(I.kind==="duet"){fabPanel(ix,iy,iw/2,ih,"l",null);meshPanel(ix+iw/2,iy,iw/2,ih,null,null);ln(pg,ix+iw/2,iy,ix+iw/2,iy+ih,1.2,PC);rect(pg,ix+iw/2-2,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,ix+iw/2-0.8,iy+ih*0.45,1.6,ih*0.12,{color:K.gold});label="FABRIC + MESH · DUAL LAYER"}
-    else if(I.kind==="combo"){/* site video: ONE track. Honeycomb from each jamb with its own handle bar; the mesh hangs between those two handle bars, moves either way, NO bar in the centre */
+    else if(I.kind==="fixed"){meshPanel(ix,iy,iw,ih,null,null);label="FIXED MESH · NON-OPENING"}
+    else if(I.kind==="combo"){/* site video: ONE track. Side panels come from each jamb with their own handle bar; the middle panel hangs between those two handle bars, moves either way, NO bar in the centre.
+        Side / middle can each be honeycomb or mesh (Sagar, 15 Dec 2026). */
+      const p4=I.p4||{s:"H",m:"M"},SP=p4.s==="H"?fabPanel:meshPanel,MP=p4.m==="H"?fabPanel:meshPanel;
       const q=iw/4,hb=4,cb=4,bar=(x,w,c)=>{rect(pg,x,iy,w,ih,{color:c,borderColor:K.ink,borderWidth:0.3});rect(pg,x+w/2-0.9,iy+ih*0.44,1.8,ih*0.12,{color:K.gold})};
-      fabPanel(ix,iy,q,ih,"l",null);fabPanel(ix+3*q,iy,q,ih,"r",null);meshPanel(ix+q+hb,iy,2*q-2*hb,ih,null,null);
+      SP(ix,iy,q,ih,"l",null);SP(ix+3*q,iy,q,ih,"r",null);MP(ix+q+hb,iy,2*q-2*hb,ih,null,null);
       /* each joint = honeycomb handle bar + mesh end bar, stuck together */
       const MB=mix(toHex(PC),"#000000",0.22);bar(ix+q-hb,hb,PC);bar(ix+q,hb,MB);bar(ix+3*q-hb,hb,MB);bar(ix+3*q,hb,PC);
       [ix+q,ix+3*q].forEach(x=>ln(pg,x,iy+0.5,x,iy+ih-0.5,0.5,hex("#1f2226")));
-      label="4-PANEL · HC SIDES · MESH MIDDLE · NO CENTRE BAR"}
+      label=`4-PANEL · SIDES ${p4.s==="H"?"HONEYCOMB":"MESH"} · MIDDLE ${p4.m==="H"?"HONEYCOMB":"MESH"} · NO CENTRE BAR`}
     else{const P_=I.kind==="honey"?fabPanel:meshPanel;if(I.op==="TW")P_(ix,iy,iw,ih,null,null),[ix,ix+iw-4].forEach(hx=>{rect(pg,hx,iy,4,ih,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,hx+1.2,iy+ih*0.45,1.6,ih*0.12,{color:K.gold})});
       else if(I.op==="C"&&n>=2){const pw=iw/n;for(let k=0;k<n;k++){const left=k<n/2;P_(ix+k*pw,iy,pw,ih,left?(k===0?"l":null):(k===n-1?"r":null),left&&k===Math.floor(n/2)-1?"r":!left&&k===Math.floor(n/2)?"l":null)}}
       else P_(ix,iy,iw,ih,I.op==="RL"?"r":"l",I.op==="RL"?"l":"r");if(I.op==="TW")label="FREEDOM TWO-WAY"}
@@ -448,8 +500,8 @@ async function rcPdfLux(d){
     rect(pg,fx-1.5,fy-1.4,fw+3,1.4,{color:K.gold3});
     /* opening arrows */
     {const oy=fy+fh+(I.kind==="fold"?11:I.kind==="combo"?11:6),c=K.gold3;const A=(x1,x2)=>{ln(pg,x1,oy,x2,oy,1,c);arrow(pg,x2,oy,x2>x1?"r":"l",c,3.6)};
-      if(I.kind==="grill"||I.kind==="zebra"){}else if(I.kind==="combo"){/* top view: one track · outer panels from the jambs, centre bar free both ways */
-        const ty=oy,seg=(a,b,col)=>ln(pg,fx+fw*a,ty,fx+fw*b,ty,1.8,col);seg(0.005,0.25,hex("#8a5e3c"));seg(0.25,0.75,hex("#26292d"));seg(0.75,0.995,hex("#8a5e3c"));
+      if(I.kind==="grill"||I.kind==="zebra"||I.kind==="fixed"){}else if(I.kind==="combo"){/* top view: one track · outer panels from the jambs, centre bar free both ways */
+        const ty=oy,seg=(a,b,col)=>ln(pg,fx+fw*a,ty,fx+fw*b,ty,1.8,col);const p4=I.p4||{s:"H",m:"M"},LC=x=>x==="H"?hex("#8a5e3c"):hex("#26292d");seg(0.005,0.25,LC(p4.s));seg(0.25,0.75,LC(p4.m));seg(0.75,0.995,LC(p4.s));
         [0.25,0.75].forEach(f=>{rect(pg,fx+fw*f-2.4,ty-2.6,2.4,5.2,{color:PC,borderColor:K.ink,borderWidth:0.3});rect(pg,fx+fw*f,ty-2.6,2.4,5.2,{color:mix(toHex(PC),"#000000",0.22),borderColor:K.ink,borderWidth:0.3})});
         A(fx+fw*0.06,fx+fw*0.2);A(fx+fw*0.94,fx+fw*0.8);ln(pg,fx+fw*0.38,ty+6,fx+fw*0.62,ty+6,0.8,c);arrow(pg,fx+fw*0.37,ty+6,"l",c,3.2);arrow(pg,fx+fw*0.63,ty+6,"r",c,3.2)}
       else if(I.op==="C"){A(fx+fw*0.1,fx+fw*0.44);A(fx+fw*0.9,fx+fw*0.56)}else if(I.op==="TW"){A(fx+fw*0.5,fx+fw*0.12);A(fx+fw*0.5,fx+fw*0.88)}else if(I.op==="RL")A(fx+fw*0.9,fx+fw*0.1);else A(fx+fw*0.1,fx+fw*0.9)}
@@ -462,15 +514,15 @@ async function rcPdfLux(d){
   function drawCard(pg,{r,i},top,ch){const x=MX,w=CW,hh=mm(8.5),code=`PC-${String(i+1).padStart(2,"0")}`;const I=info(r);
     rr(pg,x,top-ch,w,ch,mm(1.5),{color:K.white,borderColor:K.line,borderWidth:0.7});rect(pg,x,top-hh,w,hh,{color:K.ink});rect(pg,x+mm(0.3),top-hh,w-mm(0.6),2,{color:K.ink});
     const cw_=wOf(code,B,7.4,7.4*0.14)+mm(4.4);rr(pg,x+mm(4),top-hh/2-mm(2.4),cw_,mm(4.8),mm(0.8),{color:K.gold2});T(pg,code,x+mm(4)+mm(2.2),top-hh/2-2.6,7.4,B,{c:K.ink,ls:7.4*0.14});
-    T(pg,descOf(r),x+mm(4)+cw_+mm(3),top-hh/2-2.8,8,S,{c:K.white,ls:8*0.12,max:w-cw_-mm(52)});if(r.loc)pill(pg,U(r.loc),x+w-mm(4),top-hh/2-mm(2.1),{a:"r",bg:hex("#3a3123"),c:K.gold2,sz:5.8,ls:5.8*0.16,icon:"pin",ic:K.gold2,h:mm(4.2)});
+    T(pg,descOf(r),x+mm(4)+cw_+mm(3),top-hh/2-2.8,8,S,{c:K.white,ls:8*0.12,max:w-cw_-mm(52)});if(r.loc||r.fl)pill(pg,[U(r.loc),U(r.fl)].filter(Boolean).join(" · "),x+w-mm(4),top-hh/2-mm(2.1),{a:"r",bg:hex("#3a3123"),c:K.gold2,sz:5.8,ls:5.8*0.16,icon:"pin",ic:K.gold2,h:mm(4.2)});
     const spW=mm(72),cvW=w-spW,by=top-ch,bh=ch-hh;/* canvas with 5 mm grid */
     rect(pg,x+0.35,by+0.35,cvW-0.35,bh-0.35,{color:hex("#fdfbf6")});for(let gx=x+mm(5);gx<x+cvW;gx+=mm(5))ln(pg,gx,by+0.4,gx,by+bh,0.42,K.line2);for(let gy=by+mm(5);gy<by+bh;gy+=mm(5))ln(pg,x+0.4,gy,x+cvW,gy,0.42,K.line2);ln(pg,x+cvW,by,x+cvW,by+bh,0.57,K.line);
-    const opT={C:"CENTRE OPENING",LR:"OPENS L → R",RL:"OPENS R → L",TW:"FREEDOM TWO-WAY",FIX:"FIXED","4P":"4-PANEL · NO CENTRE BAR"}[I.op]||"OPENS L → R";const tags=[I.kind==="security"?"SLIDING FOLDING":I.kind==="fold"?(I.op==="C"?"CENTRE OPENING":opT):opT,"3D VIEW · NOT TO SCALE"];let tx=x+mm(3);
+    const opT={C:"CENTRE OPENING",LR:"OPENS L → R",RL:"OPENS R → L",TW:"FREEDOM TWO-WAY",FIX:I.kind==="fixed"?"FIXED MESH · NON-OPENING":"FIXED","4P":"4-PANEL · NO CENTRE BAR"}[I.op]||"OPENS L → R";const tags=[I.kind==="security"?"SLIDING FOLDING":I.kind==="fold"?(I.op==="C"?"CENTRE OPENING":opT):opT,"3D VIEW · NOT TO SCALE"];let tx=x+mm(3);
     tags.forEach(t=>{const tw=wOf(t,B,5.8,5.8*0.12)+mm(3.2);rr(pg,tx,top-hh-mm(2.5)-mm(4.2),tw,mm(4.2),mm(0.8),{color:K.white,borderColor:K.gold,borderWidth:0.57});T(pg,t,tx+mm(1.6),top-hh-mm(2.5)-mm(2.1)-2.1,5.8,B,{c:K.gold3,ls:5.8*0.12});tx+=tw+mm(1.2)});
     door(pg,r,I,x+mm(2),by+mm(2),cvW-mm(4),bh-mm(9.5));
     /* spec column */
     const sx=x+cvW+mm(4),sw=spW-mm(8);const tbH=mm(9.6);const unitA=Math.round(rcUnitArea(r.w,r.h,minOf(r))*100)/100;
-    const spec=[["WIDTH",`${r.w.toFixed(1)} cm · ${inch(r.w)}`],["HEIGHT",`${r.h.toFixed(1)} cm · ${inch(r.h)}`],["CHARGEABLE SLAB",`${rcSlab(r.w)}″ × ${rcSlab(r.h)}″`],["AREA · QTY",`${(r.isA?r.area:unitA).toFixed(2)} sq.ft · ${num(r.q)} ${Number(r.q)>1?"PCS":"PC"}`],["PROFILE · MESH COLOUR",U(r.col)],["SYSTEM",U(I.mt)||"—"],["BOTTOM",I.kind==="security"||I.kind==="fold"?"FOLDING TRACK":I.kind==="grill"||I.kind==="zebra"?"—":I.sleek?"10 MM SLEEK BOTTOM":"STANDARD TRACK"]];spec.splice(4,0,["TYPE",(confOf(r)[0]||"").replace(/\s·\s/," · ")]);
+    const spec=[["WIDTH",`${r.w.toFixed(1)} cm · ${inch(r.w)}`],["HEIGHT",`${r.h.toFixed(1)} cm · ${inch(r.h)}`],["CHARGEABLE SLAB",`${rcSlab(r.w)}″ × ${rcSlab(r.h)}″`],["AREA · QTY",`${(r.isA?r.area:unitA).toFixed(2)} sq.ft · ${num(r.q)} ${Number(r.q)>1?"PCS":"PC"}`],["PROFILE · MESH COLOUR",U(r.col)],["SYSTEM",U(I.mt)||"—"],["BOTTOM",I.kind==="security"||I.kind==="fold"?"FOLDING TRACK":I.kind==="grill"||I.kind==="zebra"||I.kind==="fixed"?"—":I.sleek?"10 MM SLEEK BOTTOM":"STANDARD TRACK"]];spec.splice(4,0,["TYPE",(confOf(r)[0]||"").replace(/\s·\s/," · ")]);
     const avail=bh-mm(4.8)-tbH-mm(2);const rh=Math.min(avail/spec.length,mm(7.4));let sy=top-hh-mm(2.4)-(avail-rh*spec.length)/2;
     spec.forEach(([a,b],k)=>{const cy=sy-rh/2;T(pg,a,sx,cy-2,5.9,S,{c:K.muted,ls:5.9*0.14,max:mm(30)});if(a==="PROFILE · MESH COLOUR"&&!b)pill(pg,"TO CONFIRM",sx+sw,cy-4.2,{a:"r",bd:K.amberBd});else T(pg,b||"—",sx+sw,cy-2.5,7.2,B,{a:"r",c:K.ink,max:sw-mm(30)});
       if(k<spec.length-1)ln(pg,sx,sy-rh,sx+sw,sy-rh,0.57,K.line,{dash:[1.6,1.6]});sy-=rh});

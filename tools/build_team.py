@@ -23,6 +23,19 @@ def one(s, old, new, what):
     return s.replace(old, new)
 
 s = LK.read_text(encoding="utf-8")
+def drop_fn(s, name):
+    """remove a top-level function (its first line starts at column 0, continuation lines are indented)"""
+    m = re.search(r"^(?:async )?function " + re.escape(name) + r"\(", s, flags=re.M)
+    if not m:
+        sys.exit(f"build_team: function {name} not found")
+    e = re.compile(r"^\S", re.M).search(s, s.index("\n", m.start()) + 1)
+    return s[:m.start()] + s[e.start():]
+# Production sheet v4 + product catalogue (Sagar, 15 Dec 2026): these now live in tools/prod_sheet.js / tools/catalog.js
+for fn in ["icMeshOf", "icRows", "icCombo", "icComboParts", "icMeshType", "icRowFlags", "icSplitCol", "icProdPdf", "rcProds"]:
+    s = drop_fn(s, fn)
+s = one(s, 'if(isMesh&&(!mt||mt==="HONEYCOMB"||sub))return;', 'if(isMesh&&(!mt||/^HONEYCOMB( · \\d+ PANEL)?$/.test(mt)||sub))return;', "cut sheet honeycomb skip")
+s = one(s, 'const sys=/duet/i.test(mt)?"DUET":', 'const sys=/duet/i.test(mt)?"DUET":/^FIXED/.test(mt)?"FIXED MESH":', "cut sheet fixed")
+s = one(s, 'mt.replace(/^DUET · HONEYCOMB \\+ /,"")', 'mt.replace(/^(DUET · )?HONEYCOMB \\+ /,"").replace(/^FIXED · /,"")', "cut sheet mesh group")
 # Slab rule (confirmed by Sagar, 11 Dec 2026): feet to 2 decimals, next 0.5 ft, but up to 0.05 ft over a slab stays in that slab.
 SLAB = ('function rcSlabFt(cm){const ft=Math.round(cm/30.48*100+1e-7)/100;const b=Math.floor(ft*2+1e-9)/2;return ft-b<=0.05+1e-9?Math.max(b,0.5):b+0.5}\n'
         'function rcUnitArea(w,h,min){return Math.max(rcSlabFt(w)*rcSlabFt(h),min||0)}')
@@ -45,25 +58,34 @@ if "svCustHTML(d" not in s:
     s = one(s, '<label>Rate ₹<input data-rr="${i}|r" inputmode="decimal" value="${esc(r.r)}"></label>',
         '<label>Unit<select data-rr="${i}|u"><option value="" ${!r.u?"selected":""}>SQ.FT (size)</option>${SV_UNITS.map(([v,l])=>`<option value="${v}" ${r.u===v?"selected":""}>${l}</option>`).join("")}</select></label><label>Rate ₹<input data-rr="${i}|r" inputmode="decimal" value="${esc(r.r)}"></label>', "owner row unit")
     s = one(s, '<div id="rcRows">${d.rows.map(rcRowHtml).join("")}</div>',
-        '<datalist id="svLocL">${SV_LOCS.map(l=>`<option value="${l}">`).join("")}</datalist><div id="rcRows">${d.rows.map(rcRowHtml).join("")}</div>', "owner loc datalist")
+        '<datalist id="svLocL">${SV_LOCS.map(l=>`<option value="${l}">`).join("")}</datalist><datalist id="svFlL">${SV_FLOORS.map(l=>`<option value="${l}">`).join("")}</datalist><div id="rcRows">${d.rows.map(rcRowHtml).join("")}</div>', "owner loc datalist")
     s = one(s, '${fld("Discount (−)",`<div class="bigamt sm"><span>₹</span><input data-rc="disc"',
         '${fld("Silicone / sealant",`<div class="row" style="flex-wrap:nowrap"><button type="button" class="chip" data-rcfree="sil" aria-pressed="${!d.sil||d.sil==="FREE"}">Not charged</button><input data-rc="sil" inputmode="decimal" value="${d.sil&&d.sil!=="FREE"?esc(d.sil):""}" placeholder="₹"></div>`)}\n    ${fld("Discount (−)",`<div class="bigamt sm"><span>₹</span><input data-rc="disc"', "owner silicone")
 # German Pleated Mesh (95 GSM, Jindal, 7 yrs) + door configuration carried into production sheet (14 Dec 2026)
 if "GERMAN PLEATED MESH" not in s:
     s = one(s, '["SECURITY METAL MESH  -  JINDAL ALUMINIUM SECTIONS",650]];', '["SECURITY METAL MESH  -  JINDAL ALUMINIUM SECTIONS",650],["GERMAN PLEATED MESH 95 GSM  -  JINDAL ALUMINIUM SECTIONS",275]];', "bands german")
-    s = one(s, 'const RC_ITEMS=[["PLEATED MESH DOOR  -  SINGLE DOOR",11,1],', 'const RC_ITEMS=[["PLEATED MESH DOOR  -  SINGLE DOOR",11,1],["GERMAN PLEATED MESH DOOR  -  SINGLE DOOR",11,1],["GERMAN PLEATED MESH DOOR  -  DOUBLE DOOR",11,1],', "items german")
+    s = one(s, 'const RC_ITEMS=[["PLEATED MESH DOOR  -  SINGLE DOOR",11,1],', 'const RC_ITEMS=[["POLYESTER FIBRE PLEATED MESH DOOR",11,1],["PP / PET PLEATED MESH DOOR",11,1],["SS (STAINLESS STEEL) PLEATED MESH DOOR",11,1],["GERMAN PLEATED MESH DOOR",11,1],["POLYESTER FIBRE PLEATED MESH WINDOW",11,1],["PP / PET PLEATED MESH WINDOW",11,1],["SS (STAINLESS STEEL) PLEATED MESH WINDOW",11,1],["GERMAN PLEATED MESH WINDOW",11,1],["FIXED MESH",11,1],["PLEATED MESH DOOR  -  SINGLE DOOR",11,1],["GERMAN PLEATED MESH DOOR  -  SINGLE DOOR",11,1],["GERMAN PLEATED MESH DOOR  -  DOUBLE DOOR",11,1],', "items german")
     s = one(s, 'const RC_COLS=["WHITE / BLACK","WHITE / WHITE","BLACK / BLACK","BROWN / BLACK","GREY / BLACK","WOODEN / BLACK",', 'const RC_COLS=["WHITE / BLACK","WHITE / GREY","BLACK / BLACK","BLACK / GREY","BROWN / BLACK","BROWN / GREY","WHITE / WHITE","GREY / BLACK","WOODEN / BLACK",', "cols")
     s = one(s, 'const WC_PRODUCTS=[\n', 'const WC_PRODUCTS=[\n  {k:"ger",n:"German Pleated Mesh",kicker:"GERMAN PLEATED MESH DOOR",pill:"GERMAN PLEATED MESH · 95 GSM",mat:"GERMAN PLEATED MESH · 95 GSM",matL:"Mesh",mname:"German pleated mesh (95 GSM)",fy:7,my:7,svc:2,wn:"German Pleated Mesh (95 GSM)",rx:"GERMAN",soft:1},\n', "wc german")
     s = one(s, 'const m=["pet","ss","ppf","poly"].map(k=>WC_PRODUCTS', 'const m=["ger","pet","ss","ppf","poly"].map(k=>WC_PRODUCTS', "wcKeyOf german")
-    s = one(s, 'function icMeshOf(t){t=String(t||"");', 'function icMeshOf(t){t=String(t||"");if(/german/i.test(t))return "GERMAN MESH 95 GSM";', "icMeshOf german")
-    s = one(s, 'function icRowFlags(r,j){const t=[r.d,r.loc].join(" ");return {out:icOut(t),dbl:/double|dbl\\b|2\\s*shutter|two\\s*door/i.test(t),sleek:',
-        'function icRowFlags(r,j){const t=[r.d,r.loc].join(" ");const op=String(r.op||"").toUpperCase(),vr=String(r.var||"").toUpperCase();const p4=op==="4P"||/\\b(4|four)\\s*-?\\s*panel/i.test(t);return {p4,out:icOut(t),dbl:!p4&&!icOut(t)&&(op==="C"||/double|dbl\\b|2\\s*shutter|two\\s*door|cent(re|er)\\s*open/i.test(t)),sleek:vr==="SLEEK"||', "icRowFlags op/var")
-    s = one(s, 'combo:icCombo(r),tw:/two\\s*-?\\s*way|2\\s*-?\\s*way/i.test(t)}}', 'combo:icCombo(r),tw:op==="TW"||/two\\s*-?\\s*way|2\\s*-?\\s*way|freedom/i.test(t)}}', "icRowFlags tw")
-    s = one(s, 'if(f.tw)tx+=lab("» TWO-WAY",tx,ty,CL.tw.t,7)+3;if(f.dbl)tx+=lab("» DOUBLE DOOR",tx,ty,CL.dbl.t,7)+3}if(f.sleek)tx+=lab("» SLEEK BOTTOM",tx,ty,CL.sleek.t,7)+3;',
-        'if(f.p4)tx+=lab("» 4-PANEL (HC SIDES · MESH MIDDLE · NO CENTRE BAR)",tx,ty,CL.honey.t,7)+3;if(f.tw)tx+=lab("» FREEDOM TWO-WAY",tx,ty,CL.tw.t,7)+3;if(f.dbl)tx+=lab("» DOUBLE DOOR · CENTRE OPENING",tx,ty,CL.dbl.t,7)+3}if(f.sleek)tx+=lab("» 10 MM SLEEK BOTTOM",tx,ty,CL.sleek.t,7)+3;', "prod labels")
-    s = one(s, 'if(nS)W2(`!! ${nS} SLEEK BOTTOM`,CL.sleek.t);', '{const nP=fl.filter(f=>f.p4).length;if(nP)W2(`!! ${nP} 4-PANEL`,CL.honey.t)}if(nS)W2(`!! ${nS} 10 MM SLEEK BOTTOM`,CL.sleek.t);', "prod header p4")
     s = one(s, '<div class="rchl"><span class="sub">Row colour:</span>',
-        '<div class="rcg"><select data-rr="${i}|op" aria-label="Opening">${[["","Opening: auto"],["LR","Single · L → R"],["RL","Single · R → L"],["C","Double · centre opening"],["TW","Freedom · two-way"],["4P","4-panel (HC sides · mesh middle · no centre bar)"],["HL","Hinge left (security)"],["HR","Hinge right (security)"]].map(([v,l])=>`<option value="${v}" ${String(r.op||"")===v?"selected":""}>${l}</option>`).join("")}</select><select data-rr="${i}|var" aria-label="Bottom / finish">${[["","Bottom: standard"],["SLEEK","10 mm sleek bottom"],["FROSTED","Frosted (crystal)"],["CLEAR","Clear (crystal)"]].map(([v,l])=>`<option value="${v}" ${String(r.var||"")===v?"selected":""}>${l}</option>`).join("")}</select></div>\n  <div class="rchl"><span class="sub">Row colour:</span>', "owner row opening")
+        '<div class="rcg"><select data-rr="${i}|op" aria-label="Opening">${[["","Opening: auto"],["LR","Single · L → R"],["RL","Single · R → L"],["C","Double · centre opening"],["TW","Freedom · two-way"],["4P","4-panel (no centre bar)"],["HL","Hinge left (security)"],["HR","Hinge right (security)"]].map(([v,l])=>`<option value="${v}" ${String(r.op||"")===v?"selected":""}>${l}</option>`).join("")}</select><select data-rr="${i}|mt" aria-label="Mesh type">${[["","Mesh: naam / series se"],...SV_MK.map(m=>[m.k,m.n+" MESH"])].map(([v,l])=>`<option value="${v}" ${String(r.mt||"")===v?"selected":""}>${l}</option>`).join("")}</select><select data-rr="${i}|p4s" aria-label="4-panel side panels">${[["","4-panel side: auto"],["H","Side: honeycomb"],["M","Side: mesh"]].map(([v,l])=>`<option value="${v}" ${String(r.p4s||"")===v?"selected":""}>${l}</option>`).join("")}</select><select data-rr="${i}|p4m" aria-label="4-panel middle panel">${[["","4-panel beech: auto"],["M","Beech: mesh"],["H","Beech: honeycomb"]].map(([v,l])=>`<option value="${v}" ${String(r.p4m||"")===v?"selected":""}>${l}</option>`).join("")}</select><input data-rr="${i}|fl" list="svFlL" value="${esc(r.fl||"")}" placeholder="Floor (optional)"><select data-rr="${i}|var" aria-label="Bottom / finish">${[["","Bottom: standard"],["SLEEK","10 mm sleek bottom"],["FROSTED","Frosted (crystal)"],["CLEAR","Clear (crystal)"]].map(([v,l])=>`<option value="${v}" ${String(r.var||"")===v?"selected":""}>${l}</option>`).join("")}</select></div>\n  <div class="rchl"><span class="sub">Row colour:</span>', "owner row opening")
+# "+ piece" (subframe) button: find the subframe by name — RC_ITEMS grew, index 8 is no longer the subframe (15 Dec 2026)
+s = s.replace('nr.d=RC_ITEMS[8][0];', 'nr.d=(RC_ITEMS.find(x=>/^SUBFRAME 0\\.75/.test(x[0]))||RC_ITEMS[RC_ITEMS.length-2])[0];')
+SVFLAGCSS = ".svacl{font-style:normal;font-size:12px;font-weight:700;color:var(--muted,#776);align-self:center;margin-left:4px}.svacc,.mats .mchip{--c:#b45309;border:0!important;border-radius:999px;padding:5px 12px;font:800 12px/1.2 system-ui,sans-serif;color:#fff!important;cursor:pointer;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 68%,#fff) 0%,var(--c) 55%,color-mix(in srgb,var(--c) 78%,#000) 100%)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 60%,#000),0 0 12px color-mix(in srgb,var(--c) 60%,transparent),0 3px 6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .12s}.mats .mchip{--c:#c0392b}.svacc.ok,.mats .mchip.ok{--c:#15803d}.svacc:active,.mats .mchip:active{transform:scale(.94)}.svacc:disabled{cursor:default;opacity:.85}.svflags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.svflags span{--c:#555;display:inline-block;padding:4px 10px;border-radius:999px;font:800 11.5px/1.2 system-ui,sans-serif;letter-spacing:.02em;color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff) 0%,var(--c) 55%,color-mix(in srgb,var(--c) 80%,#000) 100%);box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 60%,#000),0 0 10px color-mix(in srgb,var(--c) 55%,transparent),0 3px 6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.45)}"
+# DHYAAN (15 Dec 2026): schedule PDF / app schedule / team file show the same glowing 3D flags as production (double, two-way, 4-panel, sleek, German, fixed, duet, multi-colour, add-ons)
+s = one(s, 'const VW=CW-76;', 'const VW=CW-76;let FX={list:[],acc:[]};try{FX=icFlagsOf(j)}catch(_){}const FXi=[...FX.list.map(x=>[x[0],x[1]]),...FX.acc.map(a=>["+ "+a.n+" x"+a.q+(a.u?" "+a.u:""),IC_FLAGC.acc])];const FXh=FXi.length?5+icPills(doc,M+26,0,CW-30,FXi,7,false):0;', "sched flags measure")
+s = one(s, 'const hgt=13+rh+', 'const hgt=13+rh+FXh+', "sched flags height")
+s = one(s, 'y=Math.max(y,y0+13+36);', 'y=Math.max(y,y0+13+36);if(FXi.length){F("bold",7.5,neg);T("DHYAAN:",M+2,y+4);y+=icPills(doc,M+26,y+0.8,CW-30,FXi,7,true)+4}', "sched flags draw")
+s = one(s, '  // ---- site cards', (T / "sched_dhyaan.js").read_text(encoding="utf-8").rstrip("\n") + '\n  // ---- site cards', "sched dhyaan box")
+s = one(s, '${j.details?`<div class="sub clamp" data-clamp="1">${esc(j.details)}</div>`:""}', '${j.details?`<div class="sub clamp" data-clamp="1">${esc(j.details)}</div>`:""}${typeof icJobFlagsHTML==="function"?icJobFlagsHTML(j,canWrite):""}', "sched card flags")
+s = one(s, '.matwarn{color:var(--neg);font-weight:700;font-size:12.5px}', '.matwarn{color:var(--neg);font-weight:700;font-size:12.5px}\n' + SVFLAGCSS, "flags css")
+s = one(s, '<div class="act"><a href="tel:', '${typeof icFlagsHTML==="function"?icFlagsHTML(j):""}<div class="act"><a href="tel:', "team file flags")
+s = one(s, '<title>${e(t.name)} · ${e(icNice(d))}</title><style>', '<title>${e(t.name)} · ${e(icNice(d))}</title><style>' + SVFLAGCSS, "team file css")
+# Kaam card: flags + add-on tick chips (glow / 3D) · material & add-on ticks tell what is left and celebrate when the site is complete (15 Dec 2026)
+s = one(s, '      ${mo&&(mo.value||mo.got)?`<div class="money num">', '      ${j.kind==="order"&&j.status!=="cancelled"&&j.status!=="removed"&&typeof icJobFlagsHTML==="function"?icJobFlagsHTML(j,open&&canWrite):""}\n      ${mo&&(mo.value||mo.got)?`<div class="money num">', "kaam card flags")
+s = one(s, 'if(await jobUpdate(id,{materials:mats}))toast(mats[+i].ok?`${mats[+i].n} ready ✓`:`${mats[+i].n} wapas pending`);', 'if(await jobUpdate(id,{materials:mats})){if(typeof icReadyNote==="function")icReadyNote(id,mats[+i].n,!!mats[+i].ok);else toast(mats[+i].ok?`${mats[+i].n} ready ✓`:`${mats[+i].n} wapas pending`)}', "material tick note")
+s = s.replace('${typeof icFlagsHTML==="function"?icFlagsHTML(j):""}<div class="act"><a href="tel:', '${typeof icFlagsHTML==="function"?icFlagsHTML(j):""}<div class="act"><a href="tel:')
 sync = (T / "owner_sync.js").read_text(encoding="utf-8").strip()
 BOOT = "/* ================= Boot ================= */"
 # 1) owner sync block
@@ -106,11 +128,7 @@ s = s[:i_b] + '<script id="svnotify">' + (T / "notify.js").read_text(encoding="u
 LK.write_text(s, encoding="utf-8")
 
 # 2) team page
-# PRODUCTION: carry row highlight + opening + bottom/finish from the quotation into production (visual only, no money)
-s = one(s, 'q:Number(x.q)||1,a:rcRowCalc?rcRowCalc(x).area:0}));', 'q:Number(x.q)||1,a:rcRowCalc?rcRowCalc(x).area:0,hl:x.hl||"",op:x.op||"",var:x.var||""}));', "icRows passthrough")
-s = one(s, 'function icRowFlags(r,j){const t=[r.d,r.loc].join(" ");', 'function icRowFlags(r,j){const t=[r.d,r.loc,r.var].join(" ");', "icRowFlags var")
-s = one(s, 'if(r._tag){let tx=x+1.5,ty=by+nm.length*3.4+0.1;', 'if(r._tag){let tx=x+1.5,ty=by+nm.length*3.4+0.1;{const OPN={LR:"L TO R",RL:"R TO L",HL:"HINGE LEFT",HR:"HINGE RIGHT"}[String(r.op||"").toUpperCase()];if(OPN)tx+=lab("» "+OPN,tx,ty,[0,60,160],7)+3;const HLC={gold:[150,105,0],blue:[0,60,160],green:[0,110,40],pink:[170,0,80],grey:[70,70,70]}[r.hl];if(HLC){tx+=lab("★ "+(RC_HL[r.hl]||{n:""}).n.toUpperCase()+" MARK",tx,ty,HLC,7)+3;doc.setFillColor(...HLC);doc.rect(M,y,1.6,rh,"F")}}', "production row marks")
-s = one(s, 'R.forEach((r,i)=>r._tag=fl[i].dbl||fl[i].sleek||fl[i].tw||(fl[i].honey&&mix)||fl[i].out||r.loc);', 'R.forEach((r,i)=>r._tag=fl[i].dbl||fl[i].sleek||fl[i].tw||fl[i].p4||(fl[i].honey&&mix)||fl[i].out||r.loc||r.hl||r.op);', "production tag on hl/op")
+# PRODUCTION: row highlight / opening / bottom / 4-panel / floor are read by tools/prod_sheet.js (visual only, no money)
 t = s
 t = re.sub(r"<script>// ===== Lekha Jokha: Firestore-style API.*?</script>",
            lambda m: "<script>" + (T / "team_shim.js").read_text(encoding="utf-8") + "</script>", t, count=1, flags=re.S)
@@ -147,6 +165,7 @@ body{padding-bottom:30px!important}main.wrap{max-width:640px}
 .sfoot{flex-wrap:wrap}.tmcash{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0e0d0b;color:#e8cf8a;border-radius:18px;padding:16px;margin-bottom:12px}.tmcash span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}.tmcash b{display:block;font-size:28px}.tmcash em{display:block;font-style:normal;font-size:12px;opacity:.75}.tmcash .btn{flex:none}
 .tmok{background:var(--pos)!important;border-color:var(--pos)!important;color:#fff!important}
 .tmphoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:120px;border:2px dashed var(--line2);border-radius:14px;background:var(--bg);cursor:pointer;text-align:center;padding:8px;overflow:hidden}.tmphoto i{font-style:normal;font-size:30px}.tmphoto b{font-size:14px}.tmphoto span{font-size:12px;color:var(--muted)}.tmphoto img{width:100%;height:80px;object-fit:cover;border-radius:10px}
+.tmlab{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:8px}.tmpc .svloc .tmlab+select{margin-top:2px}
 .chips .chip{min-height:42px}.sfoot .btn{flex:1 1 40%;min-height:48px}
 @media (max-width:380px){.tmg3{grid-template-columns:1fr 1fr}}
 </style>
@@ -156,10 +175,10 @@ i0 = t.index("</head>"); t = t[:i0] + CSS + t[i0+len("</head>"):]
 print("ok: index.html", len(s), "· team.html", len(t))
 
 # SIGNATURE PDF (quotation / receipts) in both Lekha pages — same script scope as rcPdf (Lekha code is not global)
-LUXPDF = (T / "lux_pdf.js").read_text(encoding="utf-8") + "\n" + (T / "addr_form.js").read_text(encoding="utf-8")
+LUXPDF = "\n".join((T / f).read_text(encoding="utf-8") for f in ["catalog.js", "prod_sheet.js", "lux_pdf.js", "addr_form.js"])
 for f in [LK, R / "web/lekha/team.html"]:
     x = f.read_text(encoding="utf-8")
-    x = one(x, "async function rcPdf(d){\n", LUXPDF + '\ntry{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs}}catch(_){}\nasync function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}\n', "rcPdf hook "+f.name)
+    x = one(x, "async function rcPdf(d){\n", LUXPDF + '\ntry{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs,sched:(d,o)=>schedPdf(d,o),jobs}}catch(_){}\nasync function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}\n', "rcPdf hook "+f.name)
     f.write_text(x, encoding="utf-8")
 print("signature pdf added")
 
