@@ -529,6 +529,7 @@ input.ro{background:var(--raise);color:var(--gold2)}
 .rch .spn{font-family:var(--num);color:var(--gold2);font-weight:700}
 .rcg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .svvbar{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#fff8e6,#fdf0d2);border:1px solid #e7cf98}.svvbar b{display:block}.svvmic{flex:none;width:56px;height:56px;border-radius:50%;border:0;font-size:26px;color:#fff;cursor:pointer;background:radial-gradient(circle at 35% 30%,#f3d48a,#b8862e 60%,#7a5514);box-shadow:0 0 0 1px #7a5514,0 0 16px rgba(201,150,50,.6),0 4px 10px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.45)}.svv-on .svvmic{background:radial-gradient(circle at 35% 30%,#ff8a80,#d32f2f 60%,#8e1111);box-shadow:0 0 0 1px #8e1111,0 0 0 8px rgba(211,47,47,.18),0 0 22px rgba(211,47,47,.65);animation:svvp 1.2s ease-in-out infinite}@keyframes svvp{50%{transform:scale(1.08)}}.svvdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d32f2f;margin-right:4px;animation:svvp 1s infinite}.svvfab{position:fixed;left:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;border:0;font-size:26px;line-height:1;color:#fff;cursor:pointer;background:radial-gradient(circle at 35% 30%,#f3d48a,#b8862e 60%,#7a5514);box-shadow:0 0 0 1px #7a5514,0 0 18px rgba(201,150,50,.55),0 6px 14px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45)}.svvfab span{font:800 10px/1 system-ui,sans-serif;margin-top:2px}body.sheet-open .svvfab,body.locked .svvfab{display:none}.svvchip{font-weight:800}
+.svapcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--warnbg);border:1.5px solid var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:12px;cursor:pointer;font:inherit;color:var(--fg)}.svapcard .i{font-size:24px}.svapcard>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}.svaprow{border:1px solid var(--line2);border-radius:12px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;background:var(--panel)}.svaptop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.svapw{font-weight:600;overflow-wrap:anywhere}.svapin{display:grid;grid-template-columns:1fr 1fr;gap:8px}.svapin label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:600}
 .rcg4{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}@media(max-width:520px){.rcg4{grid-template-columns:repeat(3,1fr)}}
 .rcg4 label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .rcg4 input,.rcg input,.rch input{padding:9px 10px;font-size:15px}
@@ -1821,7 +1822,7 @@ function heroCard(){const td=today(),tdl=active().filter(e=>e.date===td),ts=stat
   const late=jobsReady?openJobs().filter(j=>urg(j)==="late").length:0;
   const t=(cls,l,v,s,go)=>`<button type="button" class="hstat ${cls}" data-go="${go}"><span class="l">${l}</span><span class="v num">${v}</span><span class="s">${s}</span></button>`;
   return `<section class="hero"><div class="hl"><span class="hgreet">${greet()}, ${esc(me())} <span class="wave">👋</span></span><h2>${dLong(td)}</h2>
-    <div class="hchips"><button type="button" class="hchip cta svvchip" data-voice="1">🎤 Bol ke entry</button><button type="button" class="hchip cta" data-bulk="1">⚡ Jaldi hisaab</button><button type="button" class="hchip cta" data-go="txn:all">💳 Transactions</button>${tj.length?`<span class="hchip">🔧 Aaj ${tj.length} kaam${col?` · ${fmt(col)} lena`:""}</span>`:`<span class="hchip">🔧 Aaj koi installation nahi</span>`}${late?`<button type="button" class="hchip bad" data-view="kaam"><i class="pulse"></i>${late} kaam time over</button>`:""}${tdl.length?`<span class="hchip">🧾 Aaj ${tdl.length} entry</span>`:""}</div></div>
+    ${typeof svApprCard==="function"?svApprCard():""}<div class="hchips"><button type="button" class="hchip cta svvchip" data-voice="1">🎤 Bol ke entry</button><button type="button" class="hchip cta" data-bulk="1">⚡ Jaldi hisaab</button><button type="button" class="hchip cta" data-go="txn:all">💳 Transactions</button>${tj.length?`<span class="hchip">🔧 Aaj ${tj.length} kaam${col?` · ${fmt(col)} lena`:""}</span>`:`<span class="hchip">🔧 Aaj koi installation nahi</span>`}${late?`<button type="button" class="hchip bad" data-view="kaam"><i class="pulse"></i>${late} kaam time over</button>`:""}${tdl.length?`<span class="hchip">🧾 Aaj ${tdl.length} entry</span>`:""}</div></div>
     <div class="hstats">${t("in","Aaj aaya",fmt(ts.inflow),ts.adv?"Advance "+fmt(ts.adv):"Collection","txn:in")}${t("out","Aaj gaya",fmt(ts.outflow),"Kharcha "+fmt(ts.exp+ts.draw),"txn:out")}${t("","Cash haath me",fmt(cash+st),st?"Staff ke paas "+fmt(st):"Bank/UPI "+fmt(bank),"khata:cash")}${t(lena?"due":"","Lena baaki",fmt(lena),[...L.lena.values()].filter(x=>x.bal>0).length+" party","khata:cust")}</div></section>`}
 function schedMini(){if(!jobsReady)return "";const td=today(),tm2=addDay(td,1);const list=d=>[...jobs.values()].filter(j=>j.status==="open"&&j.dueDate===d).sort((a,b)=>String(a.dueTime||"99").localeCompare(String(b.dueTime||"99")));
   const row=j=>{const p=matPending(j),mo=j.kind==="order"?jobMoney(j):null;const area=String(j.address||"").split(",").slice(-3,-1).join(",").trim()||String(j.address||"").slice(0,30);
@@ -1844,7 +1845,7 @@ function dashHtml(){
   const tdl=active().filter(e=>e.date===td),ts=stats(tdl);
   const lena=sumPos(L.lena),dena=sumPos(L.dena),adv=sumAdv(L.lena);
   const accs=accountRows(inMonth(curMonth));
-  const recent=sortEntries([...entries.values()].filter(e=>e.month===curMonth)).slice(0,8);
+  const recent=sortEntries([...entries.values()].filter(e=>e.month===curMonth&&e.status!=="pending"&&e.status!=="rejected")).slice(0,8);
   return `<div class="dashtop">${targetCard()}<div class="hcol">  
   ${(()=>{const l=[...jobs.values()].filter(j=>j.kind==="order"&&j.status==="done"&&j.doneAt&&-dayDiff(j.doneAt)<=45&&!(j.wc&&j.wc.reviewDone));const ns=l.filter(j=>!(j.wc&&j.wc.sent)).length,rem=l.filter(j=>j.wc&&j.wc.sent&&!j.wc.reminded&&-dayDiff(j.wc.reviewAsked||j.doneAt)>=3).length;if(!ns&&!rem)return "";return `<button type="button" class="alertcard calm" data-ktabgo="done"><span><b>⭐ Google review</b>${ns?` · ${ns} customer ko warranty + review nahi bheja`:""}${rem?` · ${rem} ko reminder bhejo`:""}</span><span class="sub">Dekho →</span></button>`})()}
   ${(()=>{const oq=pipeList();if(!oq.length)return "";const du=oq.filter(qDue).length;return `<button type="button" class="alertcard calm" data-pipe="1"><span><b>🔥 ${oq.length} quotation open</b> · ${fmt(oq.reduce((a,x)=>a+(x.totals&&x.totals.grand||0),0))}${du?` · ${du} ko aaj follow-up`:""}</span><span class="sub">Follow-up →</span></button>`})()}
@@ -2028,7 +2029,7 @@ function renderRegister(){
 }
 function renderRegList(){
   const el=document.getElementById("rlist");if(!el)return;const q=key(reg.q);
-  const l=sortEntries([...entries.values()].filter(e=>e.month===curMonth)
+  const l=sortEntries([...entries.values()].filter(e=>e.month===curMonth&&e.status!=="pending"&&e.status!=="rejected")
     .filter(e=>!reg.type||e.type===reg.type).filter(e=>!reg.acc||accOf(e)===reg.acc).filter(e=>!reg.by||Object.keys(cashIO(e)).some(k=>k.startsWith(reg.by+"|")))
     .filter(e=>!q||key([e.party,e.site,e.detail,e.category,e.note,e.ref,e.payee,e.qty,e.account].join(" ")).includes(q)));
   const s=stats(l.filter(e=>e.status==="active"));
@@ -2358,7 +2359,7 @@ async function exportMonth(){
   const rows=[["SV Screens · Monthly Report",mLabel(m)],[],["Sale",plain(s.sales)],["Material purchase",plain(s.purchases)],["Kharche",plain(s.exp)],["Profit (andaza)",plain(s.profit)],["Paisa aaya",plain(s.inflow)],["Paisa gaya",plain(s.outflow)],["Ghar nikasi",plain(s.draw)],[],
     ["Kaam","Sale","Material","Kharche","Profit"],...accountRows(inMonth(m)).map(a=>[a.name,plain(a.sales),plain(a.purchases),plain(a.exp),plain(a.profit)]),[],
     ["Tareekh","Type","Party","Kaam kiska","Site","Category","Detail / Qty","Bill/Amount","Mila/Diya abhi","Mode","Kisko diya","Ref","Note","Bill photo","Entry kisne","Status","Kiska paisa"]];
-  for(const e of sortEntries([...entries.values()].filter(e=>e.month===m),false))rows.push([e.date,TYPES[e.type].pill,e.party||"",e.type==="transfer"||e.type==="opening"?"":accOf(e),e.site||"",e.type==="transfer"?e.from+" -> "+e.to:(e.category||""),e.detail||e.qty||"",plain(e.amount),plain(e.type==="sale"||e.type==="purchase"?e.paid:(e.type==="transfer"||e.type==="opening"?0:e.amount)),e.mode||"",e.payee||"",e.ref||"",e.note||"",e.billUrl?"Haan":"",who(e.byId),e.status==="active"?"Active":"Cancelled: "+(e.cancelReason||""),e.type==="transfer"?hOf(e,"fromH")+" -> "+hOf(e,"toH"):(Object.keys(cashIO(e)).length?walText(e):"")]);
+  for(const e of sortEntries([...entries.values()].filter(e=>e.month===m&&e.status!=="pending"&&e.status!=="rejected"),false))rows.push([e.date,TYPES[e.type].pill,e.party||"",e.type==="transfer"||e.type==="opening"?"":accOf(e),e.site||"",e.type==="transfer"?e.from+" -> "+e.to:(e.category||""),e.detail||e.qty||"",plain(e.amount),plain(e.type==="sale"||e.type==="purchase"?e.paid:(e.type==="transfer"||e.type==="opening"?0:e.amount)),e.mode||"",e.payee||"",e.ref||"",e.note||"",e.billUrl?"Haan":"",who(e.byId),e.status==="active"?"Active":"Cancelled: "+(e.cancelReason||""),e.type==="transfer"?hOf(e,"fromH")+" -> "+hOf(e,"toH"):(Object.keys(cashIO(e)).length?walText(e):"")]);
   download(`SV-Screens-Hisaab-${m}.csv`,rows);
 }
 async function download(name,rows){
@@ -2950,7 +2951,7 @@ function bulkReview(r,items){const L=items.map(bulkNorm);const ppl=[...holders()
     if(ev.type==="change"&&["type","jobId","on"].includes(f)){const sc=document.getElementById("sbody").scrollTop;draw();document.getElementById("sbody").scrollTop=sc}else if(f==="amount"||f==="on"){const s2=r.querySelector(".bksum");if(s2){const on=L.filter(x=>x.on);s2.innerHTML=`<b>${L.length} entry samjhi</b> · ${on.length} save hongi`}}};
   draw();const t=r.querySelector("#bkTxt");if(t)t.rows=3;r.querySelector("#bkOut").scrollIntoView({behavior:"smooth"})}
 async function bulkSave(r,L){const go=r.querySelector("#bkGo");go.disabled=true;go.textContent="Save ho raha hai…";const ids=[];const now=()=>new Date().toISOString();let n=0;
-  try{for(const o of L.filter(x=>x.on)){const amount=toPaise(o.amount);if(!(amount>0))continue;const base={date:o.date,month:o.date.slice(0,7),amount,status:"active",createdAt:now(),byId:myId||"",note:String(o.note||"").trim().slice(0,200),bulk:true};
+  try{for(const o of L.filter(x=>x.on)){const amount=toPaise(o.amount);if(!(amount>0))continue;const base={date:o.date,month:o.date.slice(0,7),amount,status:window.__svQ?"pending":"active",createdAt:now(),byId:myId||"",note:String(o.note||"").trim().slice(0,200),bulk:true};if(window.__svQ)base.voice=true;
       const put=async e=>{const ref=db.collection("entries").doc();await ref.set(e);entries.set(ref.id,{...e,id:ref.id});ids.push(ref.id);ensureMonth(e.month)};
       if(o.type==="expense")await put({...base,type:"expense",paid:0,party:"",partyKey:"",category:o.category,detail:o.detail,account:o.account,site:o.site,siteKey:key(o.site),mode:o.mode,ref:"",qty:"",payee:"",holder:o.holder,splits:[],drawing:false});
       else if(o.type==="transfer")await put({...base,type:"transfer",from:o.mode,to:o.mode,fromH:o.holder,toH:o.toHolder,jama:isStaffH(o.holder)&&!isStaffH(o.toHolder),account:"",site:"",mode:""});
@@ -2958,7 +2959,7 @@ async function bulkSave(r,L){const go=r.querySelector("#bkGo");go.disabled=true;
         if(j){e.jobId=j.id;const cap=Math.max(billRem(j).rem,0);if(amount>cap){const extra=amount-cap;if(cap>0)await put({...e,amount:cap});const x={...e,amount:extra,kind:"advance",note:("Extra payment · "+billNo(j.id)+" se zyada mila · agle order me adjust"+(e.note?" · "+e.note:"")).slice(0,200),extraOf:j.id};delete x.jobId;await put(x)}else await put(e)}
         else await put(e)}
       n++}
-    toast(`✓ ${n} entry save ho gayi`);closeSheet();renderMain();setTimeout(()=>{if(ids.length)waSheet(ids,"📲 Ye entries group me bhejo")},500)}
+    if(window.__svQ){window.__svQ=false;toast(`🕐 ${n} entry Approval me gayi · Home → Approval se approve karo`);closeSheet();renderMain();return}toast(`✓ ${n} entry save ho gayi`);closeSheet();renderMain();setTimeout(()=>{if(ids.length)waSheet(ids,"📲 Ye entries group me bhejo")},500)}
   catch(e){go.disabled=false;go.textContent="Dobara save karo";toast(`${n} save hui, baaki me dikkat. Net check karo.`,true)}}
 document.addEventListener("click",e=>{if(e.target.closest("[data-bulk]")){openBulk()}});
 document.addEventListener("click",e=>{const a=e.target.closest("[data-spreadoff],[data-spreadon]");if(!a||!draft)return;draft.spread=a.hasAttribute("data-spreadon");billLiveUpd()});
@@ -5120,9 +5121,9 @@ async function svVoiceInto(r,auto){const ta=r.querySelector("#bkTxt");const st=r
   if(!txt){if(st)st.textContent="Kuch sunai nahi diya — 🎤 dobara dabao";return}
   ta.value=(base?base+"\n":"")+txt;if(st)st.textContent="✓ Sun liya · AI samajh raha hai…";
   if(auto){const go=document.getElementById("bkGo");if(go&&!go.disabled)go.click()}}
-function openVoice(){if(typeof openBulk!=="function")return;if(!sampleFn)return toast("AI load ho raha hai, 2 second baad 🎤 dobara dabao",true);openBulk();
+function openVoice(){if(typeof openBulk!=="function")return;if(!sampleFn)return toast("AI load ho raha hai, 2 second baad 🎤 dobara dabao",true);openBulk();window.__svQ=true;
   const box=document.querySelector("#bkTxt").parentElement;
-  if(!document.getElementById("svvBar")){box.insertAdjacentHTML("afterbegin",`<div id="svvBar" class="svvbar"><button type="button" class="svvmic" data-svvmic="1" aria-label="Bolo">🎤</button><div><b>Bol ke entry</b><span class="sub" id="svvSt">Mic dabao aur bolo — jaise “Aerova Punjab se 20 hazaar UPI aaye, petrol 300 cash Vikas”</span></div></div>`)}
+  if(!document.getElementById("svvBar")){box.insertAdjacentHTML("afterbegin",`<div id="svvBar" class="svvbar"><button type="button" class="svvmic" data-svvmic="1" aria-label="Bolo">🎤</button><div><b>Bol ke entry</b><span class="sub" id="svvSt">Mic dabao aur bolo — jaise “Aerova Punjab se 20 hazaar UPI aaye, petrol 300 cash Vikas”</span><span class="sub">🕐 Ye entries pehle <b>Approval</b> me jayengi, aapke approve karne pe hisaab me judengi.</span></div></div>`)}
   setTimeout(()=>svVoiceInto(box,true),250)}
 document.addEventListener("click",e=>{if(e.target.closest("[data-voice]")){e.preventDefault();openVoice();return}const m=e.target.closest("[data-svvmic]");if(m){const box=document.querySelector("#bkTxt");if(!box)return;const host=box.parentElement;if(host.classList.contains("svv-on")){svVoiceStop();return}svVoiceInto(host,true)}});
 /* deep link: …/lekha/#mic (phone home-screen shortcut) */
@@ -5130,9 +5131,33 @@ function svMicLink(){if(location.hash!=="#mic")return;try{history.replaceState(n
   const tryOpen=()=>{n++;const locked=document.body.classList.contains("locked");if(sampleFn&&!locked&&typeof openBulk==="function"){if(typeof view!=="undefined"&&view!=="home"&&typeof setView==="function")setView("home");openVoice();return}if(n<60)setTimeout(tryOpen,500)};setTimeout(tryOpen,600)}
 window.svMicOpen=()=>{location.hash="#mic"};
 window.addEventListener("hashchange",svMicLink);setTimeout(svMicLink,0);
-/* floating 🎤 on the owner Lekha pages (not the team page) */
-(function(){if(!/\/lekha\/(index\.html)?$/.test(location.pathname))return;const add=()=>{if(document.getElementById("svvFab"))return;const b=document.createElement("button");b.type="button";b.id="svvFab";b.className="svvfab";b.setAttribute("data-voice","1");b.setAttribute("aria-label","Bol ke entry");b.innerHTML="🎤<span>Bolo</span>";document.body.appendChild(b)};
-  if(document.body)add();else document.addEventListener("DOMContentLoaded",add)})();
+/* (no floating mic: the home screen already has 🎤 Bol ke entry + the phone shortcut; a floating button covered the bell / SV OS buttons) */
+
+/* ===== 🕐 APPROVAL: bol ke ki gayi entries pehle yahan rukti hain (Sagar, 15 Dec 2026) =====
+   status "pending" = hisaab me nahi gini jaati (active() sirf "active" ginta hai). Raat ko Home → Approval: dekho, amount / date sudhaaro,
+   ✓ Approve = hisaab me (status active) · ✕ Hatao = status "rejected" (record rehta hai, kuch delete nahi hota). */
+function svPend(){return [...entries.values()].filter(e=>e.status==="pending").sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")))}
+function svApprCard(){if(!canWrite)return "";const P=svPend();if(!P.length)return "";const tot=P.reduce((a,e)=>a+(e.amount||0),0);
+  return `<button type="button" class="svapcard" data-svappr="1"><span class="i">🕐</span><span><b>Approval ke liye ${P.length} entry · ${fmt(tot)}</b><span class="sub">Bol ke ki gayi entries · dekh ke approve karo, tabhi hisaab me judengi</span></span><span>→</span></button>`}
+function svApWhat(e){const t=(TYPES[e.type]||{pill:e.type}).pill;
+  if(e.type==="expense")return [t,e.category,e.detail,e.site].filter(Boolean).join(" · ")+` · ${e.mode||""} · ${e.holder||""}`;
+  if(e.type==="transfer")return `${t} · ${e.fromH||""} → ${e.toH||""}`;
+  return [t,e.party,e.site&&e.site!==e.party?e.site:"",e.ref].filter(Boolean).join(" · ")+` · ${e.mode||""} · ${e.holder||""} ke paas`}
+function openApprovals(){const body=()=>{const P=svPend();if(!P.length)return `<div class="empty"><b>Sab ho gaya ✓</b>Approval ke liye koi entry nahi bachi.</div>`;
+    return `<p class="sub" style="margin-top:0">Har entry dekho. Amount ya date galat ho to yahin sudhaaro, phir ✓ Approve. Galat entry ✕ Hatao (record rehta hai, hisaab me nahi judta).</p>`+P.map(e=>`<div class="svaprow" data-apid="${e.id}">
+      <div class="svaptop"><span class="pill p-${e.type}">${esc((TYPES[e.type]||{pill:e.type}).pill)}</span><span class="svapw">${esc(svApWhat(e))}</span></div>
+      <div class="svapin"><label>₹<input data-apamt="${e.id}" inputmode="decimal" value="${(e.amount||0)/100}"></label><label>Date<input type="date" data-apdate="${e.id}" value="${esc(e.date||"")}"></label></div>
+      ${e.note?`<div class="sub">${esc(e.note)}</div>`:""}
+      <div class="row"><button type="button" class="btn sm" data-apok="${e.id}">✓ Approve</button><button type="button" class="btn sm ghost dangertxt" data-apno="${e.id}">✕ Hatao</button></div></div>`).join("")};
+  openSheet({title:"🕐 Approval",body:body(),foot:`<button class="btn ghost" type="button" data-close>Baad me</button><button class="btn" type="button" id="apAll">✓ Sab approve karo (${svPend().length})</button>`,
+    onMount(r){const sb=r.querySelector("#sbody")||r;const redraw=()=>{const b=r.querySelector("#sbody");if(b)b.innerHTML=body();const a=r.querySelector("#apAll");if(a){const n=svPend().length;a.textContent=`✓ Sab approve karo (${n})`;a.disabled=!n}};
+      const act=async(ids,ok,btn)=>{if(btn)btn.disabled=true;let n=0;try{for(const id of ids){const e=entries.get(id);if(!e||e.status!=="pending")continue;const u=ok?{status:"active",approvedAt:new Date().toISOString(),approvedBy:myId||""}:{status:"rejected",rejectedAt:new Date().toISOString()};
+          if(ok){const ai=r.querySelector(`[data-apamt="${id}"]`),di=r.querySelector(`[data-apdate="${id}"]`);const a=ai?toPaise(ai.value):e.amount;if(!(a>0)){toast("Amount sahi daalo",true);if(btn)btn.disabled=false;return}if(a!==e.amount)u.amount=a;const dt=di&&/^\d{4}-\d{2}-\d{2}$/.test(di.value)?di.value:e.date;if(dt!==e.date){u.date=dt;u.month=dt.slice(0,7)}}
+          await db.collection("entries").doc(id).update(u);entries.set(id,{...e,...u});if(u.month)ensureMonth(u.month);n++}
+        toast(ok?`✓ ${n} entry hisaab me jud gayi`:`${n} entry hata di (hisaab me nahi judi)`);redraw();renderMain()}catch(_){if(btn)btn.disabled=false;toast("Save nahi hua. Net check karke dobara dabao.",true)}};
+      r.addEventListener("click",e=>{const ok=e.target.closest("[data-apok]"),no=e.target.closest("[data-apno]");if(ok)act([ok.dataset.apok],true,ok);else if(no)act([no.dataset.apno],false,no)});
+      const all=r.querySelector("#apAll");if(all)all.onclick=()=>act(svPend().map(e=>e.id),true,all)}})}
+document.addEventListener("click",e=>{if(e.target.closest("[data-svappr]"))openApprovals();if(e.target.closest("[data-bulk]"))window.__svQ=false},true);
 
 try{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs,sched:(d,o)=>schedPdf(d,o),jobs,ledger:()=>({bal:[...partyMaps().lena.values()].map(v=>[v.name,v.bal]),clients:clients.list.map(c=>c.name),accs:settings.accounts,acc:active().map(e=>[e.site||e.party,accOf(e)])})}}catch(_){}
 async function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}

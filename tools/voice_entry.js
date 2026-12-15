@@ -22,9 +22,9 @@ async function svVoiceInto(r,auto){const ta=r.querySelector("#bkTxt");const st=r
   if(!txt){if(st)st.textContent="Kuch sunai nahi diya — 🎤 dobara dabao";return}
   ta.value=(base?base+"\n":"")+txt;if(st)st.textContent="✓ Sun liya · AI samajh raha hai…";
   if(auto){const go=document.getElementById("bkGo");if(go&&!go.disabled)go.click()}}
-function openVoice(){if(typeof openBulk!=="function")return;if(!sampleFn)return toast("AI load ho raha hai, 2 second baad 🎤 dobara dabao",true);openBulk();
+function openVoice(){if(typeof openBulk!=="function")return;if(!sampleFn)return toast("AI load ho raha hai, 2 second baad 🎤 dobara dabao",true);openBulk();window.__svQ=true;
   const box=document.querySelector("#bkTxt").parentElement;
-  if(!document.getElementById("svvBar")){box.insertAdjacentHTML("afterbegin",`<div id="svvBar" class="svvbar"><button type="button" class="svvmic" data-svvmic="1" aria-label="Bolo">🎤</button><div><b>Bol ke entry</b><span class="sub" id="svvSt">Mic dabao aur bolo — jaise “Aerova Punjab se 20 hazaar UPI aaye, petrol 300 cash Vikas”</span></div></div>`)}
+  if(!document.getElementById("svvBar")){box.insertAdjacentHTML("afterbegin",`<div id="svvBar" class="svvbar"><button type="button" class="svvmic" data-svvmic="1" aria-label="Bolo">🎤</button><div><b>Bol ke entry</b><span class="sub" id="svvSt">Mic dabao aur bolo — jaise “Aerova Punjab se 20 hazaar UPI aaye, petrol 300 cash Vikas”</span><span class="sub">🕐 Ye entries pehle <b>Approval</b> me jayengi, aapke approve karne pe hisaab me judengi.</span></div></div>`)}
   setTimeout(()=>svVoiceInto(box,true),250)}
 document.addEventListener("click",e=>{if(e.target.closest("[data-voice]")){e.preventDefault();openVoice();return}const m=e.target.closest("[data-svvmic]");if(m){const box=document.querySelector("#bkTxt");if(!box)return;const host=box.parentElement;if(host.classList.contains("svv-on")){svVoiceStop();return}svVoiceInto(host,true)}});
 /* deep link: …/lekha/#mic (phone home-screen shortcut) */
@@ -32,6 +32,4 @@ function svMicLink(){if(location.hash!=="#mic")return;try{history.replaceState(n
   const tryOpen=()=>{n++;const locked=document.body.classList.contains("locked");if(sampleFn&&!locked&&typeof openBulk==="function"){if(typeof view!=="undefined"&&view!=="home"&&typeof setView==="function")setView("home");openVoice();return}if(n<60)setTimeout(tryOpen,500)};setTimeout(tryOpen,600)}
 window.svMicOpen=()=>{location.hash="#mic"};
 window.addEventListener("hashchange",svMicLink);setTimeout(svMicLink,0);
-/* floating 🎤 on the owner Lekha pages (not the team page) */
-(function(){if(!/\/lekha\/(index\.html)?$/.test(location.pathname))return;const add=()=>{if(document.getElementById("svvFab"))return;const b=document.createElement("button");b.type="button";b.id="svvFab";b.className="svvfab";b.setAttribute("data-voice","1");b.setAttribute("aria-label","Bol ke entry");b.innerHTML="🎤<span>Bolo</span>";document.body.appendChild(b)};
-  if(document.body)add();else document.addEventListener("DOMContentLoaded",add)})();
+/* (no floating mic: the home screen already has 🎤 Bol ke entry + the phone shortcut; a floating button covered the bell / SV OS buttons) */
