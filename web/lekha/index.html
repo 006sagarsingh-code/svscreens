@@ -6927,7 +6927,7 @@ async function visitMark(ph,patch){try{const v=visitByPhone(ph);if(!v)return;con
 document.addEventListener("click",e=>{const vq=e.target.closest("[data-vq]");if(vq){const q=rcRecs.get(vq.dataset.vq);if(q)openReceipt(q);return}if(e.target.closest("[data-visitnew]")){openVisit(null);return}if(e.target.closest("[data-adrcnew]")){openAdRecharge();return}const x=e.target.closest("[data-visit]");if(x){openVisit(visits.get(x.dataset.visit))}});
 
 /* ================= Team dashboard (Report) ================= */
-function jobArea(j){const q=[...rcRecs.values()].find(x=>(x.convertedJobId===j.id&&x.type==="quote")||(x.jobId===j.id&&x.type!=="quote"));if(q&&q.totals&&q.totals.area)return q.totals.area;return (j.items||[]).reduce((t,x)=>t+(Number(x.area)||0),0)}
+function jobArea(j){if(!j)return 0;const q=[...rcRecs.values()].find(x=>(x.convertedJobId===j.id&&x.type==="quote")||(x.jobId===j.id&&x.type!=="quote"));if(q&&q.totals&&q.totals.area)return q.totals.area;return (j.items||[]).reduce((t,x)=>t+(Number(x.area)||0),0)}
 
 /* site visits = jo visit alag se daali + har quotation (quotation tabhi banti hai jab koi site par gaya) */
 function allVisits(){const V=[...visits.values()].filter(v=>!v.removed);const out=[...V];const used=new Set();
