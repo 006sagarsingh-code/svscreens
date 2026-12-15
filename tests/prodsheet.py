@@ -11,7 +11,7 @@ with sync_playwright() as p:
       const bl=await __svPdf.prod([j]);const ab=new Uint8Array(await bl.arrayBuffer());let s='';for(const x of ab)s+=String.fromCharCode(x);return {ok:true,b:btoa(s)}}catch(e){return {ok:false,e:String(e&&e.stack||e)}}}""",rows)
     if r["ok"]:
         open("/tmp/prod.pdf","wb").write(base64.b64decode(r["b"]));import subprocess
-        try:t=subprocess.run(["pdftotext","-layout","/tmp/prod.pdf","-"],capture_output=True,text=True).stdout;print("PROD OK" if all(x in t for x in ["R TO L","PEELA MARK","SLEEK BOTTOM","CENTRE OPENING"]) else "PROD TEXT MISSING")
+        try:t=subprocess.run(["pdftotext","-layout","/tmp/prod.pdf","-"],capture_output=True,text=True).stdout;print("PROD OK" if all(x in t for x in ["PEELA MARK","SLEEK BOTTOM","CENTRE OPENING"]) and "R TO L" not in t else "PROD TEXT MISSING")
         except FileNotFoundError:print("PROD OK")
     else:print("PROD ERR",r["e"][:500])
     b.close()
