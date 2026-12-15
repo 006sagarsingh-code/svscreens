@@ -88,7 +88,7 @@ async function rcPdfLux(d){
   const addr=(()=>{const l1=[d.hno,d.street,d.area].map(x=>clean(x)).filter(Boolean),l2=[d.city,d.state].map(x=>clean(x)).filter(Boolean);
     if(l1.length||l2.length){const a=l1.join(", "),b=l2.join(", ")+(d.pin?(l2.length?" – ":"")+clean(d.pin):"");return {lines:[a&&b?a+",":a,b].filter(Boolean),short:[d.area,d.city].map(clean).filter(Boolean).join(", ")+(d.pin?" – "+clean(d.pin):"")}}
     const a=String(d.addr||"").split(/\n+/).map(clean).filter(Boolean).join(", ");return {lines:a?[a]:[],short:a}})();
-  const docTitle=isQ?"QUOTATION":isF?"FINAL PAYMENT RECEIPT":"ORDER CONFIRMATION";const docSub=isQ?"":isF?"":"(ADVANCE RECEIPT)";
+  const docTitle=isQ?"QUOTATION":isF?"FINAL PAYMENT RECEIPT":"ORDER CONFIRMATION";const docSub=isQ?(d.optOf?`(OPTION ${d.optOf.L} · ${U(d.optOf.n)} MESH)`:""):isF?"":"(ADVANCE RECEIPT)";
   const metaL=[[isQ?"QUOTATION NO.":d.os?"ORDER NO.":"RECEIPT NO.",label],["DATE",dateS],isQ?["VALID TILL",validTill]:["INSTALLATION",d.iDate?rcDate(d.iDate):(isF?dateS:"WITHIN 7 DAYS")]];
   const rows=C.rows,main=svFloorSort(rows.filter(r=>r.isA)),acc=rows.filter(r=>!r.isA);
   /* one quotation · 2–4 mesh options (customer chooses by budget). Every option total is Lekha's own rcCalc on that option. */
@@ -214,8 +214,8 @@ async function rcPdfLux(d){
     const nO=OPT&&svSwapable(r)?OPT.length:0;const h=mm(3.4)*2+L.length*10.4+(r.loc?mm(1.5)+10.6:0)+chips.length*(mm(1.4)+10.2);
     return {L,chips,nO,h:Math.max(h,nO?nO*8.6+mm(4):0)}};
   const colLines=r=>{const I=info(r);if(!U(r.col)&&!I.pc)return null;const pc=U(I.pc),L=[["PROFILE",pc,pc]];
-    if(I.kind==="fold")L.push(["SHUTTER",I.frosted?"FROSTED · NON-TRANSPARENT":"CLEAR · TRANSPARENT",I.frosted?"WHITE":"CLEAR"]);
-    else if(I.kind==="security")L.push(["JAALI","BLACK SECURITY MESH","BLACK"]);
+    if(I.kind==="fold"){const n=U(I.cn);L.push(["PANEL",n||(I.frosted?"FROSTED":"CLEAR"),/FROST/.test(n)||(!n&&I.frosted)?"WHITE":/^CLEAR|^$/.test(n)?"CLEAR":n])}
+    else if(I.kind==="security"){L.push(["JAALI","BLACK SECURITY MESH","BLACK"]);if(I.lay.n&&I.cn)L.push(["PANEL",U(I.cn),/^CLEAR/.test(U(I.cn))?"CLEAR":U(I.cn)])}
     else if(I.kind==="grill")L.push(["WIRE","SS-316 STEEL","GREY"]);else if(I.kind==="zebra")L.push(["FABRIC",U(I.cf||I.cm),U(I.cf||I.cm)]);
     else{if(I.lay.m)L.push(["MESH",U(I.cm),U(I.cm)]);if(I.lay.f)L.push(["FABRIC",U(I.cf),U(I.cf)])}
     return L.filter(x=>x[1])};
@@ -442,14 +442,14 @@ async function rcPdfLux(d){
     const pm=t.match(/\b(\d|TWO|THREE|FOUR|FIVE|SIX)\s*-?\s*PANEL/);let panels=pm?({TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6}[pm[1]]||+pm[1]):f.dbl||/DOUBLE/.test(t)?2:1;if(kind==="fold")panels=pm?panels:Math.max(2,Math.round(r.w/75));
     let op=String(r.op||"").toUpperCase();if(!op)op=/TWO\s*-?\s*WAY|FREEDOM/.test(t)?"TW":/CENT(RE|ER)|MIDDLE|BEECH/.test(t)?"C":/R\s*-?\s*TO\s*-?\s*L|RIGHT\s*TO\s*LEFT|\bRTL\b/.test(t)?"RL":/L\s*-?\s*TO\s*-?\s*R|LEFT\s*TO\s*RIGHT|\bLTR\b/.test(t)?"LR":"";
     const opAuto=!op;if(kind==="security"&&/^H/.test(op||""))op=op==="HR"?"RL":"LR";if(!op)op=kind==="security"?"LR":kind==="grill"||kind==="zebra"?"FIX":panels>=2&&kind!=="fold"?"C":"LR";if(op==="C"&&panels<2&&!["security","fold"].includes(kind))panels=2;if(kind==="combo"){op="4P";panels=4}if(kind==="fixed"){op="FIX";panels=1}
-    const sleek=!!f.sleek||/SLEEK/.test(String(r.var||"").toUpperCase());const frosted=/FROST|FRUST/.test(t)||String(r.var||"").toUpperCase()==="FROSTED";
+    const sleek=!!f.sleek||/SLEEK/.test(String(r.var||"").toUpperCase());const frosted=/FROST|FRUST/.test(t)||String(r.var||"").toUpperCase()==="FROSTED"||/FROST/.test(svU(r.cN));
     const lay=kind==="combo"?{m:p4.s==="M"||p4.m==="M",f:p4.s==="H"||p4.m==="H"}:svLayers(r);const CC=svCols(r);const cm=CC.m||(lay.m&&lay.f?"BLACK":""),cf=CC.f;
     let pc=CC.p,mc=lay.m&&lay.f?`MESH ${cm}\nFABRIC ${cf||"?"}`:lay.f?cf:cm;if(!pc&&!mc){try{[pc,mc]=icSplitCol(r.col,r,JX)}catch(_){const p=String(r.col||"").split("/");pc=p[0]||"";mc=p[1]||""}}
     const mk=svRowMesh(r,[d.band,d.notes].join(" "));
     let mt="";try{mt=icMeshType(r,JX)}catch(_){}if(/BAHAR|KAATO/i.test(mt))mt="";
     if(!mt||["fold","security","grill","zebra"].includes(kind))mt=kind==="fold"?(frosted?"FROSTED ACRYLIC PANEL":"CRYSTAL ACRYLIC FOLDING"):kind==="security"?"SECURITY METAL MESH":kind==="grill"?"SS-316 INVISIBLE GRILL":kind==="zebra"?"ZEBRA BLIND FABRIC":bandName;
     const meshT=mk==="ss"||(!mk&&/SS-?304|STAINLESS|STEEL/.test(t+mt))?"ss":/CHARCOAL|GR[AE]Y/.test(svU(cm||mc))?"grey":"black";
-    return {kind,panels,op,opAuto,sleek,frosted,tw:!!f.tw||op==="TW",pc:String(pc).trim(),mc:String(mc).trim(),cm:svU(cm).trim(),cf:svU(cf).trim(),lay,mk,p4,mt,combo,meshT}}
+    return {kind,panels,op,opAuto,sleek,frosted,tw:!!f.tw||op==="TW",pc:String(pc).trim(),mc:String(mc).trim(),cm:svU(cm).trim(),cf:svU(cf).trim(),cn:svU(CC.n).trim(),lay,mk,p4,mt,combo,meshT}}
   function arrow(pg,x,y,dir,c,s){s=s||4;let p;if(dir==="l")p=[[x,y],[x+s,y+s/2],[x+s,y-s/2]];else if(dir==="r")p=[[x,y],[x-s,y+s/2],[x-s,y-s/2]];else if(dir==="u")p=[[x,y],[x-s/2,y-s],[x+s/2,y-s]];else p=[[x,y],[x-s/2,y+s],[x+s/2,y+s]];poly(pg,p,{color:c})}
   /* the door itself, fitted into box (ax,ay,aw,ah) with dimension lines */
   function door(pg,r,I,ax,ay,aw,ah){const padL=26,padB=22,padT=I.kind==="combo"?24:16,padR=8;const bw=aw-padL-padR,bh=ah-padB-padT;const sc=Math.min(bw/r.w,bh/r.h);const fw=r.w*sc,fh=r.h*sc;const fx=ax+padL+(bw-fw)/2,fy=ay+padB+(bh-fh)/2;

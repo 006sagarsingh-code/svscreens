@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.click("[data-tmqsave]");pg.wait_for_timeout(500);t1=pg.inner_text("#toast") if pg.locator("#toast").count() else ""
     pg.select_option("[data-tmr='0|locsel']","__O");pg.wait_for_timeout(300);pg.fill("[data-tmr='0|loc']","STUDY ROOM")
     pg.select_option("[data-tmr='0|op']","LR");pg.wait_for_timeout(300)
-    pg.click("[data-tmqacc]");pg.wait_for_timeout(300);pg.fill("[data-tmr='1|d']",'ALUMINIUM SUBFRAME 1" X 1"');pg.fill("[data-tmr='1|q']","2");pg.select_option("[data-tmr='1|u']","PCS");pg.fill("[data-tmr='1|r']","600")
+    pg.click("[data-tmqacc]");pg.wait_for_timeout(300);pg.select_option("[data-tmr='1|accsel']","__O");pg.wait_for_timeout(300);pg.fill("[data-tmr='1|d']",'ALUMINIUM SUBFRAME 1" X 1"');pg.fill("[data-tmr='1|q']","2");pg.select_option("[data-tmr='1|u']","PCS");pg.fill("[data-tmr='1|r']","600")
     pg.fill("[data-tmq='trans']","500");pg.fill("[data-tmq='sil']","250");pg.click("[data-tmch='inst|rule']");pg.wait_for_timeout(300)
     summ=pg.inner_text("#tmsum").replace("\n"," | ")
     pg.click("[data-tmqsave]");pg.wait_for_timeout(1500)

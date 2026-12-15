@@ -28,7 +28,7 @@ function icSplitCol(c,r,j){if(r&&icOnlyMesh(r)){const p=String(c||"").split("/")
   if(r){const L=svLayers(r);const C=svCols(r.col===c?r:{...r,col:c});if(L.m&&L.f){let m=C.m,f=C.f;const D=String((j&&j.details)||"");
       if(!m){const x=D.match(/mesh\s*colou?r\s*[:\-]?\s*(black|grey|gray)/i);m=x?x[1]:"BLACK"}if(!f){const x=D.match(/(?:honey\s*comb|fabric)\s*(?:colou?r)?\s*[:\-]?\s*([a-z]+)/i);f=x&&!/fabric|colou?r|plus|\+/i.test(x[1])?x[1]:""}
       return [C.p,`MESH ${svU(m)}\nFABRIC ${svU(f||"?")}`]}
-    if(L.f)return [C.p,C.f];if(L.m)return [C.p,C.m]}
+    if(L.f)return [C.p,C.f];if(L.m)return [C.p,C.m];if(L.n)return [C.p,C.n]}
   const p=String(c||"").split("/").map(x=>x.trim()).filter(Boolean);return p.length>1?[p[0],p.slice(1).join(" / ")]:[p[0]||"",""]}
 /* Production sheet: ek page pe kai orders (paper bachao) */
 async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm",format:"a4",orientation:"landscape"});const W=297,H=210,M=8,CW=W-2*M;
@@ -39,7 +39,7 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
   const lab=(t,x,y,c,sz)=>{F("bold",sz||6.8,c);T(t,x,y);return doc.getTextWidth(cl(t))};
   const tick=(x,y)=>{doc.setDrawColor(...K);doc.setLineWidth(0.3);doc.rect(x,y,4.4,4.4)};
   const decT=(v,mx,yy)=>{const t=String(v==null?"":v).trim();if(!t){T("-",mx,yy,{align:"center"});return}const m=t.match(/^(\d+)(?:\.(\d+))?$/);if(!m){T(t,mx,yy,{align:"center"});return}const n=Number(m[1]+(m[2]?"."+m[2]:""));const f=m[2]&&m[2].length>1?n.toFixed(m[2].length):n.toFixed(1);T(f,mx,yy,{align:"center"})};
-  const cols=[["Pc #",10],["Item / Jagah",62],["MESH TYPE",38],["Profile colour",23],["Mesh / Fabric",27],["Width",20],["Height",20],["Mesh cut",14],["Profile cut",16],["Dhage · naam",26],["Assembly · naam",CW-256]];
+  const cols=[["Pc #",10],["Item / Jagah",62],["MESH TYPE",38],["Profile colour",23],["Mesh/Fabric/Panel",27],["Width",20],["Height",20],["Mesh cut",14],["Profile cut",16],["Dhage · naam",26],["Assembly · naam",CW-256]];
   const stamp=new Date().toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
   /* tag line layout: segments [[text,colour]] wrapped to the item column */
   const TAGSZ=6.9;const tagW=cols[1][1]-3;
@@ -112,7 +112,7 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
       F("bold",9);{const L2=doc.splitTextToSize(cl(pc||"-"),cols[3][1]-4).slice(0,2);const sy=y+(rh-L2.length*3.6)/2+2.8;L2.forEach((ln_,q)=>icColTxt(doc,ln_,x+2,sy+q*3.6))}x+=cols[3][1];
       if(/\n/.test(mc)){const [l1,l2]=String(mc).split("\n");const pr=[["MESH",l1.replace(/^MESH\s*/,""),CL.mesh.t],["FABRIC",(l2||"").replace(/^FABRIC\s*/,""),CL.honey.t]];const sy=y+rh/2-1.4;
         pr.forEach(([a,v,c],q)=>{F("bold",6,c);T(a,x+1.6,sy+q*4.4);const lw=doc.getTextWidth(cl(a));let fs=8.6;F("bold",fs);while(fs>6&&doc.getTextWidth(cl(v))>cols[4][1]-lw-4.4){fs-=0.4;F("bold",fs)}icColTxt(doc,v,x+1.6+lw+1.4,sy+q*4.4)})}
-      else{const lay=svLayers(r);const tag=lay.f&&!lay.m?["FABRIC",CL.honey.t]:lay.m&&!lay.f&&(f.p4||mix)?["MESH",CL.mesh.t]:null;let x2=x+2;if(tag&&mc){F("bold",5.8,tag[1]);T(tag[0],x+1.6,y+rh/2+1.2);x2=x+1.6+doc.getTextWidth(cl(tag[0]))+1.4}
+      else{const lay=svLayers(r);const tag=lay.f&&!lay.m?["FABRIC",CL.honey.t]:lay.m&&!lay.f?["MESH",CL.mesh.t]:lay.n?["PANEL",[0,90,150]]:null;let x2=x+2;if(tag&&mc){F("bold",5.8,tag[1]);T(tag[0],x+1.6,y+rh/2+1.2);x2=x+1.6+doc.getTextWidth(cl(tag[0]))+1.4}
         F("bold",9);const L2=doc.splitTextToSize(cl(mc||"-"),cols[4][1]-(x2-x)-2).slice(0,2);const sy=y+(rh-L2.length*3.6)/2+2.8;L2.forEach((ln_,q)=>icColTxt(doc,ln_,x2,sy+q*3.6))}x+=cols[4][1];
       if(f.out){F("bold",11,G1);T("-",x+cols[5][1]/2,y+rh/2+1.4,{align:"center"})}else{F("bold",12.5);decT(r.w,x+cols[5][1]/2,y+rh/2+1.6)}x+=cols[5][1];
       if(f.out){F("bold",11,G1);T("-",x+cols[6][1]/2,y+rh/2+1.4,{align:"center"})}else{F("bold",12.5);decT(r.h,x+cols[6][1]/2,y+rh/2+1.6)}x+=cols[6][1];

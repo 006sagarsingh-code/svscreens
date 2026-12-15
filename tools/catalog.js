@@ -25,7 +25,11 @@ const SV_PROD=[
   {n:"FIXED MESH",k:"fixed"},{n:"HONEYCOMB PARTITION DOOR",k:"honey"},{n:"DUET SYSTEM DOOR",k:"duet"},
   {n:"SECURITY METAL MESH DOOR",k:"sec"},{n:"CRYSTAL FOLDING DOOR",k:"cry"},{n:"SECURITY MESH + CRYSTAL FOLDING DOOR",k:"sec"}];
 const SV_FLOORS=["GROUND FLOOR","1ST FLOOR","2ND FLOOR","3RD FLOOR","4TH FLOOR","5TH FLOOR","BASEMENT","TERRACE"];
-const SV_PCOL=["WHITE","BLACK","BROWN","GREY","WOODEN","CHAMPAGNE","IVORY"],SV_MCOL=["BLACK","GREY"],SV_FCOL=["WHITE","IVORY","BEIGE","CREAM","GREY","BROWN","BLACK"];
+const SV_PCOL=["WHITE","BLACK","BROWN","GREY","WOODEN","CHAMPAGNE","IVORY"],SV_MCOL=["BLACK","GREY"],SV_FCOL=["WHITE","IVORY","BEIGE","CREAM","GREY","BROWN","BLACK"],SV_NCOL=["CLEAR","FROSTED","TINTED GREY","BRONZE"];
+/* main add-ons (Sagar, 15 Dec 2026): subframe & baker rod by section size in RFT, tilt & turn lock per piece */
+const SV_ADDONS=(()=>{const q=v=>`${v}"`;const L=[];const sub=[["0.50","0.50"],["0.75","0.75"],["1.00","1.00"]];for(let b=1.5;b<=10.001;b+=0.5)sub.push(["1.00",b.toFixed(2)]);
+  sub.forEach(([a,b])=>L.push({n:`SUBFRAME ${q(a)} X ${q(b)}`,u:"RFT"}));[["0.50","0.50"],["0.75","0.75"],["1.00","1.00"],["1.00","1.50"],["1.00","2.00"]].forEach(([a,b])=>L.push({n:`BAKER ROD ${q(a)} X ${q(b)}`,u:"RFT"}));
+  L.push({n:"TILT & TURN LOCK",u:"PCS"});return L})();
 const svU=t=>String(t==null?"":t).toUpperCase();
 /* what kind of piece is this row */
 function svKind(r){const t=svU(r&&r.d);if(!t.trim())return "";if(/FIXED\s*-?\s*(MESH|JAALI|JALI|NET)/.test(t))return "fixed";if(/SECURITY/.test(t))return "sec";if(/CRYSTAL|FOLDING|FROST|ACRYLIC/.test(t))return "cry";
@@ -42,19 +46,19 @@ function svP4(r){const S=svU(r.p4s),Mi=svU(r.p4m);if(/^[HM]$/.test(S)&&/^[HM]$/.
   if(!s&&!m){const h=/HONEY/.test(t),me=/MESH/.test(t.replace(/HONEYCOMB/g,""));if(h&&me){s="H";m="M"}else if(h&&!me){s="H";m="H"}else if(svU(r.op)==="4P"){s="H";m="M"}else{s="M";m="M"}}
   return {s:/^[HM]$/.test(S)?S:(s||"M"),m:/^[HM]$/.test(Mi)?Mi:(m||"M")}}
 /* layers that need a colour: mesh? fabric? */
-function svLayers(r){const k=svKind(r);if(svIs4P(r)&&(k==="door"||k==="honey")){const p=svP4(r);return {m:p.s==="M"||p.m==="M",f:p.s==="H"||p.m==="H"}}
-  return {m:["door","window","fixed","duet"].includes(k),f:["honey","duet"].includes(k)}}
+function svLayers(r){const k=svKind(r);if(svIs4P(r)&&(k==="door"||k==="honey")){const p=svP4(r);return {m:p.s==="M"||p.m==="M",f:p.s==="H"||p.m==="H",n:false}}
+  return {m:["door","window","fixed","duet"].includes(k),f:["honey","duet"].includes(k),n:k==="cry"||(k==="sec"&&/CRYSTAL/.test(svU(r&&r.d)))}}
 /* mesh key of the row: explicit field, else its own name, else the band */
 function svRowMesh(r,band){if(svMk(svU(r.mt).toLowerCase()))return String(r.mt).toLowerCase();const own=svMeshOf([r.d,r.loc].join(" "));if(own)return own;return svMeshOf(band||"")}
 function svMeshNamed(r){return !!svMeshOf(r&&r.d)}
 /* colours: explicit fields first, else the "P / M / F" text */
 function svCols(r){const L=svLayers(r);const has=k=>r[k]!=null&&String(r[k]).trim()!=="";
-  if(has("cP")||has("cM")||has("cF"))return {p:svU(r.cP).trim(),m:L.m?svU(r.cM).trim():"",f:L.f?svU(r.cF).trim():""};
-  const p=svU(r.col).split("/").map(x=>x.trim()).filter(Boolean);const out={p:p[0]||"",m:"",f:""};
+  if(has("cP")||has("cM")||has("cF")||has("cN"))return {p:svU(r.cP).trim(),m:L.m?svU(r.cM).trim():"",f:L.f?svU(r.cF).trim():"",n:L.n?svU(r.cN).trim():""};
+  const p=svU(r.col).split("/").map(x=>x.trim()).filter(Boolean);const out={p:p[0]||"",m:"",f:"",n:""};if(L.n&&!L.m&&!L.f){out.n=p.slice(1).join(" / ");return out}
   if(L.m&&L.f){const rest=p.slice(1);if(rest.length>=2){out.m=rest[0];out.f=rest[1]}else if(rest.length===1){if(/BLACK|GR[AE]Y/.test(rest[0]))out.m=rest[0];else out.f=rest[0]}}
   else if(L.f)out.f=p.slice(1).join(" / ");else if(L.m)out.m=p.slice(1).join(" / ");return out}
-function svColCompose(r){const c={p:svU(r.cP).trim(),m:svU(r.cM).trim(),f:svU(r.cF).trim()};const L=svLayers(r);return [c.p,L.m?c.m:"",L.f?c.f:""].filter(Boolean).join(" / ")}
-function svColInit(r){if(r._ci)return;const c=svCols(r);if(r.cP==null)r.cP=c.p;if(r.cM==null)r.cM=c.m;if(r.cF==null)r.cF=c.f;r._ci=1}
+function svColCompose(r){const c={p:svU(r.cP).trim(),m:svU(r.cM).trim(),f:svU(r.cF).trim(),n:svU(r.cN).trim()};const L=svLayers(r);return [c.p,L.m?c.m:"",L.f?c.f:"",L.n?c.n:""].filter(Boolean).join(" / ")}
+function svColInit(r){if(r._ci)return;const c=svCols(r);if(r.cP==null)r.cP=c.p;if(r.cM==null)r.cM=c.m;if(r.cF==null)r.cF=c.f;if(r.cN==null)r.cN=c.n||"";r._ci=1}
 /* default rate for the row's product */
 function svDefRate(r,band){const k=svKind(r);const B=typeof TM_BANDS!=="undefined"?TM_BANDS:(typeof RC_BANDS!=="undefined"?RC_BANDS:[]);const f=rx=>{const b=B.find(b=>rx.test(b[0]));return b?Number(b[1]):0};
   if(k==="door"||k==="window"||k==="fixed")return svMeshRate(svRowMesh(r,band)||"poly");if(k==="honey")return f(/^HONEYCOMB CELLULAR FABRIC  /);if(k==="duet")return f(/^DUET/);
@@ -83,3 +87,8 @@ function rcProds(d){const out=[];const band=String(d.band||"");for(const r of d.
     if(kd==="door"||kd==="window"||kd==="fixed"){const mk=svRowMesh(r,band);k=mk?(svMk(mk).wc):wcKeyOf(String(r.d||"")+" "+band)}else k=wcKeyOf(String(r.d||"")+" "+band);
     if(k&&!out.includes(k))out.push(k)}
   return out}
+
+/* owner Lekha form: separate profile / mesh / fabric / panel boxes keep the old "col" text in step; an add-on name sets its unit */
+document.addEventListener("input",e=>{const rr=e.target&&e.target.dataset&&e.target.dataset.rr;if(!rr||typeof rc==="undefined"||!rc||!rc.rows)return;const [i,f]=rr.split("|");const row=rc.rows[+i];if(!row)return;
+  if(/^c[PMFN]$/.test(f)){const v=row[f];delete row[f];row._ci=0;svColInit(row);row[f]=svU(v);row.col=svColCompose(row)}
+  if(f==="d"){const a=SV_ADDONS.find(x=>x.n===svU(row.d).trim());if(a&&row.u!==a.u){row.u=a.u;const us=document.querySelector(`[data-rr="${i}|u"]`);if(us)us.value=a.u}}});

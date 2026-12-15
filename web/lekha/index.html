@@ -4234,7 +4234,11 @@ const SV_PROD=[
   {n:"FIXED MESH",k:"fixed"},{n:"HONEYCOMB PARTITION DOOR",k:"honey"},{n:"DUET SYSTEM DOOR",k:"duet"},
   {n:"SECURITY METAL MESH DOOR",k:"sec"},{n:"CRYSTAL FOLDING DOOR",k:"cry"},{n:"SECURITY MESH + CRYSTAL FOLDING DOOR",k:"sec"}];
 const SV_FLOORS=["GROUND FLOOR","1ST FLOOR","2ND FLOOR","3RD FLOOR","4TH FLOOR","5TH FLOOR","BASEMENT","TERRACE"];
-const SV_PCOL=["WHITE","BLACK","BROWN","GREY","WOODEN","CHAMPAGNE","IVORY"],SV_MCOL=["BLACK","GREY"],SV_FCOL=["WHITE","IVORY","BEIGE","CREAM","GREY","BROWN","BLACK"];
+const SV_PCOL=["WHITE","BLACK","BROWN","GREY","WOODEN","CHAMPAGNE","IVORY"],SV_MCOL=["BLACK","GREY"],SV_FCOL=["WHITE","IVORY","BEIGE","CREAM","GREY","BROWN","BLACK"],SV_NCOL=["CLEAR","FROSTED","TINTED GREY","BRONZE"];
+/* main add-ons (Sagar, 15 Dec 2026): subframe & baker rod by section size in RFT, tilt & turn lock per piece */
+const SV_ADDONS=(()=>{const q=v=>`${v}"`;const L=[];const sub=[["0.50","0.50"],["0.75","0.75"],["1.00","1.00"]];for(let b=1.5;b<=10.001;b+=0.5)sub.push(["1.00",b.toFixed(2)]);
+  sub.forEach(([a,b])=>L.push({n:`SUBFRAME ${q(a)} X ${q(b)}`,u:"RFT"}));[["0.50","0.50"],["0.75","0.75"],["1.00","1.00"],["1.00","1.50"],["1.00","2.00"]].forEach(([a,b])=>L.push({n:`BAKER ROD ${q(a)} X ${q(b)}`,u:"RFT"}));
+  L.push({n:"TILT & TURN LOCK",u:"PCS"});return L})();
 const svU=t=>String(t==null?"":t).toUpperCase();
 /* what kind of piece is this row */
 function svKind(r){const t=svU(r&&r.d);if(!t.trim())return "";if(/FIXED\s*-?\s*(MESH|JAALI|JALI|NET)/.test(t))return "fixed";if(/SECURITY/.test(t))return "sec";if(/CRYSTAL|FOLDING|FROST|ACRYLIC/.test(t))return "cry";
@@ -4251,19 +4255,19 @@ function svP4(r){const S=svU(r.p4s),Mi=svU(r.p4m);if(/^[HM]$/.test(S)&&/^[HM]$/.
   if(!s&&!m){const h=/HONEY/.test(t),me=/MESH/.test(t.replace(/HONEYCOMB/g,""));if(h&&me){s="H";m="M"}else if(h&&!me){s="H";m="H"}else if(svU(r.op)==="4P"){s="H";m="M"}else{s="M";m="M"}}
   return {s:/^[HM]$/.test(S)?S:(s||"M"),m:/^[HM]$/.test(Mi)?Mi:(m||"M")}}
 /* layers that need a colour: mesh? fabric? */
-function svLayers(r){const k=svKind(r);if(svIs4P(r)&&(k==="door"||k==="honey")){const p=svP4(r);return {m:p.s==="M"||p.m==="M",f:p.s==="H"||p.m==="H"}}
-  return {m:["door","window","fixed","duet"].includes(k),f:["honey","duet"].includes(k)}}
+function svLayers(r){const k=svKind(r);if(svIs4P(r)&&(k==="door"||k==="honey")){const p=svP4(r);return {m:p.s==="M"||p.m==="M",f:p.s==="H"||p.m==="H",n:false}}
+  return {m:["door","window","fixed","duet"].includes(k),f:["honey","duet"].includes(k),n:k==="cry"||(k==="sec"&&/CRYSTAL/.test(svU(r&&r.d)))}}
 /* mesh key of the row: explicit field, else its own name, else the band */
 function svRowMesh(r,band){if(svMk(svU(r.mt).toLowerCase()))return String(r.mt).toLowerCase();const own=svMeshOf([r.d,r.loc].join(" "));if(own)return own;return svMeshOf(band||"")}
 function svMeshNamed(r){return !!svMeshOf(r&&r.d)}
 /* colours: explicit fields first, else the "P / M / F" text */
 function svCols(r){const L=svLayers(r);const has=k=>r[k]!=null&&String(r[k]).trim()!=="";
-  if(has("cP")||has("cM")||has("cF"))return {p:svU(r.cP).trim(),m:L.m?svU(r.cM).trim():"",f:L.f?svU(r.cF).trim():""};
-  const p=svU(r.col).split("/").map(x=>x.trim()).filter(Boolean);const out={p:p[0]||"",m:"",f:""};
+  if(has("cP")||has("cM")||has("cF")||has("cN"))return {p:svU(r.cP).trim(),m:L.m?svU(r.cM).trim():"",f:L.f?svU(r.cF).trim():"",n:L.n?svU(r.cN).trim():""};
+  const p=svU(r.col).split("/").map(x=>x.trim()).filter(Boolean);const out={p:p[0]||"",m:"",f:"",n:""};if(L.n&&!L.m&&!L.f){out.n=p.slice(1).join(" / ");return out}
   if(L.m&&L.f){const rest=p.slice(1);if(rest.length>=2){out.m=rest[0];out.f=rest[1]}else if(rest.length===1){if(/BLACK|GR[AE]Y/.test(rest[0]))out.m=rest[0];else out.f=rest[0]}}
   else if(L.f)out.f=p.slice(1).join(" / ");else if(L.m)out.m=p.slice(1).join(" / ");return out}
-function svColCompose(r){const c={p:svU(r.cP).trim(),m:svU(r.cM).trim(),f:svU(r.cF).trim()};const L=svLayers(r);return [c.p,L.m?c.m:"",L.f?c.f:""].filter(Boolean).join(" / ")}
-function svColInit(r){if(r._ci)return;const c=svCols(r);if(r.cP==null)r.cP=c.p;if(r.cM==null)r.cM=c.m;if(r.cF==null)r.cF=c.f;r._ci=1}
+function svColCompose(r){const c={p:svU(r.cP).trim(),m:svU(r.cM).trim(),f:svU(r.cF).trim(),n:svU(r.cN).trim()};const L=svLayers(r);return [c.p,L.m?c.m:"",L.f?c.f:"",L.n?c.n:""].filter(Boolean).join(" / ")}
+function svColInit(r){if(r._ci)return;const c=svCols(r);if(r.cP==null)r.cP=c.p;if(r.cM==null)r.cM=c.m;if(r.cF==null)r.cF=c.f;if(r.cN==null)r.cN=c.n||"";r._ci=1}
 /* default rate for the row's product */
 function svDefRate(r,band){const k=svKind(r);const B=typeof TM_BANDS!=="undefined"?TM_BANDS:(typeof RC_BANDS!=="undefined"?RC_BANDS:[]);const f=rx=>{const b=B.find(b=>rx.test(b[0]));return b?Number(b[1]):0};
   if(k==="door"||k==="window"||k==="fixed")return svMeshRate(svRowMesh(r,band)||"poly");if(k==="honey")return f(/^HONEYCOMB CELLULAR FABRIC  /);if(k==="duet")return f(/^DUET/);
@@ -4292,6 +4296,11 @@ function rcProds(d){const out=[];const band=String(d.band||"");for(const r of d.
     if(kd==="door"||kd==="window"||kd==="fixed"){const mk=svRowMesh(r,band);k=mk?(svMk(mk).wc):wcKeyOf(String(r.d||"")+" "+band)}else k=wcKeyOf(String(r.d||"")+" "+band);
     if(k&&!out.includes(k))out.push(k)}
   return out}
+
+/* owner Lekha form: separate profile / mesh / fabric / panel boxes keep the old "col" text in step; an add-on name sets its unit */
+document.addEventListener("input",e=>{const rr=e.target&&e.target.dataset&&e.target.dataset.rr;if(!rr||typeof rc==="undefined"||!rc||!rc.rows)return;const [i,f]=rr.split("|");const row=rc.rows[+i];if(!row)return;
+  if(/^c[PMFN]$/.test(f)){const v=row[f];delete row[f];row._ci=0;svColInit(row);row[f]=svU(v);row.col=svColCompose(row)}
+  if(f==="d"){const a=SV_ADDONS.find(x=>x.n===svU(row.d).trim());if(a&&row.u!==a.u){row.u=a.u;const us=document.querySelector(`[data-rr="${i}|u"]`);if(us)us.value=a.u}}});
 
 /* ===== PRODUCTION SHEET v4 (factory copy) — Sagar, 15 Dec 2026 =====
    Har main cheez alag rang me: DOUBLE DOOR · TWO-WAY · 4-PANEL (side / beech kya hai) · SLEEK · HONEYCOMB · MESH · GERMAN (naya) · FIXED MESH (poori line) · MULTI-COLOUR · FLOOR.
@@ -4323,7 +4332,7 @@ function icSplitCol(c,r,j){if(r&&icOnlyMesh(r)){const p=String(c||"").split("/")
   if(r){const L=svLayers(r);const C=svCols(r.col===c?r:{...r,col:c});if(L.m&&L.f){let m=C.m,f=C.f;const D=String((j&&j.details)||"");
       if(!m){const x=D.match(/mesh\s*colou?r\s*[:\-]?\s*(black|grey|gray)/i);m=x?x[1]:"BLACK"}if(!f){const x=D.match(/(?:honey\s*comb|fabric)\s*(?:colou?r)?\s*[:\-]?\s*([a-z]+)/i);f=x&&!/fabric|colou?r|plus|\+/i.test(x[1])?x[1]:""}
       return [C.p,`MESH ${svU(m)}\nFABRIC ${svU(f||"?")}`]}
-    if(L.f)return [C.p,C.f];if(L.m)return [C.p,C.m]}
+    if(L.f)return [C.p,C.f];if(L.m)return [C.p,C.m];if(L.n)return [C.p,C.n]}
   const p=String(c||"").split("/").map(x=>x.trim()).filter(Boolean);return p.length>1?[p[0],p.slice(1).join(" / ")]:[p[0]||"",""]}
 /* Production sheet: ek page pe kai orders (paper bachao) */
 async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm",format:"a4",orientation:"landscape"});const W=297,H=210,M=8,CW=W-2*M;
@@ -4334,7 +4343,7 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
   const lab=(t,x,y,c,sz)=>{F("bold",sz||6.8,c);T(t,x,y);return doc.getTextWidth(cl(t))};
   const tick=(x,y)=>{doc.setDrawColor(...K);doc.setLineWidth(0.3);doc.rect(x,y,4.4,4.4)};
   const decT=(v,mx,yy)=>{const t=String(v==null?"":v).trim();if(!t){T("-",mx,yy,{align:"center"});return}const m=t.match(/^(\d+)(?:\.(\d+))?$/);if(!m){T(t,mx,yy,{align:"center"});return}const n=Number(m[1]+(m[2]?"."+m[2]:""));const f=m[2]&&m[2].length>1?n.toFixed(m[2].length):n.toFixed(1);T(f,mx,yy,{align:"center"})};
-  const cols=[["Pc #",10],["Item / Jagah",62],["MESH TYPE",38],["Profile colour",23],["Mesh / Fabric",27],["Width",20],["Height",20],["Mesh cut",14],["Profile cut",16],["Dhage · naam",26],["Assembly · naam",CW-256]];
+  const cols=[["Pc #",10],["Item / Jagah",62],["MESH TYPE",38],["Profile colour",23],["Mesh/Fabric/Panel",27],["Width",20],["Height",20],["Mesh cut",14],["Profile cut",16],["Dhage · naam",26],["Assembly · naam",CW-256]];
   const stamp=new Date().toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
   /* tag line layout: segments [[text,colour]] wrapped to the item column */
   const TAGSZ=6.9;const tagW=cols[1][1]-3;
@@ -4407,7 +4416,7 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
       F("bold",9);{const L2=doc.splitTextToSize(cl(pc||"-"),cols[3][1]-4).slice(0,2);const sy=y+(rh-L2.length*3.6)/2+2.8;L2.forEach((ln_,q)=>icColTxt(doc,ln_,x+2,sy+q*3.6))}x+=cols[3][1];
       if(/\n/.test(mc)){const [l1,l2]=String(mc).split("\n");const pr=[["MESH",l1.replace(/^MESH\s*/,""),CL.mesh.t],["FABRIC",(l2||"").replace(/^FABRIC\s*/,""),CL.honey.t]];const sy=y+rh/2-1.4;
         pr.forEach(([a,v,c],q)=>{F("bold",6,c);T(a,x+1.6,sy+q*4.4);const lw=doc.getTextWidth(cl(a));let fs=8.6;F("bold",fs);while(fs>6&&doc.getTextWidth(cl(v))>cols[4][1]-lw-4.4){fs-=0.4;F("bold",fs)}icColTxt(doc,v,x+1.6+lw+1.4,sy+q*4.4)})}
-      else{const lay=svLayers(r);const tag=lay.f&&!lay.m?["FABRIC",CL.honey.t]:lay.m&&!lay.f&&(f.p4||mix)?["MESH",CL.mesh.t]:null;let x2=x+2;if(tag&&mc){F("bold",5.8,tag[1]);T(tag[0],x+1.6,y+rh/2+1.2);x2=x+1.6+doc.getTextWidth(cl(tag[0]))+1.4}
+      else{const lay=svLayers(r);const tag=lay.f&&!lay.m?["FABRIC",CL.honey.t]:lay.m&&!lay.f?["MESH",CL.mesh.t]:lay.n?["PANEL",[0,90,150]]:null;let x2=x+2;if(tag&&mc){F("bold",5.8,tag[1]);T(tag[0],x+1.6,y+rh/2+1.2);x2=x+1.6+doc.getTextWidth(cl(tag[0]))+1.4}
         F("bold",9);const L2=doc.splitTextToSize(cl(mc||"-"),cols[4][1]-(x2-x)-2).slice(0,2);const sy=y+(rh-L2.length*3.6)/2+2.8;L2.forEach((ln_,q)=>icColTxt(doc,ln_,x2,sy+q*3.6))}x+=cols[4][1];
       if(f.out){F("bold",11,G1);T("-",x+cols[5][1]/2,y+rh/2+1.4,{align:"center"})}else{F("bold",12.5);decT(r.w,x+cols[5][1]/2,y+rh/2+1.6)}x+=cols[5][1];
       if(f.out){F("bold",11,G1);T("-",x+cols[6][1]/2,y+rh/2+1.4,{align:"center"})}else{F("bold",12.5);decT(r.h,x+cols[6][1]/2,y+rh/2+1.6)}x+=cols[6][1];
@@ -4559,7 +4568,7 @@ async function rcPdfLux(d){
   const addr=(()=>{const l1=[d.hno,d.street,d.area].map(x=>clean(x)).filter(Boolean),l2=[d.city,d.state].map(x=>clean(x)).filter(Boolean);
     if(l1.length||l2.length){const a=l1.join(", "),b=l2.join(", ")+(d.pin?(l2.length?" – ":"")+clean(d.pin):"");return {lines:[a&&b?a+",":a,b].filter(Boolean),short:[d.area,d.city].map(clean).filter(Boolean).join(", ")+(d.pin?" – "+clean(d.pin):"")}}
     const a=String(d.addr||"").split(/\n+/).map(clean).filter(Boolean).join(", ");return {lines:a?[a]:[],short:a}})();
-  const docTitle=isQ?"QUOTATION":isF?"FINAL PAYMENT RECEIPT":"ORDER CONFIRMATION";const docSub=isQ?"":isF?"":"(ADVANCE RECEIPT)";
+  const docTitle=isQ?"QUOTATION":isF?"FINAL PAYMENT RECEIPT":"ORDER CONFIRMATION";const docSub=isQ?(d.optOf?`(OPTION ${d.optOf.L} · ${U(d.optOf.n)} MESH)`:""):isF?"":"(ADVANCE RECEIPT)";
   const metaL=[[isQ?"QUOTATION NO.":d.os?"ORDER NO.":"RECEIPT NO.",label],["DATE",dateS],isQ?["VALID TILL",validTill]:["INSTALLATION",d.iDate?rcDate(d.iDate):(isF?dateS:"WITHIN 7 DAYS")]];
   const rows=C.rows,main=svFloorSort(rows.filter(r=>r.isA)),acc=rows.filter(r=>!r.isA);
   /* one quotation · 2–4 mesh options (customer chooses by budget). Every option total is Lekha's own rcCalc on that option. */
@@ -4685,8 +4694,8 @@ async function rcPdfLux(d){
     const nO=OPT&&svSwapable(r)?OPT.length:0;const h=mm(3.4)*2+L.length*10.4+(r.loc?mm(1.5)+10.6:0)+chips.length*(mm(1.4)+10.2);
     return {L,chips,nO,h:Math.max(h,nO?nO*8.6+mm(4):0)}};
   const colLines=r=>{const I=info(r);if(!U(r.col)&&!I.pc)return null;const pc=U(I.pc),L=[["PROFILE",pc,pc]];
-    if(I.kind==="fold")L.push(["SHUTTER",I.frosted?"FROSTED · NON-TRANSPARENT":"CLEAR · TRANSPARENT",I.frosted?"WHITE":"CLEAR"]);
-    else if(I.kind==="security")L.push(["JAALI","BLACK SECURITY MESH","BLACK"]);
+    if(I.kind==="fold"){const n=U(I.cn);L.push(["PANEL",n||(I.frosted?"FROSTED":"CLEAR"),/FROST/.test(n)||(!n&&I.frosted)?"WHITE":/^CLEAR|^$/.test(n)?"CLEAR":n])}
+    else if(I.kind==="security"){L.push(["JAALI","BLACK SECURITY MESH","BLACK"]);if(I.lay.n&&I.cn)L.push(["PANEL",U(I.cn),/^CLEAR/.test(U(I.cn))?"CLEAR":U(I.cn)])}
     else if(I.kind==="grill")L.push(["WIRE","SS-316 STEEL","GREY"]);else if(I.kind==="zebra")L.push(["FABRIC",U(I.cf||I.cm),U(I.cf||I.cm)]);
     else{if(I.lay.m)L.push(["MESH",U(I.cm),U(I.cm)]);if(I.lay.f)L.push(["FABRIC",U(I.cf),U(I.cf)])}
     return L.filter(x=>x[1])};
@@ -4913,14 +4922,14 @@ async function rcPdfLux(d){
     const pm=t.match(/\b(\d|TWO|THREE|FOUR|FIVE|SIX)\s*-?\s*PANEL/);let panels=pm?({TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6}[pm[1]]||+pm[1]):f.dbl||/DOUBLE/.test(t)?2:1;if(kind==="fold")panels=pm?panels:Math.max(2,Math.round(r.w/75));
     let op=String(r.op||"").toUpperCase();if(!op)op=/TWO\s*-?\s*WAY|FREEDOM/.test(t)?"TW":/CENT(RE|ER)|MIDDLE|BEECH/.test(t)?"C":/R\s*-?\s*TO\s*-?\s*L|RIGHT\s*TO\s*LEFT|\bRTL\b/.test(t)?"RL":/L\s*-?\s*TO\s*-?\s*R|LEFT\s*TO\s*RIGHT|\bLTR\b/.test(t)?"LR":"";
     const opAuto=!op;if(kind==="security"&&/^H/.test(op||""))op=op==="HR"?"RL":"LR";if(!op)op=kind==="security"?"LR":kind==="grill"||kind==="zebra"?"FIX":panels>=2&&kind!=="fold"?"C":"LR";if(op==="C"&&panels<2&&!["security","fold"].includes(kind))panels=2;if(kind==="combo"){op="4P";panels=4}if(kind==="fixed"){op="FIX";panels=1}
-    const sleek=!!f.sleek||/SLEEK/.test(String(r.var||"").toUpperCase());const frosted=/FROST|FRUST/.test(t)||String(r.var||"").toUpperCase()==="FROSTED";
+    const sleek=!!f.sleek||/SLEEK/.test(String(r.var||"").toUpperCase());const frosted=/FROST|FRUST/.test(t)||String(r.var||"").toUpperCase()==="FROSTED"||/FROST/.test(svU(r.cN));
     const lay=kind==="combo"?{m:p4.s==="M"||p4.m==="M",f:p4.s==="H"||p4.m==="H"}:svLayers(r);const CC=svCols(r);const cm=CC.m||(lay.m&&lay.f?"BLACK":""),cf=CC.f;
     let pc=CC.p,mc=lay.m&&lay.f?`MESH ${cm}\nFABRIC ${cf||"?"}`:lay.f?cf:cm;if(!pc&&!mc){try{[pc,mc]=icSplitCol(r.col,r,JX)}catch(_){const p=String(r.col||"").split("/");pc=p[0]||"";mc=p[1]||""}}
     const mk=svRowMesh(r,[d.band,d.notes].join(" "));
     let mt="";try{mt=icMeshType(r,JX)}catch(_){}if(/BAHAR|KAATO/i.test(mt))mt="";
     if(!mt||["fold","security","grill","zebra"].includes(kind))mt=kind==="fold"?(frosted?"FROSTED ACRYLIC PANEL":"CRYSTAL ACRYLIC FOLDING"):kind==="security"?"SECURITY METAL MESH":kind==="grill"?"SS-316 INVISIBLE GRILL":kind==="zebra"?"ZEBRA BLIND FABRIC":bandName;
     const meshT=mk==="ss"||(!mk&&/SS-?304|STAINLESS|STEEL/.test(t+mt))?"ss":/CHARCOAL|GR[AE]Y/.test(svU(cm||mc))?"grey":"black";
-    return {kind,panels,op,opAuto,sleek,frosted,tw:!!f.tw||op==="TW",pc:String(pc).trim(),mc:String(mc).trim(),cm:svU(cm).trim(),cf:svU(cf).trim(),lay,mk,p4,mt,combo,meshT}}
+    return {kind,panels,op,opAuto,sleek,frosted,tw:!!f.tw||op==="TW",pc:String(pc).trim(),mc:String(mc).trim(),cm:svU(cm).trim(),cf:svU(cf).trim(),cn:svU(CC.n).trim(),lay,mk,p4,mt,combo,meshT}}
   function arrow(pg,x,y,dir,c,s){s=s||4;let p;if(dir==="l")p=[[x,y],[x+s,y+s/2],[x+s,y-s/2]];else if(dir==="r")p=[[x,y],[x-s,y+s/2],[x-s,y-s/2]];else if(dir==="u")p=[[x,y],[x-s/2,y-s],[x+s/2,y-s]];else p=[[x,y],[x-s/2,y+s],[x+s/2,y+s]];poly(pg,p,{color:c})}
   /* the door itself, fitted into box (ax,ay,aw,ah) with dimension lines */
   function door(pg,r,I,ax,ay,aw,ah){const padL=26,padB=22,padT=I.kind==="combo"?24:16,padR=8;const bw=aw-padL-padR,bh=ah-padB-padT;const sc=Math.min(bw/r.w,bh/r.h);const fw=r.w*sc,fh=r.h*sc;const fx=ax+padL+(bw-fw)/2,fy=ay+padB+(bh-fh)/2;
@@ -5292,7 +5301,7 @@ function openReceipt(pref){
 }
 function rcSummary(){const C=rcCalc(rc);return `<div class="mgrid"><div><span>Goods value</span><b>${fmt(C.goods)}</b><em>${C.area.toFixed(2)} sq.ft · ${C.units} item</em></div><div><span>Grand total</span><b>${fmt(C.grand)}</b>${C.visit?`<em>visit charge ${fmt(C.visit)} minus</em>`:""}<em>${rcWords(C.grand).toLowerCase()} rupees</em></div><div><span>${rc.type==="final"?"Total received":"Advance / token"}</span><b class="pos">${fmt(C.recv)}</b></div><div class="${C.due>0?"bad":"good"}"><span>Due payment</span><b>${C.due>0?fmt(C.due):"NIL"}</b></div></div>`}
 function rcRowHtml(r,i){const c=rcRowCalc(r);return `<div class="rcrow" ${RC_HL[r.hl]?`style="background:${RC_HL[r.hl].css}55;border-color:${RC_HL[r.hl].css}"`:""}><div class="rch"><span class="spn">${String(i+1).padStart(2,"0")}</span><input data-rr="${i}|d" list="dlRcItems" value="${esc(r.d)}" placeholder="Item (jaise PLEATED MESH DOOR - SINGLE DOOR)"><button type="button" class="xbtn" data-rrx="${i}" aria-label="Hatao">✕</button></div>
-  <div class="rcg"><input data-rr="${i}|loc" list="svLocL" value="${esc(r.loc)}" placeholder="📍 Location * (Main entrance, Balcony…)"><input data-rr="${i}|col" list="dlRcCols" value="${esc(r.col)}" placeholder="Colour"></div>
+  <div class="rcg"><input data-rr="${i}|loc" list="svLocL" value="${esc(r.loc)}" placeholder="📍 Location * (Main entrance, Balcony…)">${(()=>{const c=svCols(r);return `<input data-rr="${i}|cP" list="svPclL" value="${esc(r.cP??c.p)}" placeholder="Profile colour"><input data-rr="${i}|cM" list="svMclL" value="${esc(r.cM??c.m)}" placeholder="Mesh colour"><input data-rr="${i}|cF" list="svFclL" value="${esc(r.cF??c.f)}" placeholder="Fabric colour"><input data-rr="${i}|cN" list="svNclL" value="${esc(r.cN??c.n)}" placeholder="Panel colour (crystal)">`})()}</div>
   <div class="rcg4"><label>W cm<input data-rr="${i}|w" inputmode="decimal" value="${esc(r.w)}"></label><label>H cm<input data-rr="${i}|h" inputmode="decimal" value="${esc(r.h)}"></label><label>Qty<input data-rr="${i}|q" inputmode="decimal" value="${esc(r.q)}"></label><label>Unit<select data-rr="${i}|u"><option value="" ${!r.u?"selected":""}>SQ.FT (size)</option>${SV_UNITS.map(([v,l])=>`<option value="${v}" ${r.u===v?"selected":""}>${l}</option>`).join("")}</select></label><label>Rate ₹<input data-rr="${i}|r" inputmode="decimal" value="${esc(r.r)}"></label><label>Sq.ft (edit)<input data-rr="${i}|a" inputmode="decimal" value="${esc(r.a||"")}" placeholder="${c.auto?c.auto.toFixed(2):"auto"}"></label></div>
   <div class="rcg"><select data-rr="${i}|op" aria-label="Opening">${[["","Opening: auto"],["LR","Single · L → R"],["RL","Single · R → L"],["C","Double · centre opening"],["TW","Freedom · two-way"],["4P","4-panel (no centre bar)"],["HL","Hinge left (security)"],["HR","Hinge right (security)"]].map(([v,l])=>`<option value="${v}" ${String(r.op||"")===v?"selected":""}>${l}</option>`).join("")}</select><select data-rr="${i}|mt" aria-label="Mesh type">${[["","Mesh: naam / series se"],...SV_MK.map(m=>[m.k,m.n+" MESH"])].map(([v,l])=>`<option value="${v}" ${String(r.mt||"")===v?"selected":""}>${l}</option>`).join("")}</select><select data-rr="${i}|p4s" aria-label="4-panel side panels">${[["","4-panel side: auto"],["H","Side: honeycomb"],["M","Side: mesh"]].map(([v,l])=>`<option value="${v}" ${String(r.p4s||"")===v?"selected":""}>${l}</option>`).join("")}</select><select data-rr="${i}|p4m" aria-label="4-panel middle panel">${[["","4-panel beech: auto"],["M","Beech: mesh"],["H","Beech: honeycomb"]].map(([v,l])=>`<option value="${v}" ${String(r.p4m||"")===v?"selected":""}>${l}</option>`).join("")}</select><input data-rr="${i}|fl" list="svFlL" value="${esc(r.fl||"")}" placeholder="Floor (optional)"><select data-rr="${i}|var" aria-label="Bottom / finish">${[["","Bottom: standard"],["SLEEK","10 mm sleek bottom"],["FROSTED","Frosted (crystal)"],["CLEAR","Clear (crystal)"]].map(([v,l])=>`<option value="${v}" ${String(r.var||"")===v?"selected":""}>${l}</option>`).join("")}</select></div>
   <div class="rchl"><span class="sub">Row colour:</span>${Object.entries(RC_HL).map(([k,v])=>`<button type="button" class="hlc" data-rrhl="${i}|${k}" aria-pressed="${r.hl===k}" title="${v.n}" style="background:${v.css}"></button>`).join("")}<button type="button" class="hlc none" data-rrhl="${i}|" aria-pressed="${!r.hl}" title="Koi nahi">✕</button><button type="button" class="chip sm" data-rrred="${i}" style="margin-left:auto">🔴 Laal text</button></div>${/[{}]/.test(r.d||"")?`<div class="sub" style="margin-top:4px">PDF me laal: <b style="color:#c21414">${esc((String(r.d).match(/\{([^}]*)\}/g)||[]).map(x=>x.slice(1,-1)).join(", "))}</b></div>`:""}
@@ -5349,7 +5358,7 @@ function renderRc(){
   <div class="fgrid">${fld("Executive name",pChips("exec"),"full")}${fld("Executive contact",`<input data-rc="execPhone" inputmode="tel" value="${esc(d.execPhone)}" placeholder="+91-82871 43448">`)}
   <label class="full infobox" style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="rc_stamp" ${d.stamp!==false?"checked":""} style="width:20px;height:20px">"SV Screens Approved" stamp lagao</label></div>
   <div id="rcPrev" class="rcprev"></div>
-  <datalist id="dlRcItems">${[...new Set([...RC_ITEMS.map(x=>x[0]),...rcPastItems()])].map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="dlRcCols">${RC_COLS.map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="dlRcPpl">${ppl.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
+  <datalist id="dlRcItems">${[...new Set([...RC_ITEMS.map(x=>x[0]),...SV_ADDONS.map(x=>x.n),...rcPastItems()])].map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="svPclL">${SV_PCOL.map(x=>`<option value="${x}">`).join("")}</datalist><datalist id="svMclL">${SV_MCOL.map(x=>`<option value="${x}">`).join("")}</datalist><datalist id="svFclL">${SV_FCOL.map(x=>`<option value="${x}">`).join("")}</datalist><datalist id="svNclL">${SV_NCOL.map(x=>`<option value="${x}">`).join("")}</datalist><datalist id="dlRcCols">${RC_COLS.map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="dlRcPpl">${ppl.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
   const convB=d.id&&d.type!=="final"&&d.status!=="converted"&&!d.jobId;
   const hb=(d.status==="converted"?`<div class="infobox" style="margin-bottom:12px">✓ Ye ${d.type==="quote"?"quotation":"receipt"} order <b>${jobs.get(d.convertedJobId)?billNo(d.convertedJobId):""}</b> me convert ho chuki hai.</div>`:"")+h;
   openSheet({title:(d.id?"Edit · ":"")+T.l,body:hb,foot:`<button class="btn ghost" type="button" id="rcPv">👁 Preview</button><button class="btn ghost" type="button" id="rcSave">Save</button>${convB?`<button class="btn ghost" type="button" data-rcconv="${d.id}">✅ Order final</button>`:""}<button class="btn" type="button" id="rcDl">⬇ PDF</button>`,onMount(r){
