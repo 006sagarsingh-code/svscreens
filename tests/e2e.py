@@ -32,7 +32,7 @@ def route(r):
     if "fonts.googleapis" in u or "fonts.gstatic" in u: return r.fulfill(body=b"", content_type="text/css")
     if "leaflet" in u and (NM/"leaflet/dist/leaflet.js").exists() and "t.html" in (r.request.frame.url if r.request.frame else ""): return r.fulfill(body=(NM/"leaflet/dist"/("leaflet.js" if u.endswith(".js") else "leaflet.css")).read_bytes(), content_type="application/javascript" if u.endswith(".js") else "text/css")
     if "tile.openstreetmap" in u: return r.fulfill(status=204, body=b"")
-    if "leaflet" in u: return r.fulfill(body=b"window.L={map:()=>({setView(){return this},on(){},remove(){}}),tileLayer:()=>({addTo(){}}),marker:()=>({addTo(){return this},bindPopup(){return this}}),circle:()=>({addTo(){return this}})}" if u.endswith(".js") else b"", content_type="application/javascript" if u.endswith(".js") else "text/css")
+    if "leaflet" in u: return r.fulfill(body=b"(function(){const ly=()=>({addTo(){return this},bindPopup(){return this},bindTooltip(){return this},setLatLng(){return this},setIcon(){return this},on(){return this},remove(){return this}});window.L={map:()=>({setView(){return this},on(){return this},remove(){},fitBounds(){return this},removeLayer(){return this},addLayer(){return this},invalidateSize(){return this}}),tileLayer:()=>ly(),marker:()=>ly(),circle:()=>ly(),circleMarker:()=>ly(),polyline:()=>ly(),layerGroup:()=>ly(),divIcon:o=>o,latLngBounds:()=>({extend(){return this},isValid(){return true}})}})()" if u.endswith(".js") else b"", content_type="application/javascript" if u.endswith(".js") else "text/css")
     if u.startswith(ORIGIN):
         p = u[len(ORIGIN):].split("#")[0].split("?")[0] or "index.html"
         if p.endswith("/"): p += "index.html"
