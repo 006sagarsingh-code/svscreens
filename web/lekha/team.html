@@ -1257,7 +1257,7 @@ function setBankModes(){const all=["Cash"];const B=(settings&&settings.banks)||{
 function modesFor(h){const b=bankList(h);return b.length?["Cash",...b]:["Cash","UPI","Bank"]}
 function fixMode(h,m){const L=modesFor(h);if(!m||L.includes(m))return m||"Cash";if(m==="Cash")return "Cash";return L[1]||"Cash"}
 const GENERAL="General / Office";
-const DEFAULT_ACCOUNTS=["SV Screens (Direct)","Aerova","Aerova Jhansi","Nexora"];
+const DEFAULT_ACCOUNTS=["SV Screens (Direct)","Aerova","Aerova Jhansi","Aerova Punjab","Nexora"];
 const EXP_GROUPS=[
   ["Gaadi",["Petrol","Bike service","Bike repair / puncture"]],
   ["Maal dhulai",["Porter","Rickshaw kiraya","Tempo / transport","Loading / unloading","Parking / toll"]],
@@ -1357,11 +1357,12 @@ const CLIENT_DEFAULT=[
   {id:"c_nexora",name:"Nexora Home Innovations",accounts:["Nexora"],aliases:["nexora","nexora home innovations","nhi"],phone:""},
   {id:"c_aerova_dl",name:"Aerova Home Systems - (Delhi)",accounts:["Aerova"],aliases:["aerova","aerova delhi","aerova home systems","aerova home systems delhi"],phone:""},
   {id:"c_aerova_jh",name:"Aerova Home Systems - (Jhansi)",accounts:["Aerova Jhansi"],aliases:["aerova jhansi","aerova home systems jhansi"],phone:""},
+  {id:"c_aerova_pb",name:"Aerova Home Systems - (Punjab)",accounts:["Aerova Punjab"],aliases:["aerova punjab","aerova home systems punjab","aerova home system punjab","punjab aerova"],phone:""},
   {id:"c_living",name:"Living Wonder - (Jitender)",accounts:["Living Wonder"],aliases:["living wonder","jitender","living wonder jitender"],phone:""}];
 const ADDR_DEFAULT="Plot No. 288, Road No. 2, Silver Oak Farms, Mehrauli-Gurgaon Rd, Ghitorni, New Delhi 110030 · Ph: +91 76786 16311";
 function nk(x){return key(x).replace(/[()\-–.,]/g," ").replace(/\s+/g," ").trim()}
 function cliIdx(){if(_cliIdx)return _cliIdx;const acc=new Map(),al=new Map();for(const c of clients.list){for(const a of c.accounts||[])acc.set(a,c);al.set(nk(c.name),c);for(const a of c.aliases||[])if(nk(a))al.set(nk(a),c)}_cliIdx={acc,al};return _cliIdx}
-function clientOf(e){const ix=cliIdx();return (e.account&&ix.acc.get(e.account))||(e.partyKey&&ix.al.get(nk(e.partyKey)))||null}
+function clientOf(e){const ix=cliIdx();const br=typeof svAerovaBranch==="function"?svAerovaBranch(e):"";if(br&&ix.acc.get(br))return ix.acc.get(br);return (e.account&&ix.acc.get(e.account))||(e.partyKey&&ix.al.get(nk(e.partyKey)))||null}
 function clientByName(n){return n?cliIdx().al.get(nk(n))||null:null}
 function clientById(id){return clients.list.find(c=>c.id===id)||null}
 function LENA_T(e){return ["sale","receipt","refund","forfeit"].includes(e.type)||(e.type==="opening"&&e.dir==="lena")}
@@ -1617,7 +1618,7 @@ function openClientSetup(){
   }});
 }
 function subscribeClients(){
-  const apply=d=>{clients={list:Array.isArray(d.list)?d.list:[],sent:d.sent||{},address:d.address||ADDR_DEFAULT,payNote:d.payNote||""};_cliIdx=null;clientsReady=true;queueRender()};
+  const apply=d=>{clients={list:Array.isArray(d.list)?d.list:[],sent:d.sent||{},address:d.address||ADDR_DEFAULT,payNote:d.payNote||""};_cliIdx=null;clientsReady=true;if(typeof svAerovaEnsure==="function")svAerovaEnsure();queueRender()};
   const seed=async()=>{if(!canWrite)return;try{const need=CLIENT_DEFAULT.flatMap(c=>c.accounts).filter(a=>!settings.accounts.includes(a));if(need.length){const next={...settings,accounts:[...settings.accounts,...need]};await db.doc("config/settings").set(next);settings=next}
     clients={list:CLIENT_DEFAULT.map(c=>({...c})),sent:{},address:ADDR_DEFAULT,payNote:""};_cliIdx=null;await db.doc("config/clients").set(clientsDoc());clientsReady=true;queueRender()}catch(_){}};
   try{db.doc("config/clients").onSnapshot(sn=>{if(sn.exists)apply(sn.data());else if(!clientsReady){clientsReady=true;seed()}},()=>{})}
@@ -1726,7 +1727,7 @@ function stats(list){
 function bookingStats(m){let v=0,n=0,cx=0,cxn=0;for(const j of jobs.values()){if(j.kind!=="order"||!(j.orderDate||"").startsWith(m))continue;const val=(j.value||0)-(j.gst||0);if(j.status==="cancelled"){cx+=val;cxn++}else{v+=val;n++}}return {v,n,cx,cxn}}
 function pendingBook(){let v=0,n=0;for(const j of jobs.values())if(j.kind==="order"&&j.status==="open"){v+=(j.value||0)-(j.gst||0);n++}return {v,n}}
 function groupBy(list,fn){const m=new Map();for(const e of list){const k=fn(e);if(k==null)continue;if(!m.has(k))m.set(k,[]);m.get(k).push(e)}return m}
-function accOf(e){return e.account||(e.type==="expense"?GENERAL:"SV Screens (Direct)")}
+function accOf(e){const br=typeof svAerovaBranch==="function"?svAerovaBranch(e):"";if(br)return br;return e.account||(e.type==="expense"?GENERAL:"SV Screens (Direct)")}
 function accountRows(list){
   const g=groupBy(list.filter(e=>["sale","purchase","expense","receipt","forfeit"].includes(e.type)&&!(e.type==="expense"&&e.drawing)),accOf);
   return [...g.entries()].map(([k,l])=>{const s=stats(l);return{key:k,name:k,...s}}).sort((a,b)=>b.sales-a.sales||b.exp-a.exp);
@@ -2676,7 +2677,7 @@ function jobCard(j){
       ${open?`<div class="tleft ${tl.over?"over":u}"><span>${tl.over?"⛔ TIME OVER":"⏱ TIME LEFT"}</span><b class="num">${tl.txt}</b><i><em style="width:${progressPct(j)}%"></em></i></div>`:""}
       <div class="jm"><span>${j.kind==="complaint"?"Visit":"Installation"}: <b class="jd">${dLong(j.dueDate)}${j.dueTime?" · "+slotLabel(j.dueTime):""}</b></span>${moved?`<span class="warnc">${moved}× aage badha</span>`:""}</div>
       <div class="jm jaddr">${j.address?`<span class="addr">📍 ${href?`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(j.address)}</a>`:esc(j.address)}</span>`:""}${j.phone?` <span class="ph num">📞 ${esc(j.phone)}</span>`:""}</div>
-      <div class="jm">${j.account?`<span class="tag">${esc(j.account)}</span>`:""}${j.kind==="order"?(j.source==="Dealer"?`<span class="tag site">Dealer: ${esc(j.dealer||"")}</span>`:`<span class="tag site">Direct</span>`):""}${j.product?`<span>${esc(j.product)}</span>`:""}${j.details?`<span class="clamp" data-clamp="1" title="Poora dekhne ke liye dabao">${esc(j.details)}</span>`:""}${j.kind==="complaint"&&j.issue?`<span class="warnc">${esc(j.issue)}</span>`:""}${j.kind==="complaint"&&j.warranty?`<span>${esc(j.warranty)}</span>`:""}</div>
+      <div class="jm">${j.account||(typeof svAerovaBranch==="function"&&svAerovaBranch(j))?`<span class="tag">${esc((typeof svAerovaBranch==="function"&&svAerovaBranch(j))||j.account)}</span>`:""}${j.kind==="order"?(j.source==="Dealer"?`<span class="tag site">Dealer: ${esc(j.dealer||"")}</span>`:`<span class="tag site">Direct</span>`):""}${j.product?`<span>${esc(j.product)}</span>`:""}${j.details?`<span class="clamp" data-clamp="1" title="Poora dekhne ke liye dabao">${esc(j.details)}</span>`:""}${j.kind==="complaint"&&j.issue?`<span class="warnc">${esc(j.issue)}</span>`:""}${j.kind==="complaint"&&j.warranty?`<span>${esc(j.warranty)}</span>`:""}</div>
       ${mats.length&&j.status!=="cancelled"&&j.status!=="removed"?`<div class="mats ${xOn?"xblink":""} ${dfl?"mdef":""}">${xOn?`<span class="matwarn">🧰 Extra saman le jaana:</span>`:dfl?`<span class="sub">Material:</span>`:matWarn?`<span class="matwarn">Abhi mangwao:</span>`:`<span class="sub">Material ${mats.length-pend.length}/${mats.length}:</span>`}${mats.map((m,i)=>`<button type="button" class="mchip ${m.ok?"ok":""}" data-mat="${j.id}|${i}" ${!open||!canWrite?"disabled":""} aria-pressed="${!!m.ok}">${m.ok?"✓ ":""}${esc(m.n)}</button>`).join("")}</div>`:""}
       ${j.kind==="order"&&j.status!=="cancelled"&&j.status!=="removed"&&typeof icJobFlagsHTML==="function"?icJobFlagsHTML(j,open&&canWrite):""}
       ${mo&&(mo.value||mo.got)?`<div class="money num">${mo.value?`<span>Order <b>${fmt(mo.value)}</b></span>`:""}<span>Mila <b class="pos">${fmt(mo.got)}</b></span>${mo.got?recvChips(recvBy(e=>e.jobId===j.id||(j.saleId&&e.id===j.saleId))):""}${j.status!=="cancelled"&&j.status!=="removed"?(mo.due>0?`<span>Baaki <b class="warnc">${fmt(mo.due)}</b></span>`:`<span class="pos">Clear ✓</span>`):""}${mo.refund?`<span>Wapas <b>${fmt(mo.refund)}</b></span>`:""}${mo.forfeit?`<span>Zabt <b>${fmt(mo.forfeit)}</b></span>`:""}</div>`:""}
@@ -4284,6 +4285,20 @@ document.addEventListener("input",e=>{const rr=e.target&&e.target.dataset&&e.tar
   if(/^c[PMFN]$/.test(f)){const v=row[f];delete row[f];row._ci=0;svColInit(row);row[f]=svU(v);row.col=svColCompose(row)}
   if(f==="d"){const a=SV_ADDONS.find(x=>x.n===svU(row.d).trim());if(a&&row.u!==a.u){row.u=a.u;const us=document.querySelector(`[data-rr="${i}|u"]`);if(us)us.value=a.u}}});
 
+/* ===== Aerova Home Systems: 3 branches, 3 alag hisaab (Sagar, 15 Dec 2026) =====
+   Delhi = "Aerova", Jhansi = "Aerova Jhansi", Punjab = "Aerova Punjab".
+   An Aerova entry whose party / site / note / order says PUNJAB (or JHANSI) belongs to that branch — its ledger, statement and Kaam-wise report.
+   Lump-sum Aerova payments with no branch written stay with Delhi. Amounts are never changed; only which branch book shows them. */
+const SV_AEROVA_BR=[{acc:"Aerova Punjab",rx:/PUNJAB/,c:{id:"c_aerova_pb",name:"Aerova Home Systems - (Punjab)",accounts:["Aerova Punjab"],aliases:["aerova punjab","aerova home systems punjab","aerova home system punjab","punjab aerova"],phone:""}},
+  {acc:"Aerova Jhansi",rx:/JHANSI/,c:null}];
+function svAerovaBranch(e){if(!e)return "";const acc=String(e.account||"");const br=SV_AEROVA_BR.find(b=>b.acc===acc);if(br)return br.acc;
+  let jt="";try{const j=e.jobId&&jobs.get(e.jobId);if(j)jt=[j.customer,j.address,j.dealer,j.account].join(" ")}catch(_){}
+  const t=String([e.party,e.partyKey,e.site,e.customer,e.dealer,e.address,e.note,acc,jt].join(" ")).toUpperCase();if(!/AEROVA/.test(t))return "";
+  const b=SV_AEROVA_BR.find(b=>b.rx.test(t));return b?b.acc:""}
+/* make sure the Punjab branch exists in Clients ledger and Kaam kiska (in memory; saved with the owner's next Clients save) */
+function svAerovaEnsure(){try{for(const b of SV_AEROVA_BR){if(!settings.accounts.includes(b.acc))settings.accounts=[...settings.accounts,b.acc];
+    if(b.c&&clients&&Array.isArray(clients.list)&&clientsReady&&!clients.list.some(c=>(c.accounts||[]).includes(b.acc))){clients.list=[...clients.list,{...b.c}];_cliIdx=null}}}catch(_){}}
+
 /* ===== PRODUCTION SHEET v4 (factory copy) — Sagar, 15 Dec 2026 =====
    Har main cheez alag rang me: DOUBLE DOOR · TWO-WAY · 4-PANEL (side / beech kya hai) · SLEEK · HONEYCOMB · MESH · GERMAN (naya) · FIXED MESH (poori line) · MULTI-COLOUR · FLOOR.
    B/W printer pe bhi padha jaye: rang sirf text / patli patti me, fixed mesh ki line halki shade me. Rows are read through tools/catalog.js. */
@@ -5062,7 +5077,7 @@ function svRec(el){try{if(el.closest("[data-svteam]"))return TM.qEdit&&TM.qEdit.
 function svLocHTML(r,attrPrefix){const v=String(r.loc||"").toUpperCase();const custom=r._locO||(v&&!SV_LOCS.includes(v));
   return `<div class="svloc"><select ${attrPrefix}|locsel" aria-label="Location"><option value="" ${!v&&!custom?"selected":""}>📍 Location chuno *</option>${SV_LOCS.map(l=>`<option ${l===v?"selected":""}>${l}</option>`).join("")}<option value="__O" ${custom?"selected":""}>Other (likho)…</option></select>${custom?`<input ${attrPrefix}|loc" value="${String(r.loc||"").replace(/"/g,"&quot;")}" placeholder="Location likho (e.g. STUDY ROOM)">`:""}</div>`}
 
-try{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs,sched:(d,o)=>schedPdf(d,o),jobs}}catch(_){}
+try{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs,sched:(d,o)=>schedPdf(d,o),jobs,ledger:()=>({bal:[...partyMaps().lena.values()].map(v=>[v.name,v.bal]),clients:clients.list.map(c=>c.name),accs:settings.accounts,acc:active().map(e=>[e.site||e.party,accOf(e)])})}}catch(_){}
 async function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}
   const P=await loadPdfLib();const [tb,sb]=await loadTpl();const C=rcCalc(d);const T=RC_TYPES.find(x=>x.k===d.type)||RC_TYPES[1];
   const doc=await P.PDFDocument.load(new Uint8Array(tb));let H,B,IT,uni=false;

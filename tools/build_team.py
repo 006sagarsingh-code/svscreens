@@ -90,6 +90,14 @@ s = s.replace('${typeof icFlagsHTML==="function"?icFlagsHTML(j):""}<div class="a
 s = one(s, '<input data-rr="${i}|col" list="dlRcCols" value="${esc(r.col)}" placeholder="Colour">', '${(()=>{const c=svCols(r);return `<input data-rr="${i}|cP" list="svPclL" value="${esc(r.cP??c.p)}" placeholder="Profile colour"><input data-rr="${i}|cM" list="svMclL" value="${esc(r.cM??c.m)}" placeholder="Mesh colour"><input data-rr="${i}|cF" list="svFclL" value="${esc(r.cF??c.f)}" placeholder="Fabric colour"><input data-rr="${i}|cN" list="svNclL" value="${esc(r.cN??c.n)}" placeholder="Panel colour (crystal)">`})()}', "owner colours split")
 s = one(s, '[...new Set([...RC_ITEMS.map(x=>x[0]),...rcPastItems()])]', '[...new Set([...RC_ITEMS.map(x=>x[0]),...SV_ADDONS.map(x=>x.n),...rcPastItems()])]', "owner addon items")
 s = one(s, '<datalist id="dlRcCols">', '<datalist id="svPclL">${SV_PCOL.map(x=>`<option value="${x}">`).join("")}</datalist><datalist id="svMclL">${SV_MCOL.map(x=>`<option value="${x}">`).join("")}</datalist><datalist id="svFclL">${SV_FCOL.map(x=>`<option value="${x}">`).join("")}</datalist><datalist id="svNclL">${SV_NCOL.map(x=>`<option value="${x}">`).join("")}</datalist><datalist id="dlRcCols">', "owner colour lists")
+# Aerova: Delhi / Jhansi / Punjab — 3 alag hisaab (15 Dec 2026)
+s = one(s, 'const DEFAULT_ACCOUNTS=["SV Screens (Direct)","Aerova","Aerova Jhansi","Nexora"];', 'const DEFAULT_ACCOUNTS=["SV Screens (Direct)","Aerova","Aerova Jhansi","Aerova Punjab","Nexora"];', "aerova punjab account")
+s = one(s, '  {id:"c_living",name:"Living Wonder - (Jitender)"', '  {id:"c_aerova_pb",name:"Aerova Home Systems - (Punjab)",accounts:["Aerova Punjab"],aliases:["aerova punjab","aerova home systems punjab","aerova home system punjab","punjab aerova"],phone:""},\n  {id:"c_living",name:"Living Wonder - (Jitender)"', "aerova punjab client")
+s = one(s, 'function clientOf(e){const ix=cliIdx();return (e.account&&ix.acc.get(e.account))', 'function clientOf(e){const ix=cliIdx();const br=typeof svAerovaBranch==="function"?svAerovaBranch(e):"";if(br&&ix.acc.get(br))return ix.acc.get(br);return (e.account&&ix.acc.get(e.account))', "aerova branch client")
+s = one(s, 'function accOf(e){return e.account||', 'function accOf(e){const br=typeof svAerovaBranch==="function"?svAerovaBranch(e):"";if(br)return br;return e.account||', "aerova branch account")
+s = one(s, 'const apply=d=>{clients={list:Array.isArray(d.list)?d.list:[],sent:d.sent||{},address:d.address||ADDR_DEFAULT,payNote:d.payNote||""};_cliIdx=null;clientsReady=true;', 'const apply=d=>{clients={list:Array.isArray(d.list)?d.list:[],sent:d.sent||{},address:d.address||ADDR_DEFAULT,payNote:d.payNote||""};_cliIdx=null;clientsReady=true;if(typeof svAerovaEnsure==="function")svAerovaEnsure();', "aerova ensure clients")
+s = one(s, 'opening:d.opening||null}}setBankModes()}catch(_){}', 'opening:d.opening||null}}setBankModes();if(typeof svAerovaEnsure==="function")svAerovaEnsure()}catch(_){}', "aerova ensure settings")
+s = one(s, '<div class="jm">${j.account?`<span class="tag">${esc(j.account)}</span>`:""}', '<div class="jm">${j.account||(typeof svAerovaBranch==="function"&&svAerovaBranch(j))?`<span class="tag">${esc((typeof svAerovaBranch==="function"&&svAerovaBranch(j))||j.account)}</span>`:""}', "aerova branch tag")
 sync = (T / "owner_sync.js").read_text(encoding="utf-8").strip()
 BOOT = "/* ================= Boot ================= */"
 # 1) owner sync block
@@ -179,10 +187,10 @@ i0 = t.index("</head>"); t = t[:i0] + CSS + t[i0+len("</head>"):]
 print("ok: index.html", len(s), "· team.html", len(t))
 
 # SIGNATURE PDF (quotation / receipts) in both Lekha pages — same script scope as rcPdf (Lekha code is not global)
-LUXPDF = "\n".join((T / f).read_text(encoding="utf-8") for f in ["catalog.js", "prod_sheet.js", "lux_pdf.js", "addr_form.js"])
+LUXPDF = "\n".join((T / f).read_text(encoding="utf-8") for f in ["catalog.js", "aerova_branch.js", "prod_sheet.js", "lux_pdf.js", "addr_form.js"])
 for f in [LK, R / "web/lekha/team.html"]:
     x = f.read_text(encoding="utf-8")
-    x = one(x, "async function rcPdf(d){\n", LUXPDF + '\ntry{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs,sched:(d,o)=>schedPdf(d,o),jobs}}catch(_){}\nasync function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}\n', "rcPdf hook "+f.name)
+    x = one(x, "async function rcPdf(d){\n", LUXPDF + '\ntry{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs,sched:(d,o)=>schedPdf(d,o),jobs,ledger:()=>({bal:[...partyMaps().lena.values()].map(v=>[v.name,v.bal]),clients:clients.list.map(c=>c.name),accs:settings.accounts,acc:active().map(e=>[e.site||e.party,accOf(e)])})}}catch(_){}\nasync function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}\n', "rcPdf hook "+f.name)
     f.write_text(x, encoding="utf-8")
 print("signature pdf added")
 
