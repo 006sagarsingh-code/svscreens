@@ -17,7 +17,7 @@ JOBS=[
    {"d":"SS (STAINLESS STEEL) PLEATED MESH DOOR","op":"TW","cP":"BLACK","cM":"BLACK","col":"BLACK / BLACK","w":"120","h":"215","q":"1","fl":"2ND FLOOR"},
    {"d":"ALUMINIUM SUBFRAME 1\" X 1\"","acc":1,"u":"PCS","q":"2","w":"","h":""}],""),
 ]
-NEED=["GERMAN MESH 95 GSM (NAYA ITEM)","DUET:","HONEYCOMB FABRIC","FIXED MESH · PLEATED NAHI","!! 1 FIXED MESH","SIDE:","BEECH:","NO CENTRE BAR","10 MM SLEEK BOTTOM","DOUBLE DOOR · CENTRE OPENING","FREEDOM TWO-WAY","GROUND FLOOR","FLOOR-WISE","!! 2 GERMAN","FIXED · SS-304 MESH","HONEYCOMB + PET MESH · 4 PANEL","DUET · HONEYCOMB +"]
+NEED=["» GERMAN MESH 95 GSM","DUET:","HONEYCOMB FABRIC","FIXED MESH · PLEATED NAHI","!! 1 FIXED MESH","SIDE:","BEECH:","NO CENTRE BAR","10 MM SLEEK BOTTOM","DOUBLE DOOR · CENTRE OPENING","FREEDOM TWO-WAY","GROUND FLOOR","FLOOR-WISE","!! 2 GERMAN","FIXED · SS-304 MESH","HONEYCOMB + PET MESH · 4 PANEL","DUET · HONEYCOMB +"]
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);pg=mk(b.new_context(viewport={"width":390,"height":844}))
     pg.goto(ORIGIN+"manifest.json");pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s))}",SEED)

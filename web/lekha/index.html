@@ -4345,7 +4345,7 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
     if(f.p4){S.push(["» 4-PANEL ·",CL.p4.t],[" SIDE:",K],lay(f.P.s),[" · BEECH:",K],lay(f.P.m),[" · NO CENTRE BAR",K],"|")}
     else if(f.duet){S.push(["» DUET:",K],["HONEYCOMB FABRIC",H_],[" + ",K],[(f.mk?svMk(f.mk).mesh:"MESH"),M_],"|")}
     else if(f.combo){icComboParts(r).forEach(pt=>S.push(["» "+pt,IC_HONEY.test(pt)?H_:M_],"|"))}
-    if(f.ger)S.push(["» GERMAN MESH 95 GSM (NAYA ITEM)",CL.ger.t]);
+    if(f.ger)S.push(["» GERMAN MESH 95 GSM",CL.ger.t]);
     if(f.dbl)S.push(["» DOUBLE DOOR · CENTRE OPENING",CL.dbl.t]);if(f.tw)S.push(["» FREEDOM TWO-WAY",CL.tw.t]);
     {const OPN={LR:"L TO R",RL:"R TO L",HL:"HINGE LEFT",HR:"HINGE RIGHT"}[svU(r.op)];if(OPN&&!f.p4)S.push(["» "+OPN,[0,60,160]])}
     if(f.sleek)S.push(["» 10 MM SLEEK BOTTOM",CL.sleek.t]);if(f.honey&&mix&&!f.combo&&!f.p4&&!f.duet)S.push(["» HONEYCOMB",H_]);
@@ -4355,7 +4355,7 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
     if(r.loc&&!(icMeshOf(r.loc)&&MTi.includes(icMeshOf(r.loc))&&r.loc.length<30))S.push([r.loc,G1]);
     return S};
   let y=0,page=0;
-  const LEG=[["DOUBLE DOOR",CL.dbl.t],["TWO-WAY",CL.tw.t],["4-PANEL",CL.p4.t],["SLEEK BOTTOM",CL.sleek.t],["HONEYCOMB",CL.honey.t],["MESH",CL.mesh.t],["GERMAN (NAYA)",CL.ger.t],["FIXED MESH",CL.fixed.t],["MULTI-COLOUR",CL.multi.t],["ADD-ON",[20,95,60]]];
+  const LEG=[["DOUBLE DOOR",CL.dbl.t],["TWO-WAY",CL.tw.t],["4-PANEL",CL.p4.t],["SLEEK BOTTOM",CL.sleek.t],["HONEYCOMB",CL.honey.t],["MESH",CL.mesh.t],["GERMAN MESH",CL.ger.t],["FIXED MESH",CL.fixed.t],["MULTI-COLOUR",CL.multi.t],["ADD-ON",[20,95,60]]];
   const pageHead=()=>{page++;y=M;F("bold",11);T("PRODUCTION SHEET",M,y+3.5);F("normal",6.6,G1);T(`Factory copy · ${stamp}`,M+41,y+3.5);
     {let lx=W-M;F("bold",6.3);for(let i=LEG.length-1;i>=0;i--){const [t,c]=LEG[i];F("bold",6.3,c);const w=doc.getTextWidth(t);lx-=w;if(t==="FIXED MESH"){doc.setFillColor(...CL.fixed.f);doc.rect(lx-0.8,y+0.6,w+1.6,4,"F");F("bold",6.3,c)}T(t,lx,y+3.5);lx-=3.2}F("normal",6.3,G1);T("Dhyaan:",lx,y+3.5,{align:"right"})}
     doc.setDrawColor(...K);doc.setLineWidth(0.6);doc.line(M,y+5.5,W-M,y+5.5);y+=9};
@@ -4375,7 +4375,7 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
     const floors=[...new Set(fl.map(f=>f.fl).filter(Boolean))];
     const mats=icMats(j);const rems=[j.note,(j.rcQuoteId&&rcRecs.get(j.rcQuoteId)||{}).notes].filter(Boolean).join(" · ");
     /* warnings strip (wraps to a 2nd line if long) */
-    const warns=[];if(nF)warns.push([`!! ${nF} FIXED MESH (PLEATED NAHI)`,CL.fixed.t]);if(nG)warns.push([`!! ${nG} GERMAN MESH 95 GSM - NAYA ITEM`,CL.ger.t]);if(nP)warns.push([`!! ${nP} 4-PANEL`,CL.p4.t]);
+    const warns=[];if(nF)warns.push([`!! ${nF} FIXED MESH (PLEATED NAHI)`,CL.fixed.t]);if(nG)warns.push([`!! ${nG} GERMAN MESH 95 GSM`,CL.ger.t]);if(nP)warns.push([`!! ${nP} 4-PANEL`,CL.p4.t]);
     if(nDu)warns.push([`!! ${nDu} DUET: HONEYCOMB + MESH`,CL.honey.t]);if(nC)warns.push([`!! ${nC} COMBO: HONEYCOMB + MESH EK SAATH`,CL.honey.t]);if(multi)warns.push([`!! MULTI-COLOUR: ${profs.map(p=>p.toUpperCase()).join(" + ")}`,CL.multi.t]);
     if(honey&&mix)warns.push(["!! MIX: HONEYCOMB + MESH",CL.honey.t]);if(nT)warns.push([`!! ${nT} TWO-WAY`,CL.tw.t]);if(nD)warns.push([`!! ${nD} DOUBLE DOOR`,CL.dbl.t]);if(nS)warns.push([`!! ${nS} 10 MM SLEEK BOTTOM`,CL.sleek.t]);
     if(ACC.length)warns.push([`!! ${ACC.length} ADD-ON SAATH ME BHEJNA`,[20,95,60]]);if(floors.length>1)warns.push([`FLOOR-WISE: ${floors.join(" · ")}`,CL.fl.t]);
@@ -4437,7 +4437,7 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
 const IC_FLAGC={dbl:[0,60,170],tw:[0,115,105],p4:[30,30,30],sleek:[190,80,0],honey:[110,25,150],ger:[160,95,0],fixed:[175,0,0],multi:[160,0,0],acc:[20,95,60],out:[150,0,0]};
 function icFlagsOf(j){const R0=icRows(j).filter(r=>!icSvc(r));const ACC=R0.filter(r=>r.acc||icAcc(r));const R=R0.filter(r=>!(r.acc||icAcc(r)));const fl=R.map(r=>icRowFlags(r,j));
   const n=fn=>fl.reduce((a,f,i)=>a+(fn(f)?Math.max(1,Math.round(R[i].q)||1):0),0);const L=[];const add=(c,t,k)=>{if(c)L.push([t,IC_FLAGC[k],k])};
-  add(n(f=>f.fixed),`${n(f=>f.fixed)} FIXED MESH`,"fixed");add(n(f=>f.ger),`${n(f=>f.ger)} GERMAN MESH (NAYA)`,"ger");
+  add(n(f=>f.fixed),`${n(f=>f.fixed)} FIXED MESH`,"fixed");add(n(f=>f.ger),`${n(f=>f.ger)} GERMAN MESH`,"ger");
   fl.forEach((f,i)=>{if(f.p4)add(1,`4-PANEL: SIDE ${f.P.s==="H"?"HONEYCOMB":"MESH"} · BEECH ${f.P.m==="H"?"HONEYCOMB":"MESH"}`,"p4")});
   add(n(f=>f.duet),`${n(f=>f.duet)} DUET (HONEYCOMB + MESH)`,"honey");add(n(f=>f.dbl),`${n(f=>f.dbl)} DOUBLE DOOR`,"dbl");add(n(f=>f.tw),`${n(f=>f.tw)} TWO-WAY`,"tw");add(n(f=>f.sleek),`${n(f=>f.sleek)} SLEEK BOTTOM`,"sleek");
   add(n(f=>f.out),`${n(f=>f.out)} BAHAR SE AATA HAI`,"out");

@@ -18,7 +18,7 @@ with sync_playwright() as p:
         open("/tmp/sched4.pdf","wb").write(base64.b64decode(r["b"]));import shutil
         if not shutil.which("pdftotext"):print("%s OK (pdf made; pdftotext not installed here)"%"SCHED4");raise SystemExit
         t=subprocess.run(["pdftotext","-layout","/tmp/sched4.pdf","-"],capture_output=True,text=True).stdout
-        need=["DHYAAN","1 GERMAN MESH (NAYA)","4-PANEL: SIDE HONEYCOMB","1 FIXED MESH","1 SLEEK BOTTOM","1 DOUBLE DOOR","+ ALUMINIUM SUBFRAME"];miss=[x for x in need if x not in t]
+        need=["DHYAAN","1 GERMAN MESH","4-PANEL: SIDE HONEYCOMB","1 FIXED MESH","1 SLEEK BOTTOM","1 DOUBLE DOOR","+ ALUMINIUM SUBFRAME"];miss=[x for x in need if x not in t]
         print("SCHED4 OK" if not miss else "SCHED4 MISSING "+str(miss))
     else:print("SCHED4 ERR",r["e"][:800])
     b.close()
