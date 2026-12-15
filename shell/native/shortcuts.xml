@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="bol_ke_entry" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/sv_mic_short" android:shortcutLongLabel="@string/sv_mic_long">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="in.svscreens.field" android:targetClass="in.svscreens.field.MainActivity">
+      <extra android:name="sv_mic" android:value="1" />
+    </intent>
+  </shortcut>
+</shortcuts>

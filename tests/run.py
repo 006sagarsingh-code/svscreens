@@ -31,6 +31,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "sched4.py": ["SCHED4 OK"],
   "kaam4.py": ["KAAM4 OK"],
   "aerova3.py": ["AEROVA3 OK"],
+  "voice.py": ["VOICE OK"],
   "slab.py": ["SLAB OK", "field ok"],
   "track.py": ["TRK OK", "PLAN KE BAHAR"],
   "saathi.py": ["SAATHI OK"],

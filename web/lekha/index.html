@@ -528,6 +528,7 @@ input.ro{background:var(--raise);color:var(--gold2)}
 .rch{display:grid;grid-template-columns:24px 1fr 28px;gap:8px;align-items:center}
 .rch .spn{font-family:var(--num);color:var(--gold2);font-weight:700}
 .rcg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.svvbar{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#fff8e6,#fdf0d2);border:1px solid #e7cf98}.svvbar b{display:block}.svvmic{flex:none;width:56px;height:56px;border-radius:50%;border:0;font-size:26px;color:#fff;cursor:pointer;background:radial-gradient(circle at 35% 30%,#f3d48a,#b8862e 60%,#7a5514);box-shadow:0 0 0 1px #7a5514,0 0 16px rgba(201,150,50,.6),0 4px 10px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.45)}.svv-on .svvmic{background:radial-gradient(circle at 35% 30%,#ff8a80,#d32f2f 60%,#8e1111);box-shadow:0 0 0 1px #8e1111,0 0 0 8px rgba(211,47,47,.18),0 0 22px rgba(211,47,47,.65);animation:svvp 1.2s ease-in-out infinite}@keyframes svvp{50%{transform:scale(1.08)}}.svvdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d32f2f;margin-right:4px;animation:svvp 1s infinite}.svvfab{position:fixed;left:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;border:0;font-size:26px;line-height:1;color:#fff;cursor:pointer;background:radial-gradient(circle at 35% 30%,#f3d48a,#b8862e 60%,#7a5514);box-shadow:0 0 0 1px #7a5514,0 0 18px rgba(201,150,50,.55),0 6px 14px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45)}.svvfab span{font:800 10px/1 system-ui,sans-serif;margin-top:2px}body.sheet-open .svvfab,body.locked .svvfab{display:none}.svvchip{font-weight:800}
 .rcg4{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}@media(max-width:520px){.rcg4{grid-template-columns:repeat(3,1fr)}}
 .rcg4 label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .rcg4 input,.rcg input,.rch input{padding:9px 10px;font-size:15px}
@@ -1820,7 +1821,7 @@ function heroCard(){const td=today(),tdl=active().filter(e=>e.date===td),ts=stat
   const late=jobsReady?openJobs().filter(j=>urg(j)==="late").length:0;
   const t=(cls,l,v,s,go)=>`<button type="button" class="hstat ${cls}" data-go="${go}"><span class="l">${l}</span><span class="v num">${v}</span><span class="s">${s}</span></button>`;
   return `<section class="hero"><div class="hl"><span class="hgreet">${greet()}, ${esc(me())} <span class="wave">👋</span></span><h2>${dLong(td)}</h2>
-    <div class="hchips"><button type="button" class="hchip cta" data-bulk="1">⚡ Jaldi hisaab</button><button type="button" class="hchip cta" data-go="txn:all">💳 Transactions</button>${tj.length?`<span class="hchip">🔧 Aaj ${tj.length} kaam${col?` · ${fmt(col)} lena`:""}</span>`:`<span class="hchip">🔧 Aaj koi installation nahi</span>`}${late?`<button type="button" class="hchip bad" data-view="kaam"><i class="pulse"></i>${late} kaam time over</button>`:""}${tdl.length?`<span class="hchip">🧾 Aaj ${tdl.length} entry</span>`:""}</div></div>
+    <div class="hchips"><button type="button" class="hchip cta svvchip" data-voice="1">🎤 Bol ke entry</button><button type="button" class="hchip cta" data-bulk="1">⚡ Jaldi hisaab</button><button type="button" class="hchip cta" data-go="txn:all">💳 Transactions</button>${tj.length?`<span class="hchip">🔧 Aaj ${tj.length} kaam${col?` · ${fmt(col)} lena`:""}</span>`:`<span class="hchip">🔧 Aaj koi installation nahi</span>`}${late?`<button type="button" class="hchip bad" data-view="kaam"><i class="pulse"></i>${late} kaam time over</button>`:""}${tdl.length?`<span class="hchip">🧾 Aaj ${tdl.length} entry</span>`:""}</div></div>
     <div class="hstats">${t("in","Aaj aaya",fmt(ts.inflow),ts.adv?"Advance "+fmt(ts.adv):"Collection","txn:in")}${t("out","Aaj gaya",fmt(ts.outflow),"Kharcha "+fmt(ts.exp+ts.draw),"txn:out")}${t("","Cash haath me",fmt(cash+st),st?"Staff ke paas "+fmt(st):"Bank/UPI "+fmt(bank),"khata:cash")}${t(lena?"due":"","Lena baaki",fmt(lena),[...L.lena.values()].filter(x=>x.bal>0).length+" party","khata:cust")}</div></section>`}
 function schedMini(){if(!jobsReady)return "";const td=today(),tm2=addDay(td,1);const list=d=>[...jobs.values()].filter(j=>j.status==="open"&&j.dueDate===d).sort((a,b)=>String(a.dueTime||"99").localeCompare(String(b.dueTime||"99")));
   const row=j=>{const p=matPending(j),mo=j.kind==="order"?jobMoney(j):null;const area=String(j.address||"").split(",").slice(-3,-1).join(",").trim()||String(j.address||"").slice(0,30);
@@ -5094,6 +5095,44 @@ function svRec(el){try{if(el.closest("[data-svteam]"))return TM.qEdit&&TM.qEdit.
 /* location picker for a piece row (preset dropdown + custom text) */
 function svLocHTML(r,attrPrefix){const v=String(r.loc||"").toUpperCase();const custom=r._locO||(v&&!SV_LOCS.includes(v));
   return `<div class="svloc"><select ${attrPrefix}|locsel" aria-label="Location"><option value="" ${!v&&!custom?"selected":""}>📍 Location chuno *</option>${SV_LOCS.map(l=>`<option ${l===v?"selected":""}>${l}</option>`).join("")}<option value="__O" ${custom?"selected":""}>Other (likho)…</option></select>${custom?`<input ${attrPrefix}|loc" value="${String(r.loc||"").replace(/"/g,"&quot;")}" placeholder="Location likho (e.g. STUDY ROOM)">`:""}</div>`}
+
+/* ===== 🎤 BOL KE ENTRY (Sagar, 15 Dec 2026) =====
+   Phone ki home screen pe app icon dabake rakho → "Bol ke entry" (ya us shortcut ko alag icon bana lo) → bolo → AI entry banata hai → aap dekh ke Save.
+   Speech: APK me phone ka apna Google voice (SvVoice plugin); Chrome me browser mic; dono na ho to keyboard ka 🎤.
+   Entries "⚡ Jaldi hisaab" wale AI + review se hi bante hain: kuch bhi bina dikhaye save nahi hota. */
+function svVoiceNative(){try{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.isPluginAvailable&&C.isPluginAvailable("SvVoice"))return C.registerPlugin("SvVoice")}catch(_){}return null}
+function svVoiceWeb(){return window.SpeechRecognition||window.webkitSpeechRecognition||null}
+function svVoiceCan(){return !!(svVoiceNative()||svVoiceWeb())}
+let svVoiceRec=null;
+/* listen once; resolves with the text heard ("" if nothing) */
+function svListen(onPart){const N=svVoiceNative();if(N)return N.listen({lang:"hi-IN",prompt:"Bolo… jaise: Aerova se 20 hazaar UPI aaye"}).then(r=>String((r&&r.text)||"").trim()).catch(()=>"");
+  const R=svVoiceWeb();if(!R)return Promise.resolve(null);
+  return new Promise(res=>{let fin="",done=false,t=null;const rec=new R();svVoiceRec=rec;rec.lang="hi-IN";rec.continuous=true;rec.interimResults=true;
+    const end=()=>{if(done)return;done=true;clearTimeout(t);try{rec.stop()}catch(_){}svVoiceRec=null;res(fin.trim())};
+    rec.onresult=e=>{let inter="";for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+" ";else inter+=x[0].transcript}onPart&&onPart((fin+inter).trim());clearTimeout(t);t=setTimeout(end,2600)};
+    rec.onerror=()=>end();rec.onend=()=>end();try{rec.start();t=setTimeout(end,9000)}catch(_){end()}})}
+function svVoiceStop(){try{svVoiceRec&&svVoiceRec.stop()}catch(_){}}
+async function svVoiceInto(r,auto){const ta=r.querySelector("#bkTxt");const st=r.querySelector("#svvSt");if(!ta)return;
+  if(!svVoiceCan()){if(st)st.innerHTML="Is phone me direct mic nahi chala — <b>keyboard ka 🎤</b> dabake bolo, phir “Samjho” dabao.";ta.focus();return}
+  const base=ta.value.trim();r.classList.add("svv-on");if(st)st.innerHTML=`<span class="svvdot"></span> Sun raha hoon… bolna band karo, 2 second me apne aap samjhega`;
+  const txt=await svListen(p=>{ta.value=(base?base+"\n":"")+p});r.classList.remove("svv-on");
+  if(txt===null){if(st)st.textContent="Mic nahi mila — keyboard ka 🎤 use karo";return}
+  if(!txt){if(st)st.textContent="Kuch sunai nahi diya — 🎤 dobara dabao";return}
+  ta.value=(base?base+"\n":"")+txt;if(st)st.textContent="✓ Sun liya · AI samajh raha hai…";
+  if(auto){const go=document.getElementById("bkGo");if(go&&!go.disabled)go.click()}}
+function openVoice(){if(typeof openBulk!=="function")return;if(!sampleFn)return toast("AI load ho raha hai, 2 second baad 🎤 dobara dabao",true);openBulk();
+  const box=document.querySelector("#bkTxt").parentElement;
+  if(!document.getElementById("svvBar")){box.insertAdjacentHTML("afterbegin",`<div id="svvBar" class="svvbar"><button type="button" class="svvmic" data-svvmic="1" aria-label="Bolo">🎤</button><div><b>Bol ke entry</b><span class="sub" id="svvSt">Mic dabao aur bolo — jaise “Aerova Punjab se 20 hazaar UPI aaye, petrol 300 cash Vikas”</span></div></div>`)}
+  setTimeout(()=>svVoiceInto(box,true),250)}
+document.addEventListener("click",e=>{if(e.target.closest("[data-voice]")){e.preventDefault();openVoice();return}const m=e.target.closest("[data-svvmic]");if(m){const box=document.querySelector("#bkTxt");if(!box)return;const host=box.parentElement;if(host.classList.contains("svv-on")){svVoiceStop();return}svVoiceInto(host,true)}});
+/* deep link: …/lekha/#mic (phone home-screen shortcut) */
+function svMicLink(){if(location.hash!=="#mic")return;try{history.replaceState(null,"",location.pathname+location.search)}catch(_){location.hash=""}let n=0;
+  const tryOpen=()=>{n++;const locked=document.body.classList.contains("locked");if(sampleFn&&!locked&&typeof openBulk==="function"){if(typeof view!=="undefined"&&view!=="home"&&typeof setView==="function")setView("home");openVoice();return}if(n<60)setTimeout(tryOpen,500)};setTimeout(tryOpen,600)}
+window.svMicOpen=()=>{location.hash="#mic"};
+window.addEventListener("hashchange",svMicLink);setTimeout(svMicLink,0);
+/* floating 🎤 on the owner Lekha pages (not the team page) */
+(function(){if(!/\/lekha\/(index\.html)?$/.test(location.pathname))return;const add=()=>{if(document.getElementById("svvFab"))return;const b=document.createElement("button");b.type="button";b.id="svvFab";b.className="svvfab";b.setAttribute("data-voice","1");b.setAttribute("aria-label","Bol ke entry");b.innerHTML="🎤<span>Bolo</span>";document.body.appendChild(b)};
+  if(document.body)add();else document.addEventListener("DOMContentLoaded",add)})();
 
 try{window.__svPdf={rcPdf:d=>rcPdf(d),rcCalc:d=>rcCalc(d),lux:d=>rcPdfLux(d),prod:L=>icProdPdf(L),rcRecs,sched:(d,o)=>schedPdf(d,o),jobs,ledger:()=>({bal:[...partyMaps().lena.values()].map(v=>[v.name,v.bal]),clients:clients.list.map(c=>c.name),accs:settings.accounts,acc:active().map(e=>[e.site||e.party,accOf(e)])})}}catch(_){}
 async function rcPdf(d){if(typeof rcPdfLux==="function"&&d.style!=="classic"){try{return await rcPdfLux(d)}catch(e){console.warn("signature pdf",e)}}

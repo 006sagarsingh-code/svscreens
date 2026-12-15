@@ -121,6 +121,9 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add android
           J=android/app/src/main/java/in/svscreens/field; mkdir -p $J; cp native/*.java $J/
+          mkdir -p android/app/src/main/res/xml android/app/src/main/res/values && cp native/shortcuts.xml android/app/src/main/res/xml/shortcuts.xml && cp native/sv_strings.xml android/app/src/main/res/values/sv_strings.xml
+          sed -i '0,/<\/intent-filter>/s##</intent-filter>\n            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />#' android/app/src/main/AndroidManifest.xml
+          grep -n "android.app.shortcuts" android/app/src/main/AndroidManifest.xml
           cp google-services.json android/app/google-services.json
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n    <uses-permission android:name="android.permission.READ_SMS" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' android/app/src/main/AndroidManifest.xml
           grep permission android/app/src/main/AndroidManifest.xml
