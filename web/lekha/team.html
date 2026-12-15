@@ -4329,7 +4329,6 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
     else if(f.combo){icComboParts(r).forEach(pt=>S.push(["» "+pt,IC_HONEY.test(pt)?H_:M_],"|"))}
     if(f.ger)S.push(["» GERMAN MESH 95 GSM",CL.ger.t]);
     if(f.dbl)S.push(["» DOUBLE DOOR · CENTRE OPENING",CL.dbl.t]);if(f.tw)S.push(["» FREEDOM TWO-WAY",CL.tw.t]);
-    {const OPN={LR:"L TO R",RL:"R TO L",HL:"HINGE LEFT",HR:"HINGE RIGHT"}[svU(r.op)];if(OPN&&!f.p4)S.push(["» "+OPN,[0,60,160]])}
     if(f.sleek)S.push(["» 10 MM SLEEK BOTTOM",CL.sleek.t]);if(f.honey&&mix&&!f.combo&&!f.p4&&!f.duet)S.push(["» HONEYCOMB",H_]);
     if(f.out)S.push(["» BAHAR SE AATA HAI",[150,0,0]]);
     {const HLC={gold:[150,105,0],blue:[0,60,160],green:[0,110,40],pink:[170,0,80],grey:[70,70,70]}[r.hl];if(HLC&&typeof RC_HL!=="undefined"&&RC_HL[r.hl])S.push(["» "+RC_HL[r.hl].n.toUpperCase()+" MARK",HLC])}
@@ -4383,7 +4382,7 @@ async function icProdPdf(L){const J=await loadJsPDF();const doc=new J({unit:"mm"
       /* left stripe: what kind of piece */
       {const sc=f.fixed?CL.fixed.t:(f.duet||f.combo||(f.p4&&f.P.s!==f.P.m))?CL.honey.t:f.ger?CL.ger.t:f.p4?K:({gold:[150,105,0],blue:[0,60,160],green:[0,110,40],pink:[170,0,80],grey:[70,70,70]}[r.hl]||null);if(sc){doc.setFillColor(...sc);doc.rect(M,y,f.fixed?2.2:1.6,rh,"F")}}
       const mid=y+rh/2+1.5;let x=M;F("bold",10);T(pp.lab,x+cols[0][1]/2+0.6,pp.of?mid-1:mid,{align:"center"});if(pp.of){F("normal",5.8,G1);T(pp.of,x+cols[0][1]/2+0.6,mid+2.8,{align:"center"})}x+=cols[0][1];
-      const nm=r._nm,tl=r._tl;const blockH=nm.length*3.4+tl.length*3.25;const by=y+(rh-blockH)/2+2.9;F("bold",8.2,f.fixed?CL.fixed.t:K);T(nm,x+1.5,by);
+      const nm=r._nm,tl=r._tl;const blockH=nm.length*3.4+tl.length*3.25;const by=y+(rh-blockH)/2+2.9;F("bold",8.2,f.fixed?CL.fixed.t:K);if(f.p4||f.combo||f.duet){/* 4-panel / combo / duet: HONEYCOMB aur MESH naam me hi rang se */nm.forEach((ln_,q)=>{let tx=x+1.5;F("bold",8.2);const sp=Math.max(0.9,doc.getTextWidth("A A")-doc.getTextWidth("AA"));String(ln_).split(" ").filter(Boolean).forEach(wd=>{wd.split(/(HONEYCOMB|MESH)/).forEach(pt=>{if(!pt)return;F("bold",8.2,pt==="HONEYCOMB"?CL.honey.t:pt==="MESH"?CL.mesh.t:K);doc.text(pt,tx,by+q*3.4);tx+=doc.getTextWidth(pt)});tx+=sp})})}else T(nm,x+1.5,by);
       tl.forEach((ln_,q)=>{let tx=x+1.5;const ty=by+nm.length*3.4-0.2+q*3.25;ln_.forEach(([t,c],q2)=>{const nx=ln_[q2+1];tx+=lab(t,tx,ty,c,TAGSZ)+(nx&&!/^»/.test(nx[0])?1.3:2.4)})});x+=cols[1][1];
       {const odd=oddMT(MT[i])||f.out;const mf=r._mf;const c=f.out?CL.multi.t:f.fixed?CL.fixed.t:f.ger?CL.ger.t:(f.duet||f.combo||f.k==="honey"||(f.p4&&f.P.s==="H"))?CL.honey.t:odd?CL.multi.t:K;
         if(mf){F("bold",mf.fs,c);T(mf.L,x+1.5,y+(rh-mf.L.length*3.4)/2+2.7)}else{F("bold",9,G1);T("-",x+1.5,y+rh/2+1.4)}}x+=cols[2][1];
