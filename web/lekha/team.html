@@ -1835,7 +1835,7 @@ function dashHtml(){
   ${fuCard()}
   <div class="vhead dsub"><h2>${mLabel(curMonth)} · business</h2></div>
   <div class="kpis">
-    ${kpi("Profit (andaza)",`<span class="${s.profit<0?"neg":""}">${fmt(s.profit)}</span>`,`Sale ${fmt(s.sales)} − material − kharche`,"report","hero")}
+    ${!(s.purchases>0)&&!(s.exp>0)&&s.sales>0?kpi("Profit (andaza)",`<span class="muted">—</span>`,`⚠️ Is mahine material/kharcha 0 hai – pehle kharcha daalo, tab profit sahi dikhega`,"report","hero"):kpi("Profit (andaza)",`<span class="${s.profit<0?"neg":""}">${fmt(s.profit)}</span>`,`Sale ${fmt(s.sales)} − material − kharche`,"report","hero")}
     ${(()=>{const bk=bookingStats(curMonth),pb=pendingBook();return kpi("Order booking",fmt(bk.v),`${bk.n} naye order${bk.cxn?` · ${bk.cxn} cancel`:""} · ${pb.n} pending (${fmt(pb.v)})`,"kaam")})()}
     ${kpi("Sale (kaam complete)",fmt(s.sales),`${s.n} kaam lage${s.gst?` · GST alag ${fmt(s.gst)}`:""}`,"register")}
     ${kpi("Kharche",fmt(s.exp),s.draw?`+ ${fmt(s.draw)} ghar nikasi`:"Petrol, porter, labour…","khata:head")}
@@ -2301,7 +2301,7 @@ function renderReport(){
       <tr class="tot"><td>Gross bachat</td><td class="amt">${fmt(s.gross)}</td></tr>
       ${s.other?`<tr><td>+ Doosri aamdani (zabt advance, manual, cash zyada)</td><td class="amt">${fmt(s.other)}</td></tr>`:""}
       <tr><td>− Kharche</td><td class="amt">${fmt(s.exp)}</td></tr>
-      <tr class="tot big"><td>Profit (andaza)</td><td class="amt ${s.profit<0?"neg":"pos"}">${fmt(s.profit)}</td></tr>
+      <tr class="tot big"><td>Profit (andaza)</td><td class="amt ${s.profit<0?"neg":"pos"}">${!(s.purchases>0)&&!(s.exp>0)&&s.sales>0?`— <div class="sub" style="font-weight:600">⚠️ Material/kharcha 0 – pehle daalo</div>`:fmt(s.profit)}</td></tr>
       <tr><td>Margin</td><td class="amt">${margin}</td></tr>
       <tr><td>Ghar / personal nikasi</td><td class="amt">${fmt(s.draw)}</td></tr>
     </tbody></table></div>
@@ -4253,9 +4253,10 @@ function svCols(r){const L=svLayers(r);const has=k=>r[k]!=null&&String(r[k]).tri
   else if(L.f)out.f=p.slice(1).join(" / ");else if(L.m)out.m=p.slice(1).join(" / ");return out}
 function svColCompose(r){const c={p:svU(r.cP).trim(),m:svU(r.cM).trim(),f:svU(r.cF).trim(),n:svU(r.cN).trim()};const L=svLayers(r);return [c.p,L.m?c.m:"",L.f?c.f:"",L.n?c.n:""].filter(Boolean).join(" / ")}
 function svColInit(r){if(r._ci)return;const c=svCols(r);if(r.cP==null)r.cP=c.p;if(r.cM==null)r.cM=c.m;if(r.cF==null)r.cF=c.f;if(r.cN==null)r.cN=c.n||"";r._ci=1}
-/* default rate for the row's product */
+/* default rate for the row's product (owner, 16 Dec 2026: Duet 475 / 500 / 585 by mesh; Invisible Grill from ₹130/sq ft; Fixed mesh no fixed rate) */
+const SV_DUET_RATE={poly:475,pet:500,ss:585};const SV_GRILL_RATE=130;
 function svDefRate(r,band){const k=svKind(r);const B=typeof TM_BANDS!=="undefined"?TM_BANDS:(typeof RC_BANDS!=="undefined"?RC_BANDS:[]);const f=rx=>{const b=B.find(b=>rx.test(b[0]));return b?Number(b[1]):0};
-  if(k==="door"||k==="window"||k==="fixed")return svMeshRate(svRowMesh(r,band)||"poly");if(k==="honey")return f(/^HONEYCOMB CELLULAR FABRIC  /);if(k==="duet")return f(/^DUET/);
+  if(k==="fixed")return 0;/* fixed mesh: rate tay nahi – har baar haath se */if(k==="door"||k==="window")return svMeshRate(svRowMesh(r,band)||"poly");if(k==="honey")return f(/^HONEYCOMB CELLULAR FABRIC  /);if(k==="duet"){const dm=SV_DUET_RATE[svRowMesh(r,band)||""];return dm||f(/^DUET/)}if(k==="grill")return SV_GRILL_RATE;
   if(k==="sec")return /CRYSTAL/.test(svU(r.d))?f(/^SECURITY MESH \+ CRYSTAL/)||1000:f(/^SECURITY METAL/);if(k==="cry")return f(/^CRYSTAL/);return 0}
 /* openings that make sense for the product */
 function svOpenings(r){const k=svKind(r);const S=[["LR","Single door · L → R"],["RL","Single door · R → L"]],Cc=["C","Double door · centre opening"],TW=["TW","Freedom · two-way"],P4=["4P","4-panel (no centre bar)"];
@@ -8224,8 +8225,8 @@ function tmQRow(d){const band=TM_BANDS.find(b=>b[0]===d.band)||TM_BANDS[0];const
 /* one change in a piece's product / mesh / opening / 4-panel / floor / colours — returns true when the card must be redrawn */
 function tmRowSet(r,f,v,d){if(f==="prod"){if(r.d===v)return false;const old=svDefRate(r,d.band);r.d=v;const p=SV_PROD.find(x=>x.n===v);if(p&&p.m)r.mt=p.m;else if(p&&["fixed","duet"].includes(p.k)){if(!svMk(r.mt))r.mt=svMeshOf(d.band)||"poly"}else if(p)delete r.mt;
     if(r.op&&!svOpenings(r).some(o=>o[0]===r.op))r.op="";if(r.op!=="4P"){delete r.p4s;delete r.p4m}if(r.var==="SLEEK"&&!svCanSleek(r))r.var="";if(r.var==="FROSTED"&&svKind(r)!=="cry")r.var="";
-    const nd=svDefRate(r,d.band);if(nd&&(!Number(r.r)||Number(r.r)===old))r.r=String(nd);delete r.min;if(svLayers(r).m&&!r.cM)r.cM="BLACK";if(svLayers(r).n&&!r.cN)r.cN="CLEAR";r.col=svColCompose(r);return true}
-  if(f==="mt"){if(r.mt===v)return false;const old=svDefRate(r,d.band);r.mt=v;const nd=svDefRate(r,d.band);if(svKind(r)!=="duet"&&nd&&(!Number(r.r)||Number(r.r)===old))r.r=String(nd);return true}
+    const nd=svDefRate(r,d.band);if(nd&&(!Number(r.r)||Number(r.r)===old))r.r=String(nd);else if(!nd&&Number(r.r)===old)r.r="";delete r.min;if(svLayers(r).m&&!r.cM)r.cM="BLACK";if(svLayers(r).n&&!r.cN)r.cN="CLEAR";r.col=svColCompose(r);return true}
+  if(f==="mt"){if(r.mt===v)return false;const old=svDefRate(r,d.band);r.mt=v;const nd=svDefRate(r,d.band);if(nd&&(!Number(r.r)||Number(r.r)===old))r.r=String(nd);return true}
   if(f==="op"){if(String(r.op||"")===v)return false;r.op=v;if(v==="4P"){const h=svKind(r)==="honey";if(!r.p4s)r.p4s=h?"H":"M";if(!r.p4m)r.p4m=h?"H":"M"}else{delete r.p4s;delete r.p4m}if(svLayers(r).m&&!r.cM)r.cM="BLACK";if(svLayers(r).m&&!svMeshNamed(r)&&!svMk(r.mt))r.mt=svMeshOf(d.band)||"";r.col=svColCompose(r);return true}
   if(f==="p4s"||f==="p4m"){if(r[f]===v)return false;r[f]=v;const L=svLayers(r);if(L.m&&!r.cM)r.cM="BLACK";if(L.m&&!svMeshNamed(r)&&!svMk(r.mt))r.mt=svMeshOf(d.band)||"";r.col=svColCompose(r);return true}
   if(f==="flsel"){if(v==="__O"){r._oFl=1;r.fl=""}else{r._oFl=0;r.fl=v}return true}
@@ -8523,7 +8524,7 @@ function askWho(){if(sheetOpen)return;openSheet({title:"Aap kaun ho?",body:`<p>I
   function drawBell(){if(!bell)return;const n=unread();bell.querySelector("b").textContent=n>99?"99+":n||"";bell.classList.toggle("on",n>0)}
   function markRead(id){if(!me||!items[id]||items[id].read)return;items[id].read=1;db().ref(`notif/${me}/${id}/read`).set(1).catch(()=>{});drawBell()}
   function waLink(n){const p=String(n.wa||"").replace(/\D/g,"").slice(-10);return p.length===10?`https://wa.me/91${p}?text=${encodeURIComponent(n.title+"\n"+n.body)}`:`https://wa.me/?text=${encodeURIComponent(n.title+"\n"+n.body)}`}
-  function centre(){const L=Object.entries(items).sort((a,b)=>b[1].at-a[1].at).slice(0,60);const o=document.createElement("div");o.className="svnC";
+  function centre(){const seen=new Set();const L=Object.entries(items).sort((a,b)=>b[1].at-a[1].at).filter(([id,n])=>{const k=(n.title||"")+"|"+(n.body||"");if(seen.has(k)){if(!n.read)markRead(id);return false}seen.add(k);return true}).slice(0,60);const o=document.createElement("div");o.className="svnC";
     o.innerHTML=`<div class="svnP"><div class="svnH"><b>🔔 Notifications</b><span><button type="button" data-all>Sab padh liya</button><button type="button" data-x>✕</button></span></div><div class="svnL">${L.length?L.map(([id,n])=>`<div class="svnI ${n.read?"":"u"}"><button type="button" class="svnO" data-o="${id}"><b>${esc(n.title)}</b><em>${esc(n.body)}</em><small>${ago(n.at)}</small></button><a class="svnW" target="_blank" rel="noopener" href="${waLink(n)}" title="WhatsApp">💬</a></div>`).join(""):`<p class="svnE">Abhi koi notification nahi</p>`}</div></div>`;
     o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-x]")){o.remove();return}if(e.target.closest("[data-all]")){for(const id in items)markRead(id);o.remove();return}const b=e.target.closest("[data-o]");if(b){const n=items[b.dataset.o];markRead(b.dataset.o);o.remove();open(n.url)}});document.body.appendChild(o)}
   function mountBell(){if(bell||inFrame)return;bell=document.createElement("button");bell.type="button";bell.id="svnBell";if(/\/lekha\//.test(location.pathname))bell.style.cssText="top:auto;right:auto;left:10px;bottom:calc(132px + env(safe-area-inset-bottom,0px))";bell.innerHTML="🔔<b></b>";bell.onclick=centre;document.body.appendChild(bell);drawBell()}

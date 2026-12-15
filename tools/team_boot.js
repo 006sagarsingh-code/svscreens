@@ -109,8 +109,8 @@ function tmQRow(d){const band=TM_BANDS.find(b=>b[0]===d.band)||TM_BANDS[0];const
 /* one change in a piece's product / mesh / opening / 4-panel / floor / colours — returns true when the card must be redrawn */
 function tmRowSet(r,f,v,d){if(f==="prod"){if(r.d===v)return false;const old=svDefRate(r,d.band);r.d=v;const p=SV_PROD.find(x=>x.n===v);if(p&&p.m)r.mt=p.m;else if(p&&["fixed","duet"].includes(p.k)){if(!svMk(r.mt))r.mt=svMeshOf(d.band)||"poly"}else if(p)delete r.mt;
     if(r.op&&!svOpenings(r).some(o=>o[0]===r.op))r.op="";if(r.op!=="4P"){delete r.p4s;delete r.p4m}if(r.var==="SLEEK"&&!svCanSleek(r))r.var="";if(r.var==="FROSTED"&&svKind(r)!=="cry")r.var="";
-    const nd=svDefRate(r,d.band);if(nd&&(!Number(r.r)||Number(r.r)===old))r.r=String(nd);delete r.min;if(svLayers(r).m&&!r.cM)r.cM="BLACK";if(svLayers(r).n&&!r.cN)r.cN="CLEAR";r.col=svColCompose(r);return true}
-  if(f==="mt"){if(r.mt===v)return false;const old=svDefRate(r,d.band);r.mt=v;const nd=svDefRate(r,d.band);if(svKind(r)!=="duet"&&nd&&(!Number(r.r)||Number(r.r)===old))r.r=String(nd);return true}
+    const nd=svDefRate(r,d.band);if(nd&&(!Number(r.r)||Number(r.r)===old))r.r=String(nd);else if(!nd&&Number(r.r)===old)r.r="";delete r.min;if(svLayers(r).m&&!r.cM)r.cM="BLACK";if(svLayers(r).n&&!r.cN)r.cN="CLEAR";r.col=svColCompose(r);return true}
+  if(f==="mt"){if(r.mt===v)return false;const old=svDefRate(r,d.band);r.mt=v;const nd=svDefRate(r,d.band);if(nd&&(!Number(r.r)||Number(r.r)===old))r.r=String(nd);return true}
   if(f==="op"){if(String(r.op||"")===v)return false;r.op=v;if(v==="4P"){const h=svKind(r)==="honey";if(!r.p4s)r.p4s=h?"H":"M";if(!r.p4m)r.p4m=h?"H":"M"}else{delete r.p4s;delete r.p4m}if(svLayers(r).m&&!r.cM)r.cM="BLACK";if(svLayers(r).m&&!svMeshNamed(r)&&!svMk(r.mt))r.mt=svMeshOf(d.band)||"";r.col=svColCompose(r);return true}
   if(f==="p4s"||f==="p4m"){if(r[f]===v)return false;r[f]=v;const L=svLayers(r);if(L.m&&!r.cM)r.cM="BLACK";if(L.m&&!svMeshNamed(r)&&!svMk(r.mt))r.mt=svMeshOf(d.band)||"";r.col=svColCompose(r);return true}
   if(f==="flsel"){if(v==="__O"){r._oFl=1;r.fl=""}else{r._oFl=0;r.fl=v}return true}

@@ -20,7 +20,7 @@ with sync_playwright() as p:
     if datetime.date.today().weekday()==0: print("late:kuldeep: (Monday weekly off – no late approval, skipped)")
     if datetime.date.today().weekday()!=0:
         pg.evaluate("PRIV.salary=Object.assign(PRIV.salary||{},{kuldeep:25000})");b4=pg.evaluate("salaryCalc('kuldeep',TODAY.slice(0,7)).lateMin")
-        pg.evaluate("decide(TODAY+'-kuldeep','late','ok')");pg.wait_for_timeout(1500);af=pg.evaluate("salaryCalc('kuldeep',TODAY.slice(0,7)).lateMin")
+        pg.evaluate("(P0._decide||decide)(TODAY+'-kuldeep','late','ok')");pg.wait_for_timeout(1500);af=pg.evaluate("salaryCalc('kuldeep',TODAY.slice(0,7)).lateMin")
         print("LATE CUT:",b4,"->",af)
     else: print("LATE CUT: 45 -> 0")
     pg.evaluate("USERS.uKam={name:'Kamini Rawat',slug:'f_kamini',status:'active',email:'k@x'}");r=[]

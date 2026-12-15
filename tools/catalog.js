@@ -59,9 +59,10 @@ function svCols(r){const L=svLayers(r);const has=k=>r[k]!=null&&String(r[k]).tri
   else if(L.f)out.f=p.slice(1).join(" / ");else if(L.m)out.m=p.slice(1).join(" / ");return out}
 function svColCompose(r){const c={p:svU(r.cP).trim(),m:svU(r.cM).trim(),f:svU(r.cF).trim(),n:svU(r.cN).trim()};const L=svLayers(r);return [c.p,L.m?c.m:"",L.f?c.f:"",L.n?c.n:""].filter(Boolean).join(" / ")}
 function svColInit(r){if(r._ci)return;const c=svCols(r);if(r.cP==null)r.cP=c.p;if(r.cM==null)r.cM=c.m;if(r.cF==null)r.cF=c.f;if(r.cN==null)r.cN=c.n||"";r._ci=1}
-/* default rate for the row's product */
+/* default rate for the row's product (owner, 16 Dec 2026: Duet 475 / 500 / 585 by mesh; Invisible Grill from ₹130/sq ft; Fixed mesh no fixed rate) */
+const SV_DUET_RATE={poly:475,pet:500,ss:585};const SV_GRILL_RATE=130;
 function svDefRate(r,band){const k=svKind(r);const B=typeof TM_BANDS!=="undefined"?TM_BANDS:(typeof RC_BANDS!=="undefined"?RC_BANDS:[]);const f=rx=>{const b=B.find(b=>rx.test(b[0]));return b?Number(b[1]):0};
-  if(k==="door"||k==="window"||k==="fixed")return svMeshRate(svRowMesh(r,band)||"poly");if(k==="honey")return f(/^HONEYCOMB CELLULAR FABRIC  /);if(k==="duet")return f(/^DUET/);
+  if(k==="fixed")return 0;/* fixed mesh: rate tay nahi – har baar haath se */if(k==="door"||k==="window")return svMeshRate(svRowMesh(r,band)||"poly");if(k==="honey")return f(/^HONEYCOMB CELLULAR FABRIC  /);if(k==="duet"){const dm=SV_DUET_RATE[svRowMesh(r,band)||""];return dm||f(/^DUET/)}if(k==="grill")return SV_GRILL_RATE;
   if(k==="sec")return /CRYSTAL/.test(svU(r.d))?f(/^SECURITY MESH \+ CRYSTAL/)||1000:f(/^SECURITY METAL/);if(k==="cry")return f(/^CRYSTAL/);return 0}
 /* openings that make sense for the product */
 function svOpenings(r){const k=svKind(r);const S=[["LR","Single door · L → R"],["RL","Single door · R → L"]],Cc=["C","Double door · centre opening"],TW=["TW","Freedom · two-way"],P4=["4P","4-panel (no centre bar)"];

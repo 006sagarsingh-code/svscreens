@@ -892,10 +892,14 @@ function openAdd(pre){pre=pre||{};
   $("mask").classList.add("on");$("acan").onclick=closeSheet;
   if(pre.inst){const f=CFG.execs.find(e=>e.kind==="install");if(f&&!pre.slug)$("ae").value=f.slug}
   $("dT").onclick=()=>$("ad").value=TODAY;$("dK").onclick=()=>$("ad").value=TOMORROW;$("dP").onclick=()=>$("ad").value=addDays(TODAY,2);
-  $("asub").onclick=async()=>{const slug=$("ae").value,date=$("ad").value||TODAY,mob=$("am").value.trim(),addr=$("aa").value.trim();if(!mob||!addr){$("aerr").textContent="Mobile and address are required";return}
+  $("asub").onclick=async()=>{const slug=$("ae").value,date=$("ad").value||TODAY,addr=$("aa").value.trim();const mob=$("am").value.replace(/\D/g,"").replace(/^(91|0)(?=\d{10}$)/,"");if(!mob||!addr){$("aerr").textContent="Mobile and address are required";return}
+    if(!/^[6-9]\d{9}$/.test(mob)){$("aerr").textContent="Mobile 10 digit ka sahi number chahiye (6/7/8/9 se shuru)";return}
+    if(!P0.okDate(date)){$("aerr").textContent="Date sahi nahi hai";return}
     if(date<TODAY){$("aerr").textContent="Date cannot be in the past";return}
-    {const m10=mob.replace(/\D/g,"").slice(-10);const dup=Object.entries(ROUTES).filter(([k,r])=>k.startsWith(date+"-")&&(r.stops||[]).some(x=>!x.cancelled&&!x.movedTo&&String(x.mob||"").replace(/\D/g,"").slice(-10)===m10)).map(([k])=>(execBy(k.slice(date.length+1))||{}).name||k);
-     if(m10.length===10&&dup.length&&!confirm(`Ye customer (${m10}) ${niceDay(date)} ko pehle se ${dup.join(", ")} ki list me hai. Phir bhi dobara add karein?`))return}
+    {const m10=mob;const hits=[];Object.entries(ROUTES).forEach(([k,r])=>{if(!k.startsWith(date+"-"))return;(r.stops||[]).forEach(x=>{if(x&&!x.cancelled&&!x.movedTo&&String(x.mob||"").replace(/\D/g,"").slice(-10)===m10)hits.push({x,slug:k.slice(date.length+1)})})});
+     if(hits.length&&window.__addDupOk!==m10+"|"+date){const h0=hits[0];$("aerr").innerHTML=`<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px;color:#7c2d12;font-weight:600">Ye customer (${esc(m10)}) ${esc(niceDay(date))} ko pehle se <b>${esc(hits.map(o=>(execBy(o.slug)||{}).name||o.slug).join(", "))}</b> ki list me hai.<div style="display:flex;gap:8px;margin-top:8px"><button class="mini" id="adOpen">Purana kholo</button><button class="mini" id="adAny" style="background:#7c2d12;color:#fff;border-color:#7c2d12">Phir bhi add karo</button></div></div>`;
+       $("adOpen").onclick=()=>{closeSheet();setTimeout(()=>openEdit(h0.x.id),60)};$("adAny").onclick=()=>{window.__addDupOk=m10+"|"+date;$("asub").click()};return}
+     window.__addDupOk=null}
     const lk=$("al").value.trim();const m=lk.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);const inst=isInst(slug),prod=$("apr").value;
     const s={id:date+"_"+Date.now().toString(36),name:$("an").value.trim()||("Naam nahi · "+landName(addr)),mob,tel:"+91"+mob.replace(/\D/g,"").slice(-10),addr,work:$("aw").value.trim()||(inst?prod+" – installation":"Site inspection + measurement + samples"),product:prod,time:$("at").value.trim()||"Time to be confirmed",added:date===TODAY,priority:$("ap").checked};
     if(m)s.ll=[parseFloat(m[1]),parseFloat(m[2])];if(/^https:\/\//.test(lk))s.link=lk;const cv=$("ac").value.replace(/\D/g,"");if(cv)s.charge=+cv;if(/COMPLAINT/.test(prod)){s.work="COMPLAINT / Service – "+s.work;delete s.product}if(pre.src)s.src=pre.src;const af=afterOf(s.time);if(af)s.after=af;
@@ -904,9 +908,9 @@ function openAdd(pre){pre=pre||{};
       ROUTES[date+"-"+slug]=ROUTES[date+"-"+slug]||{exec:slug,date,start:CFG.defaultStart,stops:[]};if(!ROUTES[date+"-"+slug].stops.some(x=>x.id===s.id))ROUTES[date+"-"+slug].stops=ROUTES[date+"-"+slug].stops.concat([s]);
       toast(`✅ Added for ${execBy(slug).name} – ${niceDay(date)}`);
       const xp=((CONF.phones||{})[slug]||"").replace(/\D/g,"");const arr=arrOf(slug,date,s.id)||hm(CFG.defaultStart)+30;
-      let h=`<h2>📤 Send confirmations</h2><div class="hint">Confirm instantly so the customer is always informed.</div><a class="sbtn" data-sent="${esc(s.id)}|book" style="display:block;text-align:center;text-decoration:none;background:#16a34a;margin-bottom:8px" href="${wa(s.tel,msgBooked(slug,s,date,arr))}" target="_blank" rel="noopener">💬 "${inst?"Installation":"Visit"} booked" message to customer</a>`;
-      if(xp)h+=`<a class="sbtn" style="display:block;text-align:center;text-decoration:none;background:#0f172a;margin-bottom:8px" href="${wa(xp,`*NEW ${inst?"INSTALLATION":"VISIT"} ASSIGNED* – ${execBy(slug).name}\nDate: ${niceDay(date)}\nCustomer: ${s.name} – ${s.mob}\nAddress: ${s.addr}\nTime: ${s.time}\nWork: ${s.work}${s.link?"\nLocation: "+s.link:s.ll?"\nLocation: https://maps.google.com/?q="+s.ll.join(","):""}${s.priority?"\nPRIORITY – visit first":""}\n\nIt has been added to your route in the app.`)}" target="_blank" rel="noopener">📲 Notify ${esc(execBy(slug).name)}</a>`;
-      h+=`<button class="cbtn" id="waSk2">Done ✓</button>`;$("sheet").innerHTML=h;$("mask").classList.add("on");$("waSk2").onclick=()=>{closeSheet();render()};bindSent();
+      let h=`<h2>✅ ${inst?"Installation":"Visit"} add ho gayi</h2><div class="hint">${esc(execBy(slug).name)} · ${esc(niceDay(date))}. Message bhejna ho to neeche ke chhote buttons.</div><button class="sbtn" id="waSk2">Done ✓</button><div style="height:12px"></div><a class="cbtn" data-sent="${esc(s.id)}|book" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;font-size:13px" href="${wa(s.tel,msgBooked(slug,s,date,arr))}" target="_blank" rel="noopener">💬 "${inst?"Installation":"Visit"} booked" message to customer</a>`;
+      if(xp)h+=`<a class="cbtn" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;font-size:13px" href="${wa(xp,`*NEW ${inst?"INSTALLATION":"VISIT"} ASSIGNED* – ${execBy(slug).name}\nDate: ${niceDay(date)}\nCustomer: ${s.name} – ${s.mob}\nAddress: ${s.addr}\nTime: ${s.time}\nWork: ${s.work}${s.link?"\nLocation: "+s.link:s.ll?"\nLocation: https://maps.google.com/?q="+s.ll.join(","):""}${s.priority?"\nPRIORITY – visit first":""}\n\nIt has been added to your route in the app.`)}" target="_blank" rel="noopener">📲 Notify ${esc(execBy(slug).name)}</a>`;
+      $("sheet").innerHTML=h;$("mask").classList.add("on");$("waSk2").onclick=()=>{closeSheet();render()};bindSent();
     }catch(e){$("asub").disabled=false;$("aerr").textContent="Could not save"}};
 }
 function afterOf(tm){tm=String(tm||"");const m=tm.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);if(!/baad|after/i.test(tm)||!m)return null;const h=(+m[1]%12)+(/pm/i.test(m[3])?12:0);return String(h).padStart(2,"0")+":"+(m[2]||"00")}
@@ -944,13 +948,11 @@ function openResch(id){const o=stopById(id);if(!o)return;const {s,date,slug}=o,k
   $("mask").classList.add("on");$("rcan").onclick=closeSheet;let R="";
   document.querySelectorAll(".rr").forEach(c=>c.onclick=()=>{document.querySelectorAll(".rr").forEach(x=>x.classList.remove("on"));c.classList.add("on");R=c.dataset.r});
   $("rsub").onclick=async()=>{const reason=$("rro").value.trim()||R,nd=$("rd").value,ns=$("re").value;if(!reason){$("rerr").textContent="Select a reason";return}if(!nd||nd<TODAY){$("rerr").textContent="Select a valid date";return}
-    $("rsub").disabled=true;const ns2=Object.assign({},s,{id:nd+"_"+Date.now().toString(36),time:$("rt").value.trim()||s.time,added:nd===TODAY,resch:{from:date,reason}});delete ns2.carry;delete ns2.movedTo;
-    try{const oref=db.doc("routes/"+date+"-"+slug),os=await oref.get();await oref.update({stops:(os.data().stops||[]).map(x=>x.id===s.id?Object.assign({},x,{movedTo:nd,movedWhy:reason}):x)});
-      const nref=db.doc("routes/"+nd+"-"+ns),nsn=await nref.get();if(nsn.exists)await nref.update({stops:(nsn.data().stops||[]).concat([ns2])});else await nref.set({exec:ns,date:nd,start:CFG.defaultStart,stops:[ns2]});
-      ROUTES[nd+"-"+ns]=ROUTES[nd+"-"+ns]||{exec:ns,date:nd,start:CFG.defaultStart,stops:[]};ROUTES[nd+"-"+ns].stops=(ROUTES[nd+"-"+ns].stops||[]).concat([ns2]);
+    $("rsub").disabled=true;
+    try{const nid=await P0.move(s.id,nd,ns,reason,{time:$("rt").value.trim()||""});const ns2=(stopById(nid)||{}).s||Object.assign({},s,{id:nid});
       const arr=arrOf(ns,nd,ns2.id)||hm(CFG.defaultStart)+30;
-      $("sheet").innerHTML=`<h2>✅ Moved to ${niceDay(nd)}</h2><div class="hint">Now send the customer the apology message.</div><a class="sbtn" data-sent="${esc(ns2.id)}|resch" style="display:block;text-align:center;text-decoration:none;background:#dc2626" href="${wa(s.tel,msgResch(ns,ns2,nd,arr,reason))}" target="_blank" rel="noopener">💬 Send message to customer</a><button class="cbtn" id="rdn">Done ✓</button>`;$("rdn").onclick=()=>{closeSheet();render()};bindSent();
-    }catch(e){$("rsub").disabled=false;$("rerr").textContent="Could not save"}};
+      $("sheet").innerHTML=`<h2>✅ Moved to ${niceDay(nd)}</h2><div class="hint">Visit ${esc(execBy(ns).name)} ke ${niceDay(nd)} wale route me hai. Customer ko message bhejna ho to neeche ka chhota button.</div><button class="sbtn" id="rdn">Done ✓</button>${/^\d{10}$/.test(String(s.mob||""))?`<a class="cbtn" data-sent="${esc(ns2.id)}|resch" style="display:block;text-align:center;text-decoration:none;margin-top:10px;font-size:13px" href="${wa(s.tel,msgResch(ns,ns2,nd,arr,reason))}" target="_blank" rel="noopener">💬 Customer ko message bhejo</a>`:`<div class="sub" style="text-align:center;margin-top:10px">📵 Phone number nahi hai – message nahi ja sakta</div>`}`;$("rdn").onclick=()=>{closeSheet();render()};bindSent();
+    }catch(e){$("rsub").disabled=false;$("rerr").textContent=(e&&e.message)||"Could not save"}};
 }
 function openPins(){
   const ph=CONF.phones||{};
@@ -1013,7 +1015,7 @@ function renderAtt(){
   if(!isOwner){view="login";return render()}
   let h=`<div class="live anim"><div class="who"><span>📅 ATTENDANCE & SALARY</span><button id="back">← More</button></div><div style="margin-top:8px"><input type="month" id="am2" value="${ATT_MONTH}" style="width:auto;padding:6px 10px"></div><div class="nx" style="margin-top:6px">IN = Start Day · OUT = Close Day · all data saved in the cloud</div></div>`;
   h+=`<div class="card anim"><div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Present</th><th>Late</th><th>Avg IN</th><th>Total hrs</th><th>KM</th><th>Sites</th><th>Orders</th><th>Conv.</th></tr></thead><tbody>`;
-  CFG.execs.forEach(E=>{const R=attRows(E.slug,ATT_MONTH);const avg=R.length?R.reduce((a,x)=>a+x.inM,0)/R.length:null;const hrs=R.reduce((a,x)=>a+(x.hrs||0),0);
+  CFG.execs.filter(E=>!isBoss(E.slug)).forEach(E=>{const R=attRows(E.slug,ATT_MONTH);const avg=R.length?R.reduce((a,x)=>a+x.inM,0)/R.length:null;const hrs=R.reduce((a,x)=>a+(x.hrs||0),0);
     h+=`<tr style="cursor:pointer" data-who="${E.slug}"><td><b style="color:${E.color}">${esc(E.name)}</b></td><td>${R.length}</td><td>${R.filter(x=>x.late).length?`<span class="d r">${R.filter(x=>x.late).length}</span>`:"0"}</td><td>${avg!=null?fmt(avg):"–"}</td><td>${hrs?hrs.toFixed(1):"–"}</td><td>${Math.round(R.reduce((a,x)=>a+x.km,0))}</td><td>${R.reduce((a,x)=>a+x.sites,0)}</td><td>${isInst(E.slug)?"–":R.reduce((a,x)=>a+x.ord,0)}</td><td>${(()=>{const si=R.reduce((a,x)=>a+x.sites,0),o=R.reduce((a,x)=>a+x.ord,0);return isInst(E.slug)||!si?"–":Math.round(o/si*100)+"%"})()}</td></tr>`});
   h+=`</tbody></table></div><div class="sub" style="margin-top:6px">Tap a name for daily details</div><button class="obtn" id="csv" style="width:100%;margin-top:10px">⬇️ Download month (CSV / Excel)</button></div>`;
   h+=approvalsHTML();h+=leaveApprHTML();
@@ -1023,7 +1025,7 @@ function renderAtt(){
   $("view").innerHTML=h;
   bindAppr();bindLeaves();$("back").onclick=()=>{view="more";render()};bindPayroll(ATT_MONTH);$("am2").onchange=e=>{ATT_MONTH=e.target.value||TODAY.slice(0,7);render()};
   document.querySelectorAll("[data-who]").forEach(r=>r.onclick=()=>{ATT_WHO=r.dataset.who;render()});
-  $("csv").onclick=()=>{const L=[["Name","Date","IN","OUT","Hours","Late (min)","Late reason","KM","Sites","Orders","IN location"]];CFG.execs.forEach(E=>attRows(E.slug,ATT_MONTH).forEach(x=>L.push([E.name,x.date,fmt(x.inM),x.outM!=null?fmt(x.outM):"",x.hrs!=null?x.hrs.toFixed(2):"",x.late,noEmo(x.reason),Math.round(x.km),x.sites,x.ord,x.loc])));
+  $("csv").onclick=()=>{const L=[["Name","Date","IN","OUT","Hours","Late (min)","Late reason","KM","Sites","Orders","IN location"]];CFG.execs.filter(E=>!isBoss(E.slug)).forEach(E=>attRows(E.slug,ATT_MONTH).forEach(x=>L.push([E.name,x.date,fmt(x.inM),x.outM!=null?fmt(x.outM):"",x.hrs!=null?x.hrs.toFixed(2):"",x.late,noEmo(x.reason),Math.round(x.km),x.sites,x.ord,x.loc])));
     const csv="﻿"+L.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");(async()=>{try{const dl=await claude.use("downloads");if(!dl){toast("Download not available here");return}await dl.save({filename:`SV-Screens-Attendance-${ATT_MONTH}.csv`,data:csv})}catch(e){toast("Download cancelled")}})()};
 }
 
@@ -1152,12 +1154,12 @@ const DEF_RATES=[
  {k:"hc_print",n:"Honeycomb Partition – Printed",r:400,min:11,g:"mesh"},
  {k:"duet_poly",n:"Duet System – Polyester",r:475,min:11,g:"mesh"},
  {k:"duet_pet",n:"Duet System – PPF+",r:500,min:11,g:"mesh"},
- {k:"duet_ss",n:"Duet System – SS-304",r:550,min:11,g:"mesh"},
+ {k:"duet_ss",n:"Duet System – SS-304",r:585,min:11,g:"mesh"},
  {k:"sec",n:"Security Metal Mesh Door",r:650,min:21,g:"door"},
  {k:"crys",n:"Crystal Folding Door",r:650,min:21,g:"door"},
  {k:"frost",n:"Frosted Panel Door",r:650,min:21,g:"door"},
  {k:"grill",n:"Invisible Grill",r:130,min:0,g:"grill"}];
-const rates=()=>RATES&&RATES.length?RATES:DEF_RATES;
+const rates=()=>RATES&&RATES.length?RATES.map(r=>r&&r.k==="duet_ss"&&+r.r===550&&!r.ownerSet?Object.assign({},r,{r:585}):r):DEF_RATES;/* 16 Dec 2026: owner ne Duet SS 585 bataya – purana default 550 */
 const SOURCES=["Direct","Nexora","Aerova Delhi","Aerova Jhansi","Living Wonder","Other dealer"];
 const MAT=[["profile","Profile cut & coated"],["mesh","Mesh / fabric ready"],["assembly","Assembly done"],["subframe","Subframe"],["silicone","Silicone / tape"],["acc","Accessories"]];
 const uid6=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -1197,9 +1199,10 @@ async function addStop(slug,date,s){const ref=db.doc("routes/"+date+"-"+slug);co
 function stopBase(o){const mob=String(o.mob||"").replace(/\D/g,"").slice(-10);const s={id:o.date+"_"+uid6(),name:o.name||landName(o.addr),mob,tel:"+91"+mob,addr:o.addr||"",time:o.time||"Time to be confirmed",added:o.date===TODAY};
   const m=String(o.link||"").match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);if(o.ll)s.ll=o.ll;else if(m)s.ll=[+m[1],+m[2]];if(/^https:\/\//.test(o.link||""))s.link=o.link;const af=afterOf(s.time);if(af)s.after=af;return s}
 function sendSheet(slug,date,s,title){const inst=isInst(slug);const xp=((CONF.phones||{})[slug]||"").replace(/\D/g,"");const arr=arrOf(slug,date,s.id)||hm(CFG.defaultStart)+30;
-  let h=`<h2>📤 ${esc(title||"Send confirmations")}</h2><div class="hint">Confirm instantly so the customer is always informed.</div><a class="sbtn" data-sent="${esc(s.id)}|book" style="display:block;text-align:center;text-decoration:none;background:#16a34a;margin-bottom:8px" href="${wa(s.tel,msgBooked(slug,s,date,arr))}" target="_blank" rel="noopener">💬 "${isComp(s)?"Service visit":inst?"Installation":"Visit"} booked" message to customer</a>`;
-  if(xp)h+=`<a class="sbtn" style="display:block;text-align:center;text-decoration:none;background:#0f172a;margin-bottom:8px" href="${wa(xp,`*NEW ${isComp(s)?"COMPLAINT":inst?"INSTALLATION":"VISIT"} ASSIGNED* – ${execBy(slug).name}\nDate: ${niceDay(date)}\nCustomer: ${s.name} – ${s.mob}\nAddress: ${s.addr}\nTime: ${s.time}\nWork: ${s.work}${s.items?"\nItems:\n"+s.items:""}${s.collect?"\nCollect: Rs "+s.collect:""}${s.link?"\nLocation: "+s.link:s.ll?"\nLocation: https://maps.google.com/?q="+s.ll.join(","):""}\n\nIt is in your SV Screens app.`)}" target="_blank" rel="noopener">📲 Notify ${esc(execBy(slug).name)}</a>`;
-  h+=`<button class="cbtn" id="waSk3">Done ✓</button>`;$("sheet").innerHTML=h;$("mask").classList.add("on");$("waSk3").onclick=()=>{closeSheet();render()};bindSent()}
+  const okMob=/^\d{10}$/.test(String(s.mob||"").replace(/\D/g,"").slice(-10))&&String(s.mob||"").replace(/\D/g,"").length>=10;
+  let h=`<h2>✅ ${esc(title||"Saved")}</h2><div class="hint">${esc(execBy(slug).name)} · ${esc(niceDay(date))}. Message bhejna ho to neeche ke chhote buttons.</div><button class="sbtn" id="waSk3">Done ✓</button><div style="height:12px"></div>`+(okMob?"":`<div class="sub" style="text-align:center;margin-bottom:8px">📵 Customer ka phone number nahi hai – message nahi ja sakta</div>`)+(!okMob?"":`<a class="cbtn" data-sent="${esc(s.id)}|book" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;font-size:13px" href="${wa(s.tel,msgBooked(slug,s,date,arr))}" target="_blank" rel="noopener">💬 "${isComp(s)?"Service visit":inst?"Installation":"Visit"} booked" message to customer</a>`);
+  if(xp)h+=`<a class="cbtn" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px;font-size:13px" href="${wa(xp,`*NEW ${isComp(s)?"COMPLAINT":inst?"INSTALLATION":"VISIT"} ASSIGNED* – ${execBy(slug).name}\nDate: ${niceDay(date)}\nCustomer: ${s.name} – ${s.mob}\nAddress: ${s.addr}\nTime: ${s.time}\nWork: ${s.work}${s.items?"\nItems:\n"+s.items:""}${s.collect?"\nCollect: Rs "+s.collect:""}${s.link?"\nLocation: "+s.link:s.ll?"\nLocation: https://maps.google.com/?q="+s.ll.join(","):""}\n\nIt is in your SV Screens app.`)}" target="_blank" rel="noopener">📲 Notify ${esc(execBy(slug).name)}</a>`;
+  $("sheet").innerHTML=h;$("mask").classList.add("on");$("waSk3").onclick=()=>{closeSheet();render()};bindSent()}
 function teamOpts(kind,sel){return CFG.execs.filter(e=>(e.kind||"sales")===kind).map(e=>`<option value="${e.slug}" ${sel===e.slug?"selected":""}>${esc(e.name)}</option>`).join("")}
 function stopEvent(slug,id){const ev=eventsOf(slug);return ev[id]||null}
 
@@ -1444,7 +1447,7 @@ function renderMore(){if(ownerOnly())return;const u=firebase.auth().currentUser;
 function openRates(){const R=rates();
   $("sheet").innerHTML=`<h2>🏷️ Rates, salary & review</h2><div class="hint">Customer rates show in the team's quotation calculator. Salaries are private.</div>
   <h3 style="margin:8px 0">Customer rate card (₹/sq ft · min sq ft)</h3>${R.map((r,i)=>`<div class="two" style="margin-bottom:6px;grid-template-columns:2fr 1fr 1fr;display:grid;gap:6px;align-items:center"><span style="font-size:13px;font-weight:700">${esc(r.n)}</span><input inputmode="numeric" data-rr="${i}" value="${r.r}"><input inputmode="numeric" data-rm="${i}" value="${r.min||0}"></div>`).join("")}
-  <h3 style="margin:14px 0 8px">Monthly salary (₹)</h3>${CFG.execs.map(e=>`<div class="two" style="margin-bottom:6px;align-items:center"><span style="font-weight:700">${esc(e.name)}</span><input inputmode="numeric" data-sal="${e.slug}" value="${(PRIV.salary||{})[e.slug]||""}"></div>`).join("")}<div class="sub">Per day = salary ÷ working days (Mondays off) · OT after 7 PM in 15-min blocks · no half day – 15-min blocks · Monday duty extra</div>
+  <h3 style="margin:14px 0 8px">Monthly salary (₹)</h3>${CFG.execs.map(e=>`<div class="two" style="margin-bottom:6px;align-items:center"><span style="font-weight:700">${esc(e.name)}</span><input inputmode="numeric" data-sal="${e.slug}" value="${(PRIV.salary||{})[e.slug]||""}"></div>`).join("")}<div class="sub">Per day = salary ÷ mahine ke din (30/31) · Monday weekly off paid · OT har bande ki apni shift khatam hone ke baad, 15-min blocks · Monday duty extra</div>
   <h3 style="margin:14px 0 8px">Google review link</h3><div class="fld"><input id="rvw" value="${esc(BRAND.review||"")}" placeholder="https://g.page/r/…/review"></div>
   <div class="err" id="rerr"></div><button class="sbtn" id="rsub" style="background:#0f172a">Save ✓</button><button class="cbtn" id="rcan">Cancel</button>`;
   $("mask").classList.add("on");$("rcan").onclick=closeSheet;
@@ -1623,7 +1626,7 @@ function perfOf(slug,month){const R=attRows(slug,month);let visits=0,orders=0,on
   return {days:R.length,late:R.filter(x=>x.late).length,visits,orders,conv:visits?Math.round(orders/visits*100):0,onTime:arrN?Math.round(onT/arrN*100):null,coll,val,rating:avg,nr:rs.length}}
 function renderPerf(){if(ownerOnly())return;ratSubscribe();const M=PERF_M;
   let h=pageHead("Team performance",`Month ${esc(M)} · visits, conversion, punctuality, customer rating`)+`<div class="card anim" style="padding:10px 14px"><input type="month" id="pfm" value="${M}" style="padding:8px;border:1px solid var(--line);border-radius:10px"></div>`;
-  const rows=CFG.execs.map(E=>({E,p:perfOf(E.slug,M)})).sort((a,b)=>b.p.orders-a.p.orders||b.p.visits-a.p.visits);
+  const rows=CFG.execs.filter(E=>!isBoss(E.slug)).map(E=>({E,p:perfOf(E.slug,M)})).sort((a,b)=>b.p.orders-a.p.orders||b.p.visits-a.p.visits);
   h+=rows.map(({E,p},k)=>`<div class="card anim pcard"><div class="jh"><div class="tav" style="background:${E.color};width:42px;height:42px;font-size:17px">${esc(ini(E.name))}</div><div style="flex:1"><div class="jname">${k===0&&p.orders?"🏆 ":""}${esc(E.name)}</div><div class="sub">${ROLE(E.slug)} · ${p.days} days present${p.late?` · <span class="r">${p.late} late</span>`:""}</div></div><div class="rbig">${p.rating!=null?`⭐ ${p.rating.toFixed(1)}<span>${p.nr} ratings</span>`:`<span>No ratings</span>`}</div></div>
    ${isFactory(E.slug)?`<div class="pgrid4"><div><b>${p.days}</b><span>Days present</span></div><div><b>${p.late}</b><span>Late days</span></div><div><b>${p.days?Math.round((p.days-p.late)/p.days*100)+"%":"–"}</b><span>On time</span></div><div><b>–</b><span>Orders ready on time (soon)</span></div></div>`:`<div class="pgrid4"><div><b>${p.visits}</b><span>${isInst(E.slug)?"Jobs":"Visits"}</span></div><div><b>${p.orders}</b><span>${isInst(E.slug)?"Completed":"Orders"}</span></div><div><b>${isInst(E.slug)?"–":p.conv+"%"}</b><span>Conversion</span></div><div><b>${p.onTime!=null?p.onTime+"%":"–"}</b><span>On time</span></div></div>`}${!isFactory(E.slug)&&(p.val||p.coll)?`<div class="sub" style="margin-top:6px">${p.val?`Order value <b>${rup(p.val)}</b> · `:""}Collected <b>${rup(p.coll)}</b></div>`:""}</div>`).join("");
   const R=Object.values(RATINGS).filter(r=>(r.date||"").slice(0,7)===M&&r.comment).sort((a,b)=>b.at-a.at).slice(0,10);
@@ -1921,7 +1924,7 @@ function salaryCalc(slug,month){const sal=+((PRIV.salary||{})[slug]||0),P=payRul
     if(k<TODAY){c.abs++;c.days[k]="abs"}}
   c.ded=(c.lateMin+c.earlyMin)*perMin;c.otPay=c.ot*perMin*P.ot;c.pay=Math.max(0,Math.round(c.base-c.ded+c.otPay+c.extra));c.perMin=perMin;
   c.half=0;c.mon=c.duty;c.days_=c.present;return c}
-function salaryTableHTML(month){const P=payRules();const rows=CFG.execs.map(E=>({E,c:salaryCalc(E.slug,month)}));
+function salaryTableHTML(month){const P=payRules();const rows=CFG.execs.filter(E=>!isBoss(E.slug)).map(E=>({E,c:salaryCalc(E.slug,month)}));
   return `<div class="card anim"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💵 Payroll – ${esc(month)}</h3><button class="mini" id="payRules" style="background:#0e0d0b;color:#e8cf8a">⚙️ Rules & holidays</button></div>
   <div style="overflow-x:auto;margin-top:8px"><table class="ptab"><thead><tr><th>Name</th><th>Salary</th><th>Present</th><th>Absent</th><th>Leave P/U</th><th>Late cut</th><th>Early cut</th><th>OT</th><th>Earned</th></tr></thead><tbody>${rows.map(({E,c})=>`<tr data-ps="${E.slug}"><td><b style="color:${E.color}">${esc(E.name)}</b>${c.pend||c.noOut?`<div class="sub r">${c.pend?c.pend+" pending ":""}${c.noOut?c.noOut+" no OUT":""}</div>`:""}</td><td>${c.sal?rup(c.sal):"<span class='sub'>set</span>"}</td><td>${c.present}${c.wo?` +${c.wo}M`:""}${c.hol?` +${c.hol}🪔`:""}${c.duty?` +${c.duty}⭐`:""}</td><td class="${c.abs?"r":""}">${c.abs}</td><td>${c.pl}/${c.ul}</td><td class="${c.lateMin?"r":""}">${c.lateMin?dur(c.lateMin):"–"}</td><td class="${c.earlyMin?"r":""}">${c.earlyMin?dur(c.earlyMin):"–"}</td><td>${c.ot?dur(c.ot):"–"}</td><td><b>${c.sal?rup(c.pay):"–"}</b></td></tr>`).join("")||`<tr><td colspan="9" class="sub">No approved team members yet.</td></tr>`}</tbody></table></div>
   <div class="sub" style="margin-top:6px">Per day = monthly salary ÷ days in month (30/31) · Monday weekly off is paid. No half day. Every minute counts in 15-min blocks: late IN / early OUT cut, overtime only for Installer & Helper${P.grace?` · ${P.grace} min grace`:" · no grace"} · Monday & holiday duty extra · absent without approved leave = 1 day cut. Tap a name for the slip.</div></div>`}
@@ -2106,7 +2109,7 @@ view="splash";render();
   function drawBell(){if(!bell)return;const n=unread();bell.querySelector("b").textContent=n>99?"99+":n||"";bell.classList.toggle("on",n>0)}
   function markRead(id){if(!me||!items[id]||items[id].read)return;items[id].read=1;db().ref(`notif/${me}/${id}/read`).set(1).catch(()=>{});drawBell()}
   function waLink(n){const p=String(n.wa||"").replace(/\D/g,"").slice(-10);return p.length===10?`https://wa.me/91${p}?text=${encodeURIComponent(n.title+"\n"+n.body)}`:`https://wa.me/?text=${encodeURIComponent(n.title+"\n"+n.body)}`}
-  function centre(){const L=Object.entries(items).sort((a,b)=>b[1].at-a[1].at).slice(0,60);const o=document.createElement("div");o.className="svnC";
+  function centre(){const seen=new Set();const L=Object.entries(items).sort((a,b)=>b[1].at-a[1].at).filter(([id,n])=>{const k=(n.title||"")+"|"+(n.body||"");if(seen.has(k)){if(!n.read)markRead(id);return false}seen.add(k);return true}).slice(0,60);const o=document.createElement("div");o.className="svnC";
     o.innerHTML=`<div class="svnP"><div class="svnH"><b>🔔 Notifications</b><span><button type="button" data-all>Sab padh liya</button><button type="button" data-x>✕</button></span></div><div class="svnL">${L.length?L.map(([id,n])=>`<div class="svnI ${n.read?"":"u"}"><button type="button" class="svnO" data-o="${id}"><b>${esc(n.title)}</b><em>${esc(n.body)}</em><small>${ago(n.at)}</small></button><a class="svnW" target="_blank" rel="noopener" href="${waLink(n)}" title="WhatsApp">💬</a></div>`).join(""):`<p class="svnE">Abhi koi notification nahi</p>`}</div></div>`;
     o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-x]")){o.remove();return}if(e.target.closest("[data-all]")){for(const id in items)markRead(id);o.remove();return}const b=e.target.closest("[data-o]");if(b){const n=items[b.dataset.o];markRead(b.dataset.o);o.remove();open(n.url)}});document.body.appendChild(o)}
   function mountBell(){if(bell||inFrame)return;bell=document.createElement("button");bell.type="button";bell.id="svnBell";if(/\/lekha\//.test(location.pathname))bell.style.cssText="top:auto;right:auto;left:10px;bottom:calc(132px + env(safe-area-inset-bottom,0px))";bell.innerHTML="🔔<b></b>";bell.onclick=centre;document.body.appendChild(bell);drawBell()}
@@ -2363,7 +2366,7 @@ if(typeof renderAtt==="function"){const _renderAttEd=renderAtt;renderAtt=functio
       const gone=Object.values(TRIPS).filter(t=>t.exec===ATT_WHO&&t.date&&t.date.slice(0,7)===ATT_MONTH&&t.adj&&t.adj.del);if(gone.length){const d=document.createElement("div");d.className="sub";d.style.marginTop="8px";d.innerHTML="Removed days: "+gone.map(t=>`<a style="cursor:pointer;font-weight:800" data-dedit="${t.date}">${esc(nice(t.date))} ↩︎</a>`).join(" · ");card.parentElement.appendChild(d);d.querySelectorAll("[data-dedit]").forEach(b=>b.onclick=()=>openDayEdit(ATT_WHO,b.dataset.dedit))}}
     const csvB=document.getElementById("csv");if(csvB&&!document.getElementById("payCsv")){const b=document.createElement("button");b.className="obtn ghost";b.id="payCsv";b.style.cssText="width:100%;margin-top:8px";b.textContent="⬇️ Payroll ledger (CSV / Excel)";csvB.after(b);
       b.onclick=async()=>{const L=[["Name","Role","Monthly salary","Per day","Present","Monday off","Paid leave","Holiday","Absent","Unpaid leave","Absent cut ₹","Late (min)","Late cut ₹","Early OUT (min)","Early cut ₹","OT (min)","OT added ₹","Extra duty ₹","Final payable ₹","Pending approvals"]];
-        CFG.execs.forEach(E=>{const c=salaryCalc(E.slug,ATT_MONTH);L.push([E.name,ROLE(E.slug),c.sal,Math.round(c.perDay),c.present,c.wo||0,c.pl,c.hol,c.abs,c.ul,Math.round((c.abs+c.ul)*c.perDay),c.lateMin,Math.round(c.lateMin*c.perMin),c.earlyMin,Math.round(c.earlyMin*c.perMin),c.ot,Math.round(c.otPay||0),Math.round(c.extra||0),c.pay,c.pend])});
+        CFG.execs.filter(E=>!isBoss(E.slug)).forEach(E=>{const c=salaryCalc(E.slug,ATT_MONTH);L.push([E.name,ROLE(E.slug),c.sal,Math.round(c.perDay),c.present,c.wo||0,c.pl,c.hol,c.abs,c.ul,Math.round((c.abs+c.ul)*c.perDay),c.lateMin,Math.round(c.lateMin*c.perMin),c.earlyMin,Math.round(c.earlyMin*c.perMin),c.ot,Math.round(c.otPay||0),Math.round(c.extra||0),c.pay,c.pend])});
         const csv="﻿"+L.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");try{const dl=await claude.use("downloads");await dl.save({filename:`SV-Screens-Payroll-${ATT_MONTH}.csv`,data:csv})}catch(_){toast("Download cancelled")}}}}catch(e){console.warn("att edit",e)}return r}}
 // owner decisions notify the employee
 if(typeof decide==="function"){const _decideN=decide;decide=async function(key,k,v){const r=await _decideN.apply(this,arguments);try{const t=TRIPS[key];if(t){const lbl={in:"IN location",out:"OUT location",late:"Late IN",early:"Early OUT"}[k]||k;
@@ -2515,7 +2518,7 @@ function callRowHTML(slug,date,s){if(isInst(slug)||isComp(s))return "";const c=c
   if(c)return `<div class="callrow done ${c.s}">${c.s==="ok"?"✅ Customer ne confirm kiya":c.s==="resched"?`📅 Reschedule: ${esc(niceDay(c.date))}${c.time?" · "+esc(c.time):""} – office naya plan bhejega`:`❌ Mana kiya${c.note?" · "+esc(c.note):""}`}</div>`;
   return `<div class="callrow" onclick="event.stopPropagation()"><div class="sub">📞 Customer se baat hui?</div><div class="cbs"><button data-call="${esc(date)}|${esc(s.id)}|ok">✅ Aa jaao</button><button data-call="${esc(date)}|${esc(s.id)}|resched">📅 Date/time badlo</button><button data-call="${esc(date)}|${esc(s.id)}|no">❌ Mana</button></div></div>`}
 async function callSave(slug,date,id,v){v.at=Date.now();v.by=slug;try{await RDB.ref(`trips/${date}-${slug}`).update({exec:slug,date,[`stops/${safeId(id)}/call`]:v});const k=date+"-"+slug;TRIPS[k]=TRIPS[k]||{exec:slug,date};TRIPS[k].stops=TRIPS[k].stops||{};TRIPS[k].stops[safeId(id)]=Object.assign(TRIPS[k].stops[safeId(id)]||{},{call:v});
-  try{if(window.SVN&&SVN.ownerId){const ou=await SVN.ownerId();if(ou)SVN.send(ou,{title:v.s==="ok"?"✅ Visit confirmed":v.s==="resched"?"📅 Visit rescheduled":"❌ Visit cancelled",body:`${(execBy(slug)||{}).name||slug}: ${v.s==="resched"?"new "+v.date+" "+(v.time||""):v.note||""}`,kind:"call"})}}catch(_){}
+  try{if(window.SVN&&SVN.ownerId){const ou=await SVN.ownerId();if(ou)SVN.send(ou,{title:v.s==="ok"?"✅ Visit confirmed":v.s==="resched"?"📅 Visit rescheduled":"❌ Visit cancelled",body:`${(execBy(slug)||{}).name||slug}: ${v.s==="resched"?"Nayi date "+(P0.okDate(v.date)?new Date(v.date+"T00:00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"}):v.date)+(v.time?" · "+v.time:""):v.note||""}`,kind:"call"})}}catch(_){}
   toast(v.s==="ok"?"✅ Confirmed":v.s==="resched"?"📅 Reschedule saved – office ko pata chal gaya":"❌ Saved");render()}catch(e){toast("Could not save – internet check karo")}}
 function callAsk(slug,date,id,kind){const r=ROUTES[date+"-"+slug],s=((r&&r.stops)||[]).find(x=>x&&x.id===id)||{};
   if(kind==="ok"){callSave(slug,date,id,{s:"ok"});return}
@@ -2531,7 +2534,7 @@ async function dpApply(){if(DP_BUSY||!isOwner||typeof PRIV_ON==="undefined"||!PR
   try{for(const k in TRIPS){const T=TRIPS[k];if(!T||!T.stops||!T.exec||!T.date)continue;
     for(const sid in T.stops){const c=(T.stops[sid]||{}).call;if(!c||c.done)continue;
       const r=ROUTES[k],st=((r&&r.stops)||[]);const s=st.find(x=>x&&safeId(x.id)===sid);const lid=s&&String(s.src||"").startsWith("lead:")?s.src.slice(5):Object.keys(PRIV.leads||{}).find(i=>(PRIV.leads[i]||{}).stopId===(s&&s.id));
-      if(c.s==="resched"&&s){await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{movedTo:"resched:"+c.date}):x)});
+      if(c.s==="resched"&&s){if(!P0.okDate(c.date)||c.date<TODAY){console.warn("resched: bad date",c.date);try{toast(`⚠️ ${s.name||"Customer"}: nayi date galat thi (${c.date||"khaali"}) – visit jahan thi wahin hai, date phir se daalo`)}catch(_){}await RDB.ref(`trips/${k}/stops/${sid}/call/done`).set(Date.now()).catch(()=>{});continue}if(lid)await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{movedTo:c.date,movedWhy:"Customer ne nayi date di · lead dispatch me"}):x)});else await P0.move(s.id,c.date,r.exec,"Customer ne call pe date badli",{time:c.time||""});
         if(lid)await privUpd("leads/"+lid,{status:"resched",pd:c.date,pt:c.time||"",stopId:null,exec:null,next:c.date,lastNote:`📅 Customer ne ${niceDay(c.date)}${c.time?" "+c.time:""} diya${c.note?" · "+c.note:""}`,updated:Date.now()})}
       else if(c.s==="no"&&s){await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{cancelled:true,cancelWhy:c.note||""}):x)});
         if(lid)await privUpd("leads/"+lid,{status:"lost",lostWhy:c.note||"",lastNote:"❌ Call pe mana · "+(c.note||""),updated:Date.now()})}
@@ -3018,7 +3021,7 @@ function outEffective(t){if(!t||!t.start||!t.date||t.date<OUT_RULE_FROM)return n
   if(f&&!f.auto){if(f.ownerOk)return null;const g=f.gps;const atFac=g&&FACT.ll&&gDist([g[0],g[1]],FACT.ll)*1000<=factR()+150;if(atFac)return null;if(!lastDep)return {eff:shOut(t.exec),why:"OUT factory se door aur aaj koi site Done nahi – overtime nahi"};
     if(f.at>lastDep+outAllow()*60000)return {eff:toMin(lastDep)+outAllow(),why:`OUT factory se door (${g?gDist([g[0],g[1]],FACT.ll).toFixed(1)+" km":"location nahi"}) – duty last site Done time tak`};return null}
   if(f&&f.auto)return {eff:lastDep?toMin(lastDep)+outAllow():null,why:"Check-out nahi kiya – auto close",auto:true};return null}
-{const _ar=attRows;attRows=function(slug,month){return _ar(slug,month).map(x=>{const t=TRIPS[x.date+"-"+slug];const e=outEffective(t);if(!e)return x;const y=Object.assign({},x,{outActual:x.outM,outFix:e.why});
+{const _ar=attRows;attRows=function(slug,month){return _ar(slug,month).map(x=>{const t=TRIPS[x.date+"-"+slug];if(t&&t.adj&&t.adj.outM!=null)return x;/* owner ne OUT khud set kiya – wahi final */const e=outEffective(t);if(!e)return x;const y=Object.assign({},x,{outActual:x.outM,outFix:e.why});
   const SO=shOut(slug);if(x.outM!=null&&e.eff!=null&&x.outM>SO){y.outM=Math.max(SO,Math.min(x.outM,e.eff))}else if(e.auto){y.outM=e.eff!=null&&e.eff>=SO?e.eff:(e.eff!=null?SO:null);y.ao=y.outM!=null?"ok":x.ao}
   if(y.outM!=null)y.hrs=(y.outM-x.inM)/60;return y})}}
 /* 9 PM ke baad jo check-out bhool gaye – unka din auto band (last site Done + allowance par); 7:30 PM reminder */
@@ -3051,7 +3054,7 @@ function kalCard(){const D=addDays(TODAY,1);const T=(CFG.execs||[]).filter(e=>is
 
 /* ===== OWNER TIME EDIT : galat jagah OUT / IN bhool gaye / phone band – owner exact IN-OUT time set kare; salary usi se. Original data kabhi delete nahi ===== */
 const ATE={};let ATE_SUB=false;
-function ateSub(){if(ATE_SUB||!isOwner||typeof RDB==="undefined")return;ATE_SUB=true;RDB.ref("private/attEdit").on("value",s=>{const v=s.val()||{};for(const k in ATE)delete ATE[k];Object.assign(ATE,v)},()=>{})}
+function ateSub(){if(ATE_SUB||!isOwner||typeof RDB==="undefined")return;ATE_SUB=true;RDB.ref("private/attEdit").on("value",s=>{const v=s.val()||{};for(const k in ATE)delete ATE[k];Object.assign(ATE,v);try{if(["att","owner","pay","salary"].includes(view)&&!$("mask").classList.contains("on"))render()}catch(_){}},()=>{})}
 {const _ps=privSubscribe;privSubscribe=function(){const r=_ps.apply(this,arguments);try{ateSub()}catch(_){}return r}}
 function ateOf(k){if(isOwner)return ATE[k]||null;const t=TRIPS[k];return t&&t.oe||null}
 const hhmm=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+":"+pad(m%60)};
@@ -3193,6 +3196,289 @@ async function notifResolve(){if(NRES.busy||Date.now()-NRES.last<45000)return;co
 setInterval(()=>{try{notifResolve()}catch(_){}},60000);setTimeout(()=>{try{notifResolve()}catch(_){}},8000);
 /* resolve right after the owner decides an approval */
 {const _d=decide;decide=async function(){const r=await _d.apply(this,arguments);NRES.last=0;setTimeout(()=>{try{notifResolve()}catch(_){}},1200);return r}}
+</script>
+<script id="p0fix">/* ===== P0 fixes (16 Dec 2026 audit) =====
+   B1 Backlog: purane pending stops aaj ke route me nahi ghuste – owner ke Backlog box me jaate hain
+   B2 Ek order = ek stop: move/assign hamesha same customer ka ek hi active stop rakhta hai, job record naye stop se juda rehta hai
+   B3 Lekha Complete = OS Done (aur team ka "Installation Complete" = Lekha Complete)
+   B4 Customer ka time = plan time; route customer time ke order me; har bande ka start time
+   B5 Customer ne nayi date di → visit sahi date pe banti hai (Invalid Date nahi)
+   B6 Owner ka "✓ Done" (date + kisne lagaya)
+   B7 ✓/✕ faislon pe 10 sec Undo + aaj ke faislon me Revert
+*/
+(function(){
+const P0=window.P0={};
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+const okDate=d=>DATE_RE.test(String(d||""))&&!isNaN(Date.parse(d+"T00:00:00"));
+P0.okDate=okDate;
+const m10=v=>String(v||"").replace(/\D/g,"").slice(-10);
+const srcOf=s=>String((s&&s.src)||"");
+/* same customer / same order? src (job:/comp:/lead:) wins, else 10-digit mobile */
+function sameCust(a,b){const sa=srcOf(a),sb=srcOf(b);if(sa&&sb)return sa===sb;const ma=m10(a.mob),mb=m10(b.mob);return ma.length===10&&ma===mb}
+P0.sameCust=sameCust;
+
+/* ---------- B4: customer time parser ---------- */
+/* "11:00", "9:00 AM", "9 am", "3:30 PM", "14:30" → minutes. "after 4 PM", "4 baje ke baad", "Time to be confirmed" → null (not a fixed time) */
+function fixT(s){const t=String((s&&s.time)||"").trim();if(!t)return null;
+  if(/after|baad|before|pehle|confirm|tbc|anytime|kabhi|between|se\s*\d/i.test(t))return null;
+  const m=t.match(/^(?:at\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:baje)?$/i);if(!m)return null;
+  let h=+m[1],mi=m[2]!=null?+m[2]:0;if(mi>59||h>23)return null;const ap=(m[3]||"").toLowerCase().replace(/\./g,"");
+  if(ap==="pm"&&h<12)h+=12;else if(ap==="am"&&h===12)h=0;else if(!ap&&h>=1&&h<=7)h+=12;
+  const v=h*60+mi;return v>=7*60&&v<=21*60?v:null}
+P0.fixT=fixT;
+const hhmm=v=>String(Math.floor(v/60)).padStart(2,"0")+":"+String(v%60).padStart(2,"0");
+P0.hhmm=hhmm;
+const withFix=s=>{const f=fixT(s);if(f==null)return s;const a=s.after?hm(s.after):null;return Object.assign({},s,{after:hhmm(a!=null&&a>f?a:f),_fix:f})};
+
+/* ---------- B6/B3: done marker on the route stop shows up as a completed event ---------- */
+const _eventsOf=eventsOf;
+eventsOf=function(slug){const ev=_eventsOf(slug);
+  for(const r of allRoutesOf(slug))for(const s of (r.stops||[])){if(!s||!s.done||s.cancelled||s.movedTo)continue;const x=ev[s.id]||{};if(x.dep)continue;
+    ev[s.id]=Object.assign({},x,{dep:{at:s.done.at,ownerDone:1,outcome:isInst(slug)?"idone":"",note:"✓ Done · "+(s.done.by||"Owner")+(s.done.date?" · "+nice(s.done.date):"")}})}
+  return ev};
+
+/* ---------- B1: today's list = today's route only (+ older stops actually worked on today) ---------- */
+todayList=function(slug){
+  const ev=eventsOf(slug);const out=[];const td=x=>!!(x&&x.at&&dkey(new Date(x.at))===TODAY);
+  allRoutesOf(slug).filter(r=>r.date<TODAY).sort((a,b)=>a.date<b.date?-1:1).forEach(r=>(r.stops||[]).forEach(s=>{
+    if(!s||s.cancelled||s.movedTo)return;const x=ev[s.id]||{};
+    if(td(x.dep)||(!x.dep&&td(x.arr)))out.push(Object.assign({},s,{carry:r.date}))}));
+  const r=ROUTES[TODAY+"-"+slug];
+  (r&&r.stops||[]).forEach(s=>{if(!s||s.cancelled||s.movedTo)return;out.push(Object.assign({},s))});
+  const isD=s=>ev[s.id]&&ev[s.id].dep,isA=s=>ev[s.id]&&ev[s.id].arr&&!ev[s.id].dep;
+  const done=out.filter(isD).sort((a,b)=>ev[a.id].dep.at-ev[b.id].dep.at),here=out.filter(isA),todo=out.filter(s=>!isD(s)&&!isA(s));
+  let tl;
+  if(todo.some(s=>s.ord!=null)){const pri=todo.filter(s=>s.priority),rest=todo.filter(s=>!s.priority);tl=pri.concat(rest);const pos=new Map(tl.map((s,i)=>[s.id,i]));tl.sort((a,b)=>(a.ord!=null?a.ord:1000+pos.get(a.id))-(b.ord!=null?b.ord:1000+pos.get(b.id)))}
+  else{const pos=new Map(todo.map((s,i)=>[s.id,i]));const key=s=>{const f=fixT(s);return f!=null?f:(s.after?hm(s.after):1e5)};
+    tl=todo.slice().sort((a,b)=>(b.priority?1:0)-(a.priority?1:0)||key(a)-key(b)||pos.get(a.id)-pos.get(b.id))}
+  return done.concat(here,tl)};
+
+/* ---------- B4: plan uses customer time; per-person start ---------- */
+const _plan=plan;
+plan=function(slug,list){const P=_plan(slug,list.map(withFix));
+  list.forEach((s,i)=>{const f=fixT(s),p=P.stops[i];if(f==null||!p)return;if(p.arr>f+5)p.tight=p.arr;p.arr=f});return P};
+planDate=function(slug,date){const r=ROUTES[date+"-"+slug];const list=(r&&r.stops||[]).filter(s=>s&&!s.cancelled&&!s.movedTo);
+  const key=s=>{const f=fixT(s);return f!=null?f:1e5};const pos=new Map(list.map((s,i)=>[s.id,i]));
+  const ord=list.slice().sort((a,b)=>(b.priority?1:0)-(a.priority?1:0)||key(a)-key(b)||pos.get(a.id)-pos.get(b.id)).map(withFix);
+  let t=hm(r&&r.start||CFG.defaultStart);const L=legsFor(ord),m={};
+  ord.forEach((s,i)=>{t+=L[i].min;if(s.after&&t<hm(s.after))t=hm(s.after);m[s.id]=s._fix!=null?s._fix:t;t+=vDur(slug,s)});return m};
+
+/* ---------- route helpers ---------- */
+async function routePatch(date,slug,id,patch){const k=date+"-"+slug,ref=db.doc("routes/"+k),sn=await ref.get();if(!sn.exists)throw new Error("Route nahi mila");
+  const stops=(sn.data().stops||[]).map(x=>x&&x.id===id?Object.assign({},x,patch):x);await ref.update({stops});if(ROUTES[k])ROUTES[k].stops=stops;return stops}
+P0.routePatch=routePatch;
+const activeStop=x=>x&&!x.cancelled&&!x.movedTo&&!x.done;
+/* all active stops of the same customer/order on any route (not yet done by the team) */
+function twins(s,skipId){const out=[];for(const r of Object.values(ROUTES))for(const x of (r.stops||[])){if(!activeStop(x)||x.id===skipId||!sameCust(x,s))continue;const e=(eventsOf(r.exec)||{})[x.id]||{};if(e.dep)continue;out.push({s:x,date:r.date,slug:r.exec})}return out}
+P0.twins=twins;
+async function linkJob(s,slug,date,stopId){if(!(typeof isOwner!=="undefined"&&isOwner&&typeof PRIV_ON!=="undefined"&&PRIV_ON))return;const src=srcOf(s);
+  try{if(src.startsWith("job:")){const fid=src.slice(4);if(PRIV.jobs&&PRIV.jobs[fid]&&!["installed","cancelled"].includes(PRIV.jobs[fid].status))await privUpd("jobs/"+fid,{team:slug,date,stopId,status:"scheduled"})}
+    else if(src.startsWith("comp:")){const cid=src.slice(5);if(PRIV.complaints&&PRIV.complaints[cid])await privUpd("complaints/"+cid,{team:slug,date,stopId})}
+    else if(src.startsWith("lead:")){const lid=src.slice(5);if(PRIV.leads&&PRIV.leads[lid])await privUpd("leads/"+lid,{stopId,exec:slug})}}catch(e){console.warn("p0 link",e)}}
+P0.linkJob=linkJob;
+
+/* ---------- B2/B5: one move function for postpone / backlog / customer call / reassign ---------- */
+P0.move=async function(id,nd,ns,why,opt){opt=opt||{};
+  if(!okDate(nd))throw new Error("Date sahi nahi hai");if(nd<TODAY)throw new Error("Purani date pe nahi bhej sakte");
+  const o=stopById(id);if(!o)throw new Error("Stop nahi mila");const {s,date,slug}=o;ns=ns||slug;
+  if(!execBy(ns))throw new Error("Team/bande ka naam galat");
+  if(nd===date&&ns===slug&&!opt.time)return id;
+  const tk=nd+"-"+ns;const ex=((ROUTES[tk]||{}).stops||[]).find(x=>x&&x.id!==s.id&&activeStop(x)&&sameCust(x,s));
+  let nid;
+  if(ex){nid=ex.id;if(opt.time&&opt.time!==ex.time)await routePatch(nd,ns,ex.id,{time:opt.time})}
+  else{const n=Object.assign({},s,{id:nd+"_"+uid6(),added:nd===TODAY,resch:{from:date,reason:why||""}});if(opt.time)n.time=opt.time;
+    ["carry","movedTo","movedWhy","ord","cancelled","cancel","cancelWhy","done","_fix"].forEach(k=>delete n[k]);await addStop(ns,nd,n);nid=n.id}
+  await routePatch(date,slug,id,{movedTo:nd,movedWhy:why||""});
+  /* any other active copy of the same order (old duplicates) → merged into this one */
+  for(const t of twins(s,nid)){if(t.s.id===id)continue;try{await routePatch(t.date,t.slug,t.s.id,{movedTo:nd,movedWhy:"Merged (duplicate)"})}catch(e){}}
+  await linkJob(s,ns,nd,nid);return nid};
+
+/* addStop: an order/complaint never gets a second active stop */
+const _addStop=addStop;
+addStop=async function(slug,date,s){const src=srcOf(s);
+  if(src&&/^(job|comp):/.test(src)){
+    const same=((ROUTES[date+"-"+slug]||{}).stops||[]).find(x=>activeStop(x)&&srcOf(x)===src);
+    if(same){s.id=same.id;return}
+    for(const t of twins(s)){if(t.date===date&&t.slug===slug)continue;try{await routePatch(t.date,t.slug,t.s.id,{movedTo:date,movedWhy:t.date<TODAY?"Backlog → "+nice(date):"Re-scheduled"})}catch(e){console.warn("p0 twin",e)}}}
+  return _addStop(slug,date,s)};
+
+/* ---------- B6: owner Done ---------- */
+P0.done=async function(id,date,by,note){const o=stopById(id);if(!o)throw new Error("Stop nahi mila");if(!okDate(date))throw new Error("Date sahi nahi hai");
+  const {s,slug}=o;const d={at:Date.now(),by:by||"Owner",date,team:slug};if(note)d.note=String(note).slice(0,140);
+  await routePatch(o.date,slug,id,{done:d});
+  for(const t of twins(s,id)){try{await routePatch(t.date,t.slug,t.s.id,{movedTo:o.date,movedWhy:"Merged (duplicate)"})}catch(e){}}
+  await lekhaDone(s,slug,date,by||"Owner");return d};
+async function lekhaDone(s,slug,date,by){const src=srcOf(s);if(!src.startsWith("job:"))return;const fid=src.slice(4);const f=PRIV.jobs&&PRIV.jobs[fid];if(!f||f.status==="cancelled")return;
+  /* Lekha first (fresh read inside lkJobWrite), then the OS job record */
+  if(f.lkId&&typeof lkJobWrite==="function"){try{const ref=RDB.ref("lk/jobs/"+f.lkId),cur=lkDec((await ref.get()).val());
+    if(cur&&cur.kind==="order"&&cur.status==="open"){const nm=(execBy(slug)||{}).name||slug;await lkJobWrite(f.lkId,{status:"done",doneAt:date,installers:[nm],instStage:"done"},{act:"done",to:date,reason:"OS · "+nm+" · "+by})}}catch(e){console.warn("p0 →lekha done",e)}}
+  try{if(f.status!=="installed")await privUpd("jobs/"+fid,{status:"installed",installedAt:Date.parse(date+"T18:00:00")||Date.now(),osDone:by})}catch(e){console.warn("p0 job",e)}}
+P0.lekhaDone=lekhaDone;
+
+/* ---------- B3: keep both sides the same (runs with the owner's sync) ---------- */
+let SYNC_BUSY=false,SYNC_LAST=0;const AUTO_SINCE=Date.parse("2026-12-16T00:00:00+05:30");
+P0.sync=async function(force){if(SYNC_BUSY||!(typeof isOwner!=="undefined"&&isOwner)||!(typeof PRIV_ON!=="undefined"&&PRIV_ON))return;if(!force&&Date.now()-SYNC_LAST<30000)return;SYNC_BUSY=true;SYNC_LAST=Date.now();
+  try{const J=PRIV.jobs||{};
+    for(const r of Object.values(ROUTES))for(const s of (r.stops||[])){if(!activeStop(s))continue;const src=srcOf(s);if(!src.startsWith("job:"))continue;const fid=src.slice(4),f=J[fid];if(!f)continue;
+      const e=(_eventsOf(r.exec)||{})[s.id]||{};
+      /* team pressed "Installation Complete" → Lekha Complete (retries until Lekha shows done) */
+      if(e.dep&&e.dep.outcome==="idone"&&e.dep.at>=AUTO_SINCE){const lj=f.lkId&&typeof LKJ_CACHE!=="undefined"&&LKJ_CACHE.jobs[f.lkId];if(f.status!=="installed"||(lj&&lj.status==="open"))await lekhaDone(s,r.exec,dkey(new Date(e.dep.at)),"Team");continue}
+      /* Lekha / job says installed → stop Done */
+      if(f.status==="installed"&&!e.dep){const dd=f.installedAt?dkey(new Date(f.installedAt)):r.date;await routePatch(r.date,r.exec,s.id,{done:{at:Date.now(),by:"Lekha",date:dd,team:r.exec}});continue}
+      /* Lekha cancelled → stop cancelled (soft) */
+      if(f.status==="cancelled"&&!e.dep&&!e.arr){await routePatch(r.date,r.exec,s.id,{cancelled:true,cancel:{reason:"Lekha me order cancel",at:Date.now(),by:"Lekha"}});continue}
+      /* job points to an old copy → point it to the live stop */
+      if(f.stopId!==s.id&&r.date>=TODAY){const cur=f.stopId&&stopById(f.stopId);if(!cur||!activeStop(cur.s))await privUpd("jobs/"+fid,{stopId:s.id,team:r.exec,date:r.date})}}
+  }catch(e){console.warn("p0 sync",e)}finally{SYNC_BUSY=false}};
+setInterval(()=>{if(!document.hidden)P0.sync()},30000);setTimeout(()=>P0.sync(true),9000);
+
+/* ---------- B1: backlog ---------- */
+P0.backlog=function(){const out=[];
+  for(const r of Object.values(ROUTES)){if(!r||r.date>=TODAY||!r.exec||!execBy(r.exec))continue;const ev=eventsOf(r.exec);
+    for(const s of (r.stops||[])){if(!activeStop(s)||/^test\s*claude/i.test(String(s.name||"")))continue;const x=ev[s.id]||{};if(x.dep)continue;if(x.arr&&dkey(new Date(x.arr.at))===TODAY)continue;
+      /* already re-planned for today/later → not backlog (the old copy is a duplicate) */
+      if(Object.values(ROUTES).some(q=>q.date>=TODAY&&(q.stops||[]).some(y=>activeStop(y)&&y.id!==s.id&&sameCust(y,s))))continue;
+      out.push({s,date:r.date,slug:r.exec})}}
+  /* one row per customer (latest copy) */
+  const seen=new Map();out.sort((a,b)=>a.date<b.date?1:-1).forEach(o=>{const k=srcOf(o.s)||m10(o.s.mob)||o.s.id;if(!seen.has(k))seen.set(k,o)});
+  return [...seen.values()].sort((a,b)=>a.date<b.date?-1:1)};
+
+const BL_OPEN={v:false};
+P0.backlogHTML=function(){const B=P0.backlog();if(!B.length)return "";
+  const row=o=>{const E=execBy(o.slug)||{name:o.slug,color:"#666"};const s=o.s;const lj=srcOf(s).startsWith("job:")&&PRIV.jobs&&PRIV.jobs[srcOf(s).slice(4)];
+    return `<div class="blrow"><div class="blm"><b>${esc(s.name||"")}</b> <span class="sub">${esc(s.mob||"")}</span><div class="sub">${esc(E.name)} · ${esc(niceDay(o.date))}${s.time?" · "+esc(s.time):""}${lj&&lj.date&&lj.date>=TODAY?` · <b>Lekha: ${esc(niceDay(lj.date))}</b>`:""}</div><div class="sub">${esc(String(s.addr||"").slice(0,70))}</div></div>
+    <div class="blb"><button class="mini" data-bl="today|${esc(s.id)}">Aaj</button><button class="mini" data-bl="tom|${esc(s.id)}">Kal</button><button class="mini" data-bl="pick|${esc(s.id)}">📅</button><button class="mini" data-bl="done|${esc(s.id)}" style="background:#16a34a;color:#fff;border-color:#16a34a">✓ Done</button><button class="mini red" data-bl="cx|${esc(s.id)}">✕</button></div></div>`};
+  return `<div class="card anim blcard"><h3 data-blt style="cursor:pointer">⏪ Backlog – purane pending kaam <span class="badge">${B.length}</span><span class="sub" style="float:right">${BL_OPEN.v?"band karo ▲":"dekho ▼"}</span></h3>
+  <div class="sub">Ye kaam apne din nahi hue. Ab ye kisi route me apne aap nahi aate – aap decide karo: Aaj / Kal / nayi date / Done / Cancel.</div>
+  ${BL_OPEN.v?`<div class="bll">${B.map(row).join("")}</div>`:""}</div>`};
+
+/* sheets */
+P0.openDone=function(id){const o=stopById(id);if(!o)return;const {s,date,slug}=o;const E=execBy(slug)||{name:slug};
+  $("sheet").innerHTML=`<h2>✓ Done – ${esc(s.name||"")}</h2><div class="hint">${esc(E.name)} · ${esc(niceDay(date))}${srcOf(s).startsWith("job:")?" · Lekha me bhi Complete ho jayega":""}</div>
+  <div class="fld two"><div><label>Kis din hua *</label><input id="p0dd" type="date" value="${date}" max="${TODAY}"></div><div><label>Kisne kiya</label><select id="p0dt">${CFG.execs.filter(e=>(e.kind||"sales")===(E.kind||"sales")).map(e=>`<option value="${e.slug}" ${e.slug===slug?"selected":""}>${esc(e.name)}</option>`).join("")}</select></div></div>
+  <div class="fld"><label>Note (optional)</label><input id="p0dn" placeholder="Jaise: Lekha me complete tha"></div>
+  <div class="err" id="p0de"></div><button class="sbtn" id="p0ds" style="background:#16a34a">✓ Done save karo</button><button class="cbtn" id="p0dc">Cancel</button>`;
+  $("mask").classList.add("on");$("p0dc").onclick=closeSheet;
+  $("p0ds").onclick=async()=>{const d=$("p0dd").value,t=$("p0dt").value;if(!okDate(d)||d>TODAY){$("p0de").textContent="Sahi date chuno (aaj ya pehle ki)";return}
+    $("p0ds").disabled=true;try{if(t!==slug){/* done by another team: note it */}
+      await P0.done(id,d,"Owner",(t!==slug?"Kiya: "+((execBy(t)||{}).name||t)+". ":"")+$("p0dn").value.trim());closeSheet();toast("✅ Done – route aur Lekha dono me");render()}
+    catch(e){$("p0ds").disabled=false;$("p0de").textContent=e.message||"Save nahi hua"}}};
+
+async function quickMove(id,nd){const o=stopById(id);if(!o)return;try{const nid=await P0.move(id,nd,o.slug,"Backlog → "+niceDay(nd));toast(`✅ ${o.s.name||"Site"} → ${niceDay(nd)} (${(execBy(o.slug)||{}).name||o.slug})`);render();return nid}catch(e){toast("❌ "+(e.message||"Save nahi hua"))}}
+
+document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest("[data-bl],[data-blt],[data-odone],[data-ost]");if(!t)return;
+  if(t.hasAttribute("data-blt")){BL_OPEN.v=!BL_OPEN.v;render();return}
+  if(t.hasAttribute("data-odone")){ev.stopPropagation();P0.openDone(t.dataset.odone);return}
+  if(t.hasAttribute("data-ost")){ev.stopPropagation();P0.openStart(t.dataset.ost);return}
+  ev.stopPropagation();const [a,id]=t.dataset.bl.split("|");
+  if(a==="today")quickMove(id,TODAY);else if(a==="tom")quickMove(id,addDays(TODAY,1));else if(a==="pick")openResch(id);else if(a==="done")P0.openDone(id);else if(a==="cx")openCancel(id)},true);
+
+/* ---------- B4: per-person start time ---------- */
+P0.openStart=function(slug){const E=execBy(slug);if(!E)return;const r=ROUTES[TODAY+"-"+slug];const cur=(r&&r.start)||CFG.defaultStart;
+  $("sheet").innerHTML=`<h2>⏰ Start time – ${esc(E.name)}</h2><div class="hint">Aaj ka route isi time se banega. Jin sites pe customer ka time diya hai, wahi time rahega.</div>
+  <div class="fld"><label>Start time *</label><input id="p0st" type="time" value="${esc(cur)}"></div><div class="err" id="p0se"></div>
+  <button class="sbtn" id="p0ss">Save ✓</button><button class="cbtn" id="p0sc">Cancel</button>`;
+  $("mask").classList.add("on");$("p0sc").onclick=closeSheet;
+  $("p0ss").onclick=async()=>{const v=$("p0st").value;if(!/^\d{2}:\d{2}$/.test(v)){$("p0se").textContent="Time chuno";return}$("p0ss").disabled=true;
+    try{const k=TODAY+"-"+slug,ref=db.doc("routes/"+k),sn=await ref.get();if(sn.exists)await ref.update({start:v});else await ref.set({exec:slug,date:TODAY,start:v,stops:[]});ROUTES[k]=Object.assign(ROUTES[k]||{exec:slug,date:TODAY,stops:[]},{start:v});closeSheet();toast("⏰ Start "+v+" set");render()}
+    catch(e){$("p0ss").disabled=false;$("p0se").textContent="Save nahi hua"}}};
+
+/* ---------- B7: Undo (10 sec) before an approval decision is saved + Revert today's decisions ---------- */
+let UNDO=null;
+function undoBar(text,run){if(UNDO){clearTimeout(UNDO.t);const prev=UNDO;UNDO=null;prev.run()}
+  let el=document.getElementById("p0undo");if(!el){el=document.createElement("div");el.id="p0undo";document.body.appendChild(el)}
+  let left=10;const paint=()=>{el.innerHTML=`<span>${esc(text)} · <b>${left}s</b></span><button id="p0ub">↩ Undo</button>`;el.classList.add("on");document.getElementById("p0ub").onclick=()=>{if(!UNDO)return;clearInterval(UNDO.i);clearTimeout(UNDO.t);UNDO=null;el.classList.remove("on");toast("↩ Undo – kuch save nahi hua")}};
+  paint();const i=setInterval(()=>{left--;if(left>0&&UNDO)paint()},1000);
+  UNDO={run,i,t:setTimeout(()=>{clearInterval(i);el.classList.remove("on");const u=UNDO;UNDO=null;u&&u.run()},10000)};UNDO.run=run}
+P0.undoBar=undoBar;
+addEventListener("pagehide",()=>{if(UNDO){clearTimeout(UNDO.t);clearInterval(UNDO.i);const u=UNDO;UNDO=null;u.run()}});
+if(typeof decide==="function"){const _decide=decide;decide=function(key,k,v){undoBar(v==="ok"?"✅ Approve":"❌ Reject",()=>_decide(key,k,v))};P0._decide=_decide}
+if(typeof pinDecide==="function"){const _pin=pinDecide;pinDecide=function(key,sid,v){undoBar(v==="ok"?"✅ Pin theek":"❌ Fake check-in",()=>_pin(key,sid,v))};P0._pin=_pin}
+
+/* today's decisions with Revert */
+P0.decisions=function(){const out=[];const t0=new Date(TODAY+"T00:00:00").getTime();
+  for(const [key,t] of Object.entries(TRIPS||{}))for(const [sid,st] of Object.entries((t&&t.stops)||{})){const a=st&&st.arr;if(!a)continue;const at=a.pinOk||a.pinRej;if(at&&at>=t0){const o=stopById(sid);out.push({kind:"pin",key,sid,v:a.pinOk?"ok":"rej",at,who:(execBy(t.exec)||{}).name||t.exec,what:o?o.s.name:sid})}}
+  const A=(typeof APPR!=="undefined"&&APPR)||{};for(const [key,x] of Object.entries(A))for(const k in (x||{})){if(/At$/.test(k))continue;const at=x[k+"At"];if(at&&at>=t0&&(x[k]==="ok"||x[k]==="rej")){const ex=key.split("-").slice(3).join("-");out.push({kind:"appr",key,k,v:x[k],at,who:(execBy(ex)||{}).name||ex,what:k})}}
+  return out.sort((a,b)=>b.at-a.at)};
+P0.revert=async function(d){try{if(d.kind==="pin"){const t=TRIPS[d.key];const a=t&&t.stops&&t.stops[d.sid]&&t.stops[d.sid].arr;if(!a)return;const na=Object.assign({},a);delete na.pinOk;delete na.pinRej;
+      await db.doc("trips/"+d.key).update({stops:{[d.sid]:{arr:na}}});t.stops[d.sid].arr=na}
+    else{await privUpd("appr/"+d.key,{[d.k]:null,[d.k+"At"]:null});try{await RDB.ref("trips/"+d.key+"/apprPub/"+d.k).remove()}catch(_){}}
+    toast("↩ Revert ho gaya – phir se faisla karo");render()}catch(e){toast("Revert nahi hua – owner login chahiye")}};
+const DEC_OPEN={v:false};
+P0.decisionsHTML=function(){const D=P0.decisions();if(!D.length)return "";
+  return `<div class="card anim" style="padding:12px 14px"><h3 data-dect style="cursor:pointer;margin:0">🗂 Aaj ke faisle <span class="badge" style="background:#64748b">${D.length}</span><span class="sub" style="float:right">${DEC_OPEN.v?"▲":"▼ Revert"}</span></h3>
+  ${DEC_OPEN.v?D.map((d,i)=>`<div class="blrow"><div class="blm"><b>${d.v==="ok"?"✅":"❌"} ${esc(d.who)}</b> · ${esc(d.kind==="pin"?"Site check – "+d.what:"Attendance – "+({in:"IN",out:"OUT"}[d.what]||d.what))}<div class="sub">${fmt(toMin(d.at))}</div></div><div class="blb"><button class="mini" data-rev="${i}">↩ Revert</button></div></div>`).join(""):""}</div>`};
+document.addEventListener("click",ev=>{const t=ev.target.closest&&ev.target.closest("[data-dect],[data-rev]");if(!t)return;ev.stopPropagation();
+  if(t.hasAttribute("data-dect")){DEC_OPEN.v=!DEC_OPEN.v;render();return}
+  const d=P0.decisions()[+t.dataset.rev];if(d&&confirm("Ye faisla wapas lein? Item phir se approval list me aa jayega."))P0.revert(d)},true);
+
+/* ---------- owner home: Backlog + decisions + Done/Start buttons on team cards ---------- */
+const _roP0=renderOwner;
+renderOwner=function(){const r=_roP0.apply(this,arguments);try{if(!isOwner||view!=="owner")return r;const v=$("view");if(!v)return r;
+    const k=v.querySelector(".kpis");const html=P0.backlogHTML()+P0.decisionsHTML();
+    if(k&&html&&!v.querySelector(".blcard,[data-dect]"))k.insertAdjacentHTML("afterend",`<div class="p0wrap">${html}</div>`);
+    v.querySelectorAll("[data-ex]").forEach(c=>{const sl=c.dataset.ex;if(isFactory(sl))return;
+      const now=c.querySelector(".now");if(now&&!c.querySelector("[data-ost]")){const r0=ROUTES[TODAY+"-"+sl];now.insertAdjacentHTML("afterend",`<button class="mini" data-ost="${sl}" style="margin:4px 0">⏰ Start ${esc((r0&&r0.start)||CFG.defaultStart)}</button>`)}
+      const ev=eventsOf(sl);todayList(sl).forEach(s=>{if(ev[s.id]&&ev[s.id].dep)return;
+        c.querySelectorAll(`[data-rs="${CSS.escape(s.id)}"]`).forEach(b=>{if(b.previousElementSibling&&b.previousElementSibling.hasAttribute("data-odone"))return;b.insertAdjacentHTML("beforebegin",`<button class="mini" data-odone="${esc(s.id)}" title="Owner Done" style="background:#16a34a;color:#fff;border-color:#16a34a">✓</button>`)})})});
+  }catch(e){console.warn("p0 owner",e)}return r};
+
+/* styles */
+(function(){const c=document.createElement("style");c.textContent=`.blcard{border:2px solid #fed7aa;background:linear-gradient(180deg,#fff7ed,#fff)}.blrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #f1e7d6}.blrow:first-child{border-top:0}.blm{flex:1;min-width:0}.blb{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:56%}.blb .mini{min-height:36px;min-width:40px}
+#p0undo{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:9999;display:flex;gap:14px;align-items:center;background:#0f0f10;color:#fff;padding:12px 14px 12px 18px;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.35);font:600 14px Manrope,system-ui,sans-serif;transition:.25s;white-space:nowrap}
+#p0undo.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#p0undo button{background:#B8913A;color:#fff;border:0;border-radius:11px;padding:10px 14px;font:800 14px inherit;cursor:pointer;min-height:40px}`;document.head.appendChild(c)})();
+})();
+
+/* ===== Team master (owner, 16 Dec 2026): Abhishek + Neeraj · Rohit + Shivansh · Manoj + Bobby · Siddharth + Kuldeep =====
+   Lekha me team ka naam lead ya saathi kisi ka bhi ho – OS me hamesha lead ke route pe jaata hai (Bobby, Kuldeep ka login nahi hai). */
+(function(){
+const PAIRS=[[/abhishek/i,/neeraj|niraj/i],[/rohit/i,/shivansh/i],[/manoj/i,/bobby/i],[/siddharth|sidharth/i,/kuldeep/i]];
+const R=()=>((typeof CONF!=="undefined"&&CONF&&CONF.roster)||{});
+function leadSlug(rx){const r=R();for(const sl in r){const e=r[sl]||{};if(e.helper||e.removed)continue;if(rx.test(String(e.name||""))||rx.test(sl))return sl}return ""}
+P0.teamPairs=PAIRS;
+P0.leadOf=function(name){const t=String(name||"");for(const [L,M] of PAIRS)if(L.test(t)||M.test(t)){const s=leadSlug(L);if(s)return s}return ""};
+if(typeof lkSlugOfTeam==="function"){const _ls=lkSlugOfTeam;lkSlugOfTeam=function(name){return P0.leadOf(name)||_ls(name)}}
+if(typeof lkTeamIdx==="function"){const _li=lkTeamIdx;lkTeamIdx=function(slug){const nm=String((R()[slug]||{}).name||slug);
+  for(const [L,M] of PAIRS)if(L.test(nm)||L.test(slug)){const T=(typeof LKJ_CACHE!=="undefined"&&LKJ_CACHE.teams)||[];const i=T.findIndex(t=>L.test(String(t.name||"")));if(i>=0)return i;const j=T.findIndex(t=>M.test(String(t.name||"")));if(j>=0)return j}
+  return _li(slug)}}
+})();
+
+/* ===== One-time data repair (owner dekhe, phir ek tap) – kuch delete nahi hota ===== */
+(function(){
+P0.repairs=function(){const out=[];const all=[];for(const r of Object.values(ROUTES))for(const s of (r.stops||[]))if(s)all.push({s,date:r.date,slug:r.exec});
+  /* 1) "resched:" date (Invalid Date) */
+  all.forEach(o=>{const m=String(o.s.movedTo||"").match(/^resched:(.*)$/);if(!m)return;const d=m[1];
+    out.push({k:"rs",o,d,txt:`📅 ${o.s.name||""} (${o.s.mob||"-"}) – "Invalid Date". ${P0.okDate(d)?(d>=TODAY?`${(execBy(o.slug)||{}).name||o.slug} ke ${niceDay(d)} route me daalenge`:`date ${nice(d)} nikal gayi – Backlog me aayega`):"date nahi mili – Backlog me aayega"}`})});
+  /* 2) same order ki 2+ active copies */
+  const by={};all.forEach(o=>{const src=String(o.s.src||"");if(!/^(job|comp):/.test(src)||o.s.cancelled||o.s.movedTo||o.s.done)return;const e=(eventsOf(o.slug)||{})[o.s.id]||{};if(e.dep)return;(by[src]=by[src]||[]).push(o)});
+  for(const src in by){const L=by[src];if(L.length<2)continue;const f=src.startsWith("job:")&&PRIV.jobs&&PRIV.jobs[src.slice(4)];
+    const keep=L.find(o=>f&&o.s.id===f.stopId)||L.slice().sort((a,b)=>a.date<b.date?1:-1)[0];
+    L.filter(o=>o!==keep).forEach(o=>out.push({k:"dup",o,keep,txt:`🔁 ${o.s.name||""} – ${(execBy(o.slug)||{}).name||o.slug} ${nice(o.date)} wali copy hategi, ${(execBy(keep.slug)||{}).name||keep.slug} ${nice(keep.date)} wali rahegi`}))}
+  /* 3) test entries */
+  all.forEach(o=>{if(/^test\s*claude/i.test(String(o.s.name||""))&&!o.s.cancelled&&!o.s.movedTo)out.push({k:"test",o,txt:`🧪 ${o.s.name} (${o.s.mob||"-"}) – test visit, cancel hogi`})});
+  return out};
+P0.applyRepairs=async function(){const L=P0.repairs();let n=0;
+  for(const x of L){const {s,date,slug}=x.o;try{
+    if(x.k==="rs"){const d=x.d;if(P0.okDate(d)&&d>=TODAY){const src=String(s.src||"");if(src.startsWith("lead:"))await P0.routePatch(date,slug,s.id,{movedTo:d,movedWhy:"Customer ne nayi date di · lead dispatch me"});
+        else{const tk=d+"-"+slug;const ex=((ROUTES[tk]||{}).stops||[]).find(y=>y&&!y.cancelled&&!y.movedTo&&P0.sameCust(y,s));
+          if(!ex){const n2=Object.assign({},s,{id:d+"_"+uid6(),added:d===TODAY,resch:{from:date,reason:"Customer ne date badli"}});["movedTo","movedWhy","carry","ord","done"].forEach(k=>delete n2[k]);await addStop(slug,d,n2);await P0.linkJob(s,slug,d,n2.id)}
+          await P0.routePatch(date,slug,s.id,{movedTo:d,movedWhy:"Customer ne date badli"})}}
+      else await P0.routePatch(date,slug,s.id,{movedTo:null,movedWhy:null,fixNote:"Invalid date theek – backlog"})}
+    else if(x.k==="dup")await P0.routePatch(date,slug,s.id,{movedTo:x.keep.date,movedWhy:"Merged (duplicate)"});
+    else if(x.k==="test")await P0.routePatch(date,slug,s.id,{cancelled:true,cancel:{reason:"Test entry (Claude audit)",at:Date.now(),by:"Owner"}});
+    n++}catch(e){console.warn("repair",e)}}
+  try{await privUpd("audit/"+Date.now().toString(36),{what:"p0-repair",n,at:Date.now()})}catch(_){}
+  return n};
+P0.repairHTML=function(){const L=P0.repairs();if(!L.length)return "";
+  return `<div class="card anim" style="border:2px solid #c7d2fe;background:linear-gradient(180deg,#eef2ff,#fff)"><h3 style="margin:0 0 6px">🧹 Purana data theek karo <span class="badge" style="background:#4f46e5">${L.length}</span></h3>
+  <div class="sub" style="margin-bottom:6px">Ek baar ka kaam. Kuch delete nahi hoga – sirf nishaan lagega (merged / cancelled / sahi date).</div>
+  ${L.map(x=>`<div class="sub" style="padding:5px 0;border-top:1px solid #e0e7ff;color:#1e1b4b">${esc(x.txt)}</div>`).join("")}
+  <button class="obtn" data-p0fix style="width:100%;margin-top:8px;padding:12px">✓ Ye sab theek karo</button></div>`};
+document.addEventListener("click",async ev=>{const t=ev.target.closest&&ev.target.closest("[data-p0fix]");if(!t)return;ev.stopPropagation();
+  if(!confirm(`${P0.repairs().length} cheezein theek hongi. Kuch delete nahi hoga. Karein?`))return;t.disabled=true;const n=await P0.applyRepairs();toast(`✅ ${n} cheezein theek ho gayi`);render()},true);
+const _ro=renderOwner;renderOwner=function(){const r=_ro.apply(this,arguments);try{if(!isOwner||view!=="owner")return r;const v=$("view");if(!v||v.querySelector("[data-p0fix]"))return r;const h=P0.repairHTML();if(!h)return r;
+  const w=v.querySelector(".p0wrap");if(w)w.insertAdjacentHTML("afterbegin",h);else{const k=v.querySelector(".kpis");if(k)k.insertAdjacentHTML("afterend",`<div class="p0wrap">${h}</div>`)}}catch(e){console.warn("p0 repair",e)}return r};
+})();
 </script>
 <script id="svluxjs">/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
 (function(){if(window.SVLux)return;window.SVLux=1;document.documentElement.classList.add("lux");

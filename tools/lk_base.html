@@ -1620,7 +1620,7 @@ function dashHtml(){
   ${fuCard()}
   <div class="vhead dsub"><h2>${mLabel(curMonth)} · business</h2></div>
   <div class="kpis">
-    ${kpi("Profit (andaza)",`<span class="${s.profit<0?"neg":""}">${fmt(s.profit)}</span>`,`Sale ${fmt(s.sales)} − material − kharche`,"report","hero")}
+    ${!(s.purchases>0)&&!(s.exp>0)&&s.sales>0?kpi("Profit (andaza)",`<span class="muted">—</span>`,`⚠️ Is mahine material/kharcha 0 hai – pehle kharcha daalo, tab profit sahi dikhega`,"report","hero"):kpi("Profit (andaza)",`<span class="${s.profit<0?"neg":""}">${fmt(s.profit)}</span>`,`Sale ${fmt(s.sales)} − material − kharche`,"report","hero")}
     ${(()=>{const bk=bookingStats(curMonth),pb=pendingBook();return kpi("Order booking",fmt(bk.v),`${bk.n} naye order${bk.cxn?` · ${bk.cxn} cancel`:""} · ${pb.n} pending (${fmt(pb.v)})`,"kaam")})()}
     ${kpi("Sale (kaam complete)",fmt(s.sales),`${s.n} kaam lage${s.gst?` · GST alag ${fmt(s.gst)}`:""}`,"register")}
     ${kpi("Kharche",fmt(s.exp),s.draw?`+ ${fmt(s.draw)} ghar nikasi`:"Petrol, porter, labour…","khata:head")}
@@ -2086,7 +2086,7 @@ function renderReport(){
       <tr class="tot"><td>Gross bachat</td><td class="amt">${fmt(s.gross)}</td></tr>
       ${s.other?`<tr><td>+ Doosri aamdani (zabt advance, manual, cash zyada)</td><td class="amt">${fmt(s.other)}</td></tr>`:""}
       <tr><td>− Kharche</td><td class="amt">${fmt(s.exp)}</td></tr>
-      <tr class="tot big"><td>Profit (andaza)</td><td class="amt ${s.profit<0?"neg":"pos"}">${fmt(s.profit)}</td></tr>
+      <tr class="tot big"><td>Profit (andaza)</td><td class="amt ${s.profit<0?"neg":"pos"}">${!(s.purchases>0)&&!(s.exp>0)&&s.sales>0?`— <div class="sub" style="font-weight:600">⚠️ Material/kharcha 0 – pehle daalo</div>`:fmt(s.profit)}</td></tr>
       <tr><td>Margin</td><td class="amt">${margin}</td></tr>
       <tr><td>Ghar / personal nikasi</td><td class="amt">${fmt(s.draw)}</td></tr>
     </tbody></table></div>

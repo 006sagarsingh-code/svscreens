@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.click("[data-tmqadd]");pg.wait_for_timeout(300)
     piece(pg,2,"DUET SYSTEM DOOR","BEDROOM","1ST FLOOR","100","215");sel(pg,"2|mt","ger");sel(pg,"2|op","RL");sel(pg,"2|cFsel","__O");pg.fill("[data-tmr='2|cF']","ivory");res["rate2"]=pg.input_value("[data-tmr='2|r']")
     pg.click("[data-tmqadd]");pg.wait_for_timeout(300)
-    piece(pg,3,"FIXED MESH","STAIRS","2ND FLOOR","200","40");sel(pg,"3|mt","ss");res["rate3"]=pg.input_value("[data-tmr='3|r']");res["fixed_ops"]=pg.locator("[data-tmr='3|op']").count()
+    piece(pg,3,"FIXED MESH","STAIRS","2ND FLOOR","200","40");sel(pg,"3|mt","ss");res["rate3"]=pg.input_value("[data-tmr='3|r']");pg.fill("[data-tmr='3|r']","320");res["fixed_ops"]=pg.locator("[data-tmr='3|op']").count()
     pg.click("[data-tmqadd]");pg.wait_for_timeout(300)
     piece(pg,4,"CRYSTAL FOLDING DOOR","BALCONY","2ND FLOOR","240","230");sel(pg,"4|op","C");sel(pg,"4|cNsel","FROSTED")
     pg.click("[data-tmqacc]");pg.wait_for_timeout(300);sel(pg,"5|accsel",'SUBFRAME 1.00" X 2.50"');res["accunit"]=pg.input_value("[data-tmr='5|u']");pg.fill("[data-tmr='5|q']","14");pg.fill("[data-tmr='5|r']","45")
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     b.close()
 print(json.dumps(res,indent=0))
 R=res
-ok=(R.get("rate0")=="275" and R.get("rate1")=="350" and R.get("p4def")==["H","H"] and R.get("mt_before")==0 and R.get("mt_after")==1 and R.get("rate2")=="500" and R.get("rate3")=="320" and R.get("fixed_ops")==0 and R.get("saved1")
+ok=(R.get("rate0")=="275" and R.get("rate1")=="350" and R.get("p4def")==["H","H"] and R.get("mt_before")==0 and R.get("mt_after")==1 and R.get("rate2")=="500" and R.get("rate3")=="" and R.get("fixed_ops")==0 and R.get("saved1")
     and R["rows1"][1]["p4m"]=="M" and R["rows1"][1]["mt"]=="pet" and R["rows1"][1]["col"]=="BROWN / GREY / BEIGE" and R["rows1"][2]["col"]=="BROWN / GREY / IVORY" and R["rows1"][1]["var"] in (None,"") and R["rows1"][1]["op"]=="4P" and R["rows1"][0]["var"]=="SLEEK" and R["rows1"][0]["col"]=="WHITE / GREY" and R["rows1"][3]["fl"]=="2ND FLOOR"
     and R["rows1"][4]["col"].endswith("/ FROSTED") and R["rows1"][4]["var"]=="FROSTED" and R.get("accunit")=="RFT" and R.get("lockunit")=="PCS" and R["rows1"][5]["d"]=='SUBFRAME 1.00" X 2.50"' and R["rows1"][5]["u"]=="RFT"
     and R.get("cmp")==["poly","pet","ss"] and R.get("pickbtns")==3 and "option" in R.get("finblock","").lower() and R["picked"]["cmp"] is None and R["picked"]["pick"]=="ss" and list(R["picked"]["rows"][0])==["SS (STAINLESS STEEL) PLEATED MESH DOOR","320","ss"] and R["picked"]["rows"][1][0]=="HONEYCOMB PARTITION DOOR" and R["picked"]["no"])

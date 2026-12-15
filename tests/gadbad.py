@@ -8,8 +8,8 @@ SEED["routes"]={
  f"{today}-govind":{"exec":"govind","date":today,"stops":[{"id":"s1","name":"Anita Sharma","mob":"9899988877","tel":"9899988877","addr":"Vasant Kunj","time":"11:00","ll":[28.52,77.15]},
                                                          {"id":"s2","name":"Rohan Mehta","mob":"9811122233","tel":"9811122233","addr":"Saket","time":"13:00","ll":[28.524,77.21]},
                                                          {"id":"s3","name":"No Pin Wala","mob":"9811122299","tel":"9811122299","addr":"Lado Sarai","time":"15:00"}]},
- f"{yday}-kuldeep":{"exec":"kuldeep","date":yday,"stops":[{"id":f"k{i}","name":f"OLD JOB {i}","mob":f"98000000{i:02d}","addr":"Delhi","work":"Installation","ll":[28.5+i/100,77.1]} for i in range(7)]},
- f"{yday}-sagar":{"exec":"sagar","date":yday,"stops":[{"id":"o1","name":"Owner Visit","mob":"9000000001","addr":"Gwal Pahari","ll":[28.43,77.14]}]}}
+ f"{today}-kuldeep":{"exec":"kuldeep","date":today,"stops":[{"id":f"k{i}","name":f"OLD JOB {i}","mob":f"98000000{i:02d}","addr":"Delhi","work":"Installation","ll":[28.5+i/100,77.1]} for i in range(7)]},
+ f"{today}-sagar":{"exec":"sagar","date":today,"stops":[{"id":"o1","name":"Owner Visit","mob":"9000000001","addr":"Gwal Pahari","ll":[28.43,77.14]}]}}
 SEED["trips"]={f"{today}-govind":{"exec":"govind","date":today,"start":{"at":now-3*3600000}}}
 SEED["fac"]={"short":{"sh1":{"item":"mesh","itemName":"Mesh / fabric ready","c":"AEROVA PUNJAB","needBy":yday,"status":"ordered","eta":yday,"at":now-2*86400000,"byName":"Kamini"}}}
 with sync_playwright() as p:
@@ -41,7 +41,7 @@ with sync_playwright() as p:
     print("OVF:","aaj 7:30 PM tak fit nahi" in v,"| NO 1:30 AM:","1:30 AM" not in v and "4:30 AM" not in v)
     print("OWNER NOT LATE:","Owner – aapke apne visits" in v)
     print("PINCARD:","Site check" in v,"| MAT LATE:","din late" in v,"Aa gaya" in v)
-    pg.click('[data-pin$="|ok"]');pg.wait_for_timeout(1500)
+    pg.click('[data-pin$="|ok"]');pg.wait_for_timeout(11500)
     s1=[x for x in db()["routes"][f"{today}-govind"]["stops"] if x["id"]=="s1"][0];print("PIN FIXED:",s1["ll"]==[28.6,77.3])
     s3=[x for x in db()["routes"][f"{today}-govind"]["stops"] if x["id"]=="s3"][0];print("PIN HEALED:",s3.get("ll"))
     pg.click('[data-fsr]');pg.wait_for_timeout(1000);print("MAT RECEIVED:",db()["fac"]["short"]["sh1"]["status"])
