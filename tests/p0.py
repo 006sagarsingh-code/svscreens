@@ -32,7 +32,7 @@ def chk(c,m):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);ctx=b.new_context(viewport={"width":390,"height":844},device_scale_factor=2)
     pg=mk(ctx);pg.goto(ORIGIN+"manifest.json")
-    ms=int(datetime.datetime.combine(datetime.date.today(),datetime.time(15,0)).timestamp()*1000)
+    import time as _t;ms=int(_t.time()*1000)-120000  # "now" (after the 16 Dec auto-sync start), works in any timezone
     SEED["trips"][f"{today}-kuldeep"]["stops"]["k2"]={"arr":{"at":ms-3600000},"dep":{"at":ms,"outcome":"idone"}}
     SEED["private"]["jobs"]["F1"]["installedAt"]=ms
     pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s));localStorage.setItem('svs-perm-v1','1')}",SEED)
