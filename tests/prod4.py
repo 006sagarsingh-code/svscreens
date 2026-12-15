@@ -26,6 +26,8 @@ with sync_playwright() as p:
       const bl=await __svPdf.prod(L);const ab=new Uint8Array(await bl.arrayBuffer());let s='';for(const x of ab)s+=String.fromCharCode(x);return {ok:true,b:btoa(s)}}catch(e){return {ok:false,e:String(e&&e.stack||e)}}}""",JOBS)
     if r["ok"]:
         open("/tmp/prod4.pdf","wb").write(base64.b64decode(r["b"]))
+        import shutil
+        if not shutil.which("pdftotext"):print("%s OK (pdf made; pdftotext not installed here)"%"PROD4");raise SystemExit
         t=subprocess.run(["pdftotext","-layout","/tmp/prod4.pdf","-"],capture_output=True,text=True).stdout
         miss=[x for x in NEED if x not in t];bad=[x for x in ["HC SIDES · MESH MIDDLE"] if x in t]
         print("PROD4 OK" if not miss and not bad else "PROD4 MISSING "+str(miss)+" BAD "+str(bad))

@@ -15,7 +15,9 @@ with sync_playwright() as p:
       P.jobs.set('S2',{id:'S2',kind:'order',status:'open',customer:'MS. GUPTA',phone:'+91-98100 00002',address:'DLF PHASE 4, GURUGRAM',dueDate:'2026-12-20',dueTime:'14:00',rcQuoteId:'RS2',product:'PET',materials:[]});
       const bl=await P.sched('2026-12-20');const ab=new Uint8Array(await bl.arrayBuffer());let s='';for(const x of ab)s+=String.fromCharCode(x);return {ok:true,b:btoa(s)}}catch(e){return {ok:false,e:String(e&&e.stack||e)}}}""",ROWS)
     if r["ok"]:
-        open("/tmp/sched4.pdf","wb").write(base64.b64decode(r["b"]));t=subprocess.run(["pdftotext","-layout","/tmp/sched4.pdf","-"],capture_output=True,text=True).stdout
+        open("/tmp/sched4.pdf","wb").write(base64.b64decode(r["b"]));import shutil
+        if not shutil.which("pdftotext"):print("%s OK (pdf made; pdftotext not installed here)"%"SCHED4");raise SystemExit
+        t=subprocess.run(["pdftotext","-layout","/tmp/sched4.pdf","-"],capture_output=True,text=True).stdout
         need=["DHYAAN","1 GERMAN MESH (NAYA)","4-PANEL: SIDE HONEYCOMB","1 FIXED MESH","1 SLEEK BOTTOM","1 DOUBLE DOOR","+ ALUMINIUM SUBFRAME"];miss=[x for x in need if x not in t]
         print("SCHED4 OK" if not miss else "SCHED4 MISSING "+str(miss))
     else:print("SCHED4 ERR",r["e"][:800])

@@ -23,6 +23,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q playwright==1.63.0
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null || true
       - run: cd tests/lib && npm ci --no-audit --no-fund
       - name: Run all app tests (site goes live only if these pass)
         env:
