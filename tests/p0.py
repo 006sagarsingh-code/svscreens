@@ -107,6 +107,9 @@ with sync_playwright() as p:
     x1=[x for x in db["routes"][f"{D(-1)}-govind"]["stops"] if x["id"]=="x1"][0];chk(x1.get("cancelled") is True,"Repair: test visit cancel (delete nahi)")
     f5=[(k,x["id"]) for k,r in db["routes"].items() for x in r["stops"] if x.get("src")=="job:F5" and not x.get("movedTo")];chk(len(f5)==1,"Repair: duplicate merge "+str(f5))
     chk(pg.evaluate("P0.repairs().length")==0,"Repair ke baad list khaali")
+    pg.evaluate("TRIPS[TODAY+'-govind']=Object.assign(TRIPS[TODAY+'-govind']||{exec:'govind',date:TODAY,stops:{}},{start:{at:Date.now()-60000}});delete TRIPS[TODAY+'-govind'].finish;openForm('govind','finish')");pg.wait_for_timeout(500)
+    t=pg.inner_text("#sheet");chk("Aapka IN lag chuka hai" in t and pg.locator("#sheet #fsub").count()==0,"OUT guard: IN ke 1 min baad OUT form nahi khulta");shot(pg,"p0_outguard")
+    pg.evaluate("closeSheet()")
     # staff view: govind sees no backlog stop
     pg.evaluate("localStorage.removeItem('__fakeuser')");as_user(pg,"govind");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(7000);shot(pg,"p0_govind")
     chk("Old But Replanned" not in pg.inner_text("#view"),"B1 staff ko purana stop nahi dikhta")

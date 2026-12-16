@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.evaluate("closeSheet()");pg.evaluate("openForm('govind','dep',0)");pg.wait_for_timeout(1500);pg.evaluate("F.reason='🚦 Heavy traffic';F.outcome='no';F.gps=[28.7212,77.8486,10]");pg.click("#fsub");pg.wait_for_timeout(2000)
     print("DONE:",bool(db()["trips"][f"{today}-govind"]["stops"]["s1"].get("dep")),"| err:",pg.inner_text("#ferr") if pg.locator("#ferr").is_visible() else "-")
     pg.evaluate("closeSheet()");render=pg.evaluate("render()");pg.wait_for_timeout(800)
-    pg.evaluate("openForm('govind','finish')");pg.wait_for_timeout(2500);pg.evaluate("F.reason=F.reason||'🚦 Heavy traffic';F.gps=[28.507,77.1367,10];SELFIE='data:image/jpeg;base64,/9j/4AAQ'")
+    pg.evaluate("window.__outOk=1;openForm('govind','finish')");pg.wait_for_timeout(2500);pg.evaluate("F.reason=F.reason||'🚦 Heavy traffic';F.gps=[28.507,77.1367,10];SELFIE='data:image/jpeg;base64,/9j/4AAQ'")
     pg.click("#fsub");pg.wait_for_timeout(2500);T=db()["trips"][f"{today}-govind"]
     print("CHECKOUT:",bool(T.get("finish")),"| err:",pg.inner_text("#ferr") if pg.locator("#ferr").is_visible() else "-")
     shot(pg,"checkio")

@@ -280,3 +280,21 @@ document.addEventListener("click",async ev=>{const t=ev.target.closest&&ev.targe
 const _ro=renderOwner;renderOwner=function(){const r=_ro.apply(this,arguments);try{if(!isOwner||view!=="owner")return r;const v=$("view");if(!v||v.querySelector("[data-p0fix]"))return r;const h=P0.repairHTML();if(!h)return r;
   const w=v.querySelector(".p0wrap");if(w)w.insertAdjacentHTML("afterbegin",h);else{const k=v.querySelector(".kpis");if(k)k.insertAdjacentHTML("afterend",`<div class="p0wrap">${h}</div>`)}}catch(e){console.warn("p0 repair",e)}return r};
 })();
+
+/* ===== Galti se OUT (16 Dec 2026 – Kamini: IN ke 16 sec baad OUT) =====
+   IN ke baad usi jagah OUT button aata hai – log IN ka "next step" samajh ke OUT kar dete hain.
+   Rule: IN ke 30 min tak OUT nahi hoga. Shift khatam hone se 2 ghante pehle tak OUT pe saaf confirm. */
+(function(){
+if(typeof openForm!=="function")return;
+const MIN_GAP=30,EARLY=120;
+const _of=openForm;
+openForm=function(slug,type){try{if(type==="finish"&&!window.__outOk){const T=tripToday(slug)||{};if(T.start&&!T.finish){
+      const mins=Math.floor((Date.now()-T.start.at)/60000);const so=shOut(slug),now=nowMin();
+      if(mins<MIN_GAP){$("sheet").innerHTML=`<h2>✅ Aapka IN lag chuka hai</h2><div class="hint" style="font-size:15px;line-height:1.5">IN: <b>${fmt(toMin(T.start.at))}</b> · ${mins<1?"abhi":mins+" min"} pehle.<br>Ab kuch aur nahi dabana – aap on duty ho.<br><br><b>OUT shift khatam hone pe (${fmt(so)})</b> karna hai.</div>
+          <button class="sbtn" id="p0okin">Theek hai</button><div class="sub" style="text-align:center;margin-top:10px">Jaldi jaana hai? Owner ko batao – wo app se theek kar denge.</div>`;
+        $("mask").classList.add("on");$("p0okin").onclick=closeSheet;return}
+      if(now<so-EARLY){$("sheet").innerHTML=`<h2>⚠️ Shift abhi khatam nahi hui</h2><div class="hint" style="font-size:15px;line-height:1.5">Shift ${fmt(so)} tak hai. Abhi OUT karoge to aaj ka din <b>${fmt(now)}</b> pe band ho jayega.</div>
+          <button class="sbtn" id="p0nout">Nahi, duty chalu rakho</button><button class="cbtn" id="p0yout" style="margin-top:10px">Haan, aaj jaldi ja raha/rahi hoon – OUT karo</button>`;
+        $("mask").classList.add("on");$("p0nout").onclick=closeSheet;$("p0yout").onclick=()=>{closeSheet();window.__outOk=1;try{_of(slug,type)}finally{window.__outOk=0}};return}}}}catch(e){console.warn("p0 out guard",e)}
+  return _of.apply(this,arguments)};
+})();
