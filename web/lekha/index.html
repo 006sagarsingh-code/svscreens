@@ -1612,90 +1612,112 @@ function mergeExtra(lines){const out=[];for(const x of lines){const p=out[out.le
   if(p&&e&&e.type==="receipt"&&e.extraOf&&!e.jobId&&p.e&&p.e.type==="receipt"&&p.e.jobId===e.extraOf&&p.e.date===e.date&&!p.dr&&!x.dr){p.extras=(p.extras||[]).concat([e]);p.cr+=x.cr;p.bal=x.bal;p.partBase=p.partBase||p.part;p.part=p.partBase+` · total ${fmt(p.cr)}: ${fmt(p.e.amount)} bill me + ${fmt(p.extras.reduce((a,z)=>a+z.amount,0))} advance (extra) khate me`;continue}
   out.push({...x})}return out}
 async function clientPdf(c,P){
+  /* Layout v2 (16 Dec 2026): ek mahina = ek statement · har jagah ek hi Amount Due (ledger) · staff notes bahar · columns fixed width, kuch nahi chipakta */
   const J=await loadJsPDF();const L=clientLedger(c,P.from,P.to);const doc=new J({unit:"mm",format:"a4"});
-  const W=210,H=297,M=14,CW=W-2*M,gold=[163,122,31],gold2=[201,162,79],ink=[27,24,17],mut=[110,102,84],line=[226,218,200],soft=[248,245,238],pos=[29,128,74],neg=[180,55,40];
-  const cl=t=>String(t==null?"":t).replace(/₹/g,"Rs. ").replace(/[−–—]/g,"-").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x00-\xFF·]/g,"");
+  const W=210,H=297,M=14,CW=W-2*M,PAD=2.4,gold=[163,122,31],gold2=[201,162,79],ink=[27,24,17],mut=[105,98,82],line=[226,218,200],soft=[248,245,238],pos=[29,128,74],neg=[180,55,40];
+  const cl=t=>String(t==null?"":t).replace(/₹/g,"Rs. ").replace(/[−–—]/g,"-").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x00-\xFF·]/g,"");
   const T=(t,x,yy,o)=>doc.text(Array.isArray(t)?t.map(cl):cl(t),x,yy,o||{});
   const F=(st,sz,col)=>{doc.setFont("helvetica",st);doc.setFontSize(sz);doc.setTextColor(...(col||ink))};
   const R=p=>rsTxt(p);const RD=p=>rsDC(p);
-  const K="cl:"+c.id;const OW=orderWise(K).filter(x=>x.st!=="cx");const inst=OW.filter(x=>x.st==="done"&&String(x.j.doneAt||x.j.dueDate)<=P.to).sort((a,b)=>String(a.j.doneAt).localeCompare(String(b.j.doneAt))||(a.j.ordNo-b.j.ordNo));
+  const K="cl:"+c.id;const OW=orderWise(K).filter(x=>x.st!=="cx");
+  const dOf=x=>String(x.j.doneAt||x.j.dueDate||"").slice(0,10);
+  const odOf=j=>String(j.orderDate||j.createdAt||"").slice(0,10);
+  const instAll=OW.filter(x=>x.st==="done"&&dOf(x)<=P.to).sort((a,b)=>dOf(a).localeCompare(dOf(b))||(a.j.ordNo-b.j.ordNo));
+  const instNow=instAll.filter(x=>dOf(x)>=P.from);
+  const instOld=instAll.filter(x=>dOf(x)<P.from&&((x.j.value||x.mo.value||0)-x.mo.got)>0);
   const prog=OW.filter(x=>x.st==="open").sort((a,b)=>String(a.j.dueDate).localeCompare(String(b.j.dueDate)));
-  const advL=active().filter(e=>e.type==="receipt"&&!e.jobId&&billOf(e).key===K&&e.date<=P.to);const adv=advL.reduce((a,e)=>a+e.amount,0);
   const soaNo=`SOA/${rcFY(P.to)}/${String(c.id).replace(/^c_/,"").toUpperCase().slice(0,8)}/${P.to.replace(/-/g,"").slice(2)}`;
-  const site=j=>{const a=String(j.address||"").replace(/\s+/g," ").trim();return a||j.customer};
-  const short=s=>{const p=String(s||"").split(",").map(x=>x.trim()).filter(Boolean);return p.slice(0,3).join(", ")};
-  const lg=await logoPNG();let y=0,pg=1;
-  const footer=()=>{};
-  const contHead=()=>{F("bold",9,gold);T("STATEMENT OF ACCOUNT",M,12);F("normal",8,mut);T(`${c.name}  ·  ${soaNo}  ·  ${P.tag==="all"?"Up to "+pdDate(P.to):pdDate(P.from)+" to "+pdDate(P.to)}`,W-M,12,{align:"right"});doc.setDrawColor(...gold2);doc.setLineWidth(0.4);doc.line(M,15,W-M,15);y=21};
-  const newPage=()=>{doc.addPage();pg++;contHead()};
-  const need=(h,again)=>{if(y+h>H-22){newPage();if(again)again()}};
-  const sect=(t,sub)=>{need(18);F("bold",10.5,ink);T(t.toUpperCase(),M,y);if(sub){F("normal",7.8,mut);T(sub,W-M,y,{align:"right"})}y+=2;doc.setDrawColor(...gold);doc.setLineWidth(0.6);doc.line(M,y,M+18,y);y+=5};
-  // generic table
-  const table=(cols,rows,opt={})=>{const hh=7;
-    const head=()=>{doc.setFillColor(...ink);doc.rect(M,y,CW,hh,"F");F("bold",7.6,[255,255,255]);let x=M;cols.forEach(cn=>{T(cn.t,cn.a==="r"?x+cn.w-2:x+2,y+4.7,{align:cn.a==="r"?"right":"left"});x+=cn.w});y+=hh};
-    need(hh+10);head();
-    rows.forEach((rw,ri)=>{F("normal",rw.small?7:7.8);const cells=cols.map((cn,i)=>{const v=rw.c[i];return cn.wrap?doc.splitTextToSize(cl(v),cn.w-4):[cl(v)]});const lh=rw.small?3.1:3.5;const h=Math.max(...cells.map(x=>x.length))*lh+(rw.small?2.2:3.4);
-      need(h,head);if(rw.fill||(opt.zebra&&ri%2))(doc.setFillColor(...(rw.fill||soft)),doc.rect(M,y,CW,h,"F"));
-      let x=M;cols.forEach((cn,i)=>{const st=(rw.b&&rw.b.includes(i))||rw.bold?"bold":"normal";F(st,rw.small?7:7.8,(rw.col&&rw.col[i])||ink);if(cn.sub&&cells[i].length>1){T(cells[i][0],cn.a==="r"?x+cn.w-2:x+2,y+4.1,{align:cn.a==="r"?"right":"left"});F("normal",7.1,mut);T(cells[i].slice(1),cn.a==="r"?x+cn.w-2:x+2,y+4.1+lh,{align:cn.a==="r"?"right":"left"})}else T(cells[i],cn.a==="r"?x+cn.w-2:x+2,y+(rw.small?3.3:4.1),{align:cn.a==="r"?"right":"left"});x+=cn.w});
-      y+=h;const nx=rows[ri+1];if(!(nx&&nx.small)){doc.setDrawColor(...line);doc.setLineWidth(0.2);doc.line(M,y,W-M,y)}});y+=2};
+  const perTxt=P.tag==="all"?"Up to "+pdDate(P.to):pdDate(P.from)+" to "+pdDate(P.to);
+  const site=j=>{const a=String(j.address||"").replace(/\s+/g," ").trim();return a||j.customer||""};
+  const mode=e=>Array.isArray(e.splits)&&e.splits.length>1?e.splits.map(p=>p.mode+" "+R(p.amount)).join(" + "):(e.mode||"");
+  const lg=await logoPNG();let y=0;
+  const contHead=()=>{F("bold",9,gold);T("STATEMENT OF ACCOUNT",M,12);F("normal",8,mut);T(`${c.name}  ·  ${perTxt}`,W-M,12,{align:"right"});doc.setDrawColor(...gold2);doc.setLineWidth(0.4);doc.line(M,15,W-M,15);y=22};
+  const need=(h,again)=>{if(y+h>H-20){doc.addPage();contHead();if(again)again()}};
+  const sect=(t,sub)=>{need(40);y+=2;F("bold",10.5,ink);T(t.toUpperCase(),M,y);if(sub){F("normal",7.6,mut);T(sub,W-M,y,{align:"right"})}y+=2.2;doc.setDrawColor(...gold);doc.setLineWidth(0.6);doc.line(M,y,M+18,y);y+=4.5};
+  /* table: fixed column widths (sum = CW), equal cell padding, wrapped text, amounts right-aligned on one line */
+  const table=(cols,rows)=>{const hh=8;const fs=7.6,lh=3.45;
+    const head=()=>{doc.setFillColor(...ink);doc.rect(M,y,CW,hh,"F");F("bold",7.4,[255,255,255]);let x=M;cols.forEach(cn=>{T(cn.t,cn.a==="r"?x+cn.w-PAD:x+PAD,y+5.2,{align:cn.a==="r"?"right":"left"});x+=cn.w});y+=hh};
+    need(hh+12);head();
+    rows.forEach((rw,ri)=>{const cells=cols.map((cn,i)=>{const v=rw.c[i];F((rw.b&&rw.b.includes(i))||rw.bold?"bold":"normal",fs);return String(v==null?"":v).split("\n").flatMap((part,pi)=>{F(pi&&cn.sub?"normal":((rw.b&&rw.b.includes(i))||rw.bold?"bold":"normal"),pi&&cn.sub?6.9:fs);return cn.a==="r"?[cl(part)]:doc.splitTextToSize(cl(part),cn.w-2*PAD)})});
+      const h=Math.max(...cells.map(x=>x.length))*lh+2*PAD+0.6;
+      need(h,head);if(rw.fill)(doc.setFillColor(...rw.fill),doc.rect(M,y,CW,h,"F"));
+      let x=M;cols.forEach((cn,i)=>{const bold=(rw.b&&rw.b.includes(i))||rw.bold;const lines=cells[i];const firstN=cn.sub?String(rw.c[i]==null?"":rw.c[i]).split("\n")[0]:null;
+        let ny=y+PAD+2.9;const n0=cn.sub?(cn.a==="r"?1:doc.splitTextToSize(cl(firstN),cn.w-2*PAD).length):lines.length;
+        lines.forEach((ln,li)=>{const isSub=cn.sub&&li>=n0;F(isSub?"normal":(bold?"bold":"normal"),isSub?6.9:fs,isSub?mut:((rw.col&&rw.col[i])||ink));T(ln,cn.a==="r"?x+cn.w-PAD:x+PAD,ny,{align:cn.a==="r"?"right":"left"});ny+=lh});x+=cn.w});
+      y+=h;doc.setDrawColor(...line);doc.setLineWidth(0.2);doc.line(M,y,W-M,y)});y+=7};
   // ===== Page 1 header =====
   doc.setFillColor(...soft);doc.rect(0,0,W,44,"F");doc.setFillColor(...gold);doc.rect(0,44,W,0.9,"F");
   if(lg)try{doc.addImage(lg,"PNG",M,6,30,31)}catch(_){}
   F("bold",19,ink);T("STATEMENT OF ACCOUNT",W-M,16,{align:"right"});
-  F("normal",8.2,mut);T(["Statement no.  "+soaNo,"Statement date  "+pdDate(today()),"Period  "+(P.tag==="all"?"Up to "+pdDate(P.to):pdDate(P.from)+" to "+pdDate(P.to))],W-M,23,{align:"right",lineHeightFactor:1.45});
+  F("normal",8.2,mut);T(["Statement no.  "+soaNo,"Statement date  "+pdDate(today()),"Period  "+perTxt],W-M,23,{align:"right",lineHeightFactor:1.45});
   y=52;
-  // From / To
   const bw=(CW-6)/2;doc.setDrawColor(...line);doc.setLineWidth(0.3);doc.roundedRect(M,y,bw,30,1.5,1.5,"S");doc.roundedRect(M+bw+6,y,bw,30,1.5,1.5,"S");
   F("bold",7,mut);T("FROM",M+4,y+5.5);T("STATEMENT FOR",M+bw+10,y+5.5);
   F("bold",10.5,ink);T("SV SCREENS",M+4,y+11.5);T(doc.splitTextToSize(cl(c.name),bw-8)[0],M+bw+10,y+11.5);
   F("normal",7.6,mut);T(doc.splitTextToSize(cl((clients.address||ADDR_DEFAULT)),bw-8).slice(0,3),M+4,y+16.5,{lineHeightFactor:1.35});
-  const cinfo=[c.phone?"Ph: "+c.phone:"",(c.accounts||[]).length?"Account: "+(c.accounts||[]).join(", "):"",`Orders: ${OW.length} total · ${inst.length} installed · ${prog.length} in progress`].filter(Boolean);T(cinfo,M+bw+10,y+16.5,{lineHeightFactor:1.35});
+  T([c.phone?"Ph: "+c.phone:"",`Orders: ${OW.length} total · ${instAll.length} installed · ${prog.length} in progress`].filter(Boolean),M+bw+10,y+16.5,{lineHeightFactor:1.35});
   y+=37;
-  // Summary
-  const due=Math.max(L.close,0);
+  // ===== Summary: one number everywhere =====
   doc.setFillColor(...ink);doc.roundedRect(M,y,CW,27,2,2,"F");
-  const sm=[["Opening balance",RD(L.open)],["Invoiced (installed)",R(L.billed)],["Received",R(L.recv)],[L.close>=0?"AMOUNT DUE":"ADVANCE WITH US",R(Math.abs(L.close))]];const sw=CW/4;
-  sm.forEach((s,i)=>{const x=M+i*sw;if(i)(doc.setDrawColor(70,62,45),doc.setLineWidth(0.2),doc.line(x,y+5,x,y+22));F("normal",7,i===3?gold2:[190,180,160]);T(s[0].toUpperCase(),x+5,y+9);F("bold",i===3?14:11.5,i===3?[241,208,136]:[255,255,255]);T(s[1],x+5,y+18.5)});
-  y+=31;F("normal",7.4,mut);
-  T(`${adv?"Amount due is after "+R(adv)+" advance on account (extra payments till "+pdDate(P.to)+", kept against bills).  ·  ":""}Last payment: ${L.lastPay?pdDate(L.lastPay):"-"}`,M,y);y+=4.2;
-  T(`Ageing of amount due:  0-30 days ${R(L.age.a30)}   ·   31-60 days ${R(L.age.a60)}   ·   61-90 days ${R(L.age.a90)}   ·   90+ days ${R(L.age.old)}`,M,y);y+=8;
-  // ===== 1. Bill-wise =====
-  sect("1. Bill-wise summary","Installed bills up to "+pdDate(P.to));
-  if(!inst.length){F("normal",8,mut);T("No installed bills in this period.",M,y);y+=8}else{
-  let tb=0,tp=0;const rows=inst.map(x=>{const j=x.j,D=jobDocs(j),bill=j.value||x.mo.value||0,got=x.mo.got,bal=bill-got;tb+=bill;tp+=got;
-    const main={c:[billNo(j.id)+"\nQtn "+(D.qtn||"-"),pdDate(String(j.doneAt||j.dueDate).slice(0,10)),short(site(j))+"\n"+[j.product,jobArea(j)?jobArea(j)+" sq.ft":""].filter(Boolean).join(" · "),R(bill),R(got),bal>0?R(bal):"Paid"],b:[0,5],col:[gold,ink,ink,ink,pos,bal>0?neg:pos]};
-    const pays=active().filter(e=>e.type==="receipt"&&(e.jobId===j.id||(e.extraOf===j.id&&!e.jobId))&&e.date<=P.to).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.createdAt).localeCompare(String(b.createdAt)));
-    const sub=pays.map(e=>{const ex=e.extraOf===j.id&&!e.jobId;return {c:["","   "+pdDate(e.date),(ex?"Excess paid, kept as advance on account":e.adjFrom?"Advance adjusted from earlier payment":e.kind==="advance"?"Advance received":"Payment received")+" · "+modeTxt(e)+(e.holder&&!isSplit(e)?" · recd. by "+e.holder:""),"",ex?"("+R(e.amount)+")":R(e.amount),""],col:[mut,mut,mut,mut,ex?mut:pos,mut],small:1}});
-    return [main,...sub]}).flat();
-  rows.push({c:["Total","","",R(tb),R(tp),R(tb-tp)],bold:true,fill:[246,238,216]});
-  if(adv)rows.push({c:["Less: advance on account","","Excess payments received, to be adjusted in next bill(s)","","",R(-adv)],fill:[252,250,245],col:[ink,ink,mut,ink,ink,pos]});
-  rows.push({c:["NET AMOUNT DUE","","","","",R(Math.max(tb-tp-adv,0))],bold:true,fill:[250,236,200],col:[ink,ink,ink,ink,ink,neg]});
-  table([{t:"Bill / Quotation",w:34,wrap:1,sub:1},{t:"Installed",w:20},{t:"Site / product",w:68,wrap:1,sub:1},{t:"Bill amount",w:21,a:"r"},{t:"Received",w:20,a:"r"},{t:"Balance",w:19,a:"r"}],rows)}
-  y+=4;
-  // ===== 2. Account activity =====
-  sect("2. Account activity","Date-wise, oldest first");
-  const act=[{c:[P.tag==="all"?"":pdDate(P.from),"","Opening balance","","",RD(L.open)],bold:true,fill:soft}];
-  for(const x of mergeExtra(L.lines)){const e=x.e,j=e.jobId?jobs.get(e.jobId):(e.extraOf?jobs.get(e.extraOf):null);let ref=(x.ref||[]).slice(0,2).map(s=>s.replace(/^Bill /,"").replace(/^Agst /,"").replace(/^Extra on /,"").replace(/^Qtn /,"Q ")).join("\n");let d;
-    if(e.type==="sale"&&x.dr)d=`Bill raised on installation\n${j?short(site(j)):""}${j&&jobArea(j)?" · "+jobArea(j)+" sq.ft":""}`;
-    else if(e.type==="receipt"||(e.type==="sale"&&x.cr)){const kind=e.adjFrom?"Advance adjusted":e.extraOf&&!e.jobId?"Advance on account (excess payment)":e.kind==="visit"?"Site visit charge":e.kind==="advance"?"Advance received":"Payment received";d=x.extras?`Payment received ${R(x.cr)} · ${modeTxt(e)}${e.holder&&!isSplit(e)?" · recd. by "+e.holder:""}\n${R(e.amount)} against bill ${billNo(j.id)}  +  ${R(x.extras.reduce((a,z)=>a+z.amount,0))} excess kept as advance on account${e.note&&!/^Order advance$|^Extra payment/.test(e.note)?" · "+String(e.note).slice(0,50):""}`:`${kind} · ${modeTxt(e)}${e.holder&&!isSplit(e)?" · recd. by "+e.holder:""}\n${j?(e.extraOf&&!e.jobId?"excess over bill ":"against bill ")+billNo(j.id):""}${e.note&&!/^Order advance$|^Extra payment/.test(e.note)?" · "+String(e.note).slice(0,60):""}`}
-    else d=x.part;
-    act.push({c:[pdDate(x.date),ref,d,x.dr?R(x.dr):"",x.cr?R(x.cr):"",RD(x.bal)],col:[ink,gold,ink,ink,pos,ink],b:[1]})}
-  act.push({c:[pdDate(P.to),"","Closing balance",R(L.billed),R(L.recv),RD(L.close)],bold:true,fill:[246,238,216]});
-  table([{t:"Date",w:20},{t:"Reference",w:28,wrap:1},{t:"Description",w:76,wrap:1,sub:1},{t:"Debit",w:19,a:"r"},{t:"Credit",w:19,a:"r"},{t:"Balance",w:20,a:"r"}],act,{zebra:0});
-  y+=4;
-  // ===== 3. In progress =====
-  if(prog.length){sect("3. Orders in progress","Not billed yet, bill is raised after installation");let tv=0,ta=0;
-    const rows=prog.map(x=>{const j=x.j,D=jobDocs(j);tv+=x.mo.value;ta+=x.mo.got;return {c:[billNo(j.id)+"\nQtn "+(D.qtn||"-"),short(site(j))+"\n"+(j.product||""),pdDate(j.dueDate),R(x.mo.value),R(x.mo.got)],col:[gold],b:[0]}});
-    rows.push({c:["Total","","",R(tv),R(ta)],bold:true,fill:[246,238,216]});
-    table([{t:"Order / Quotation",w:36,wrap:1,sub:1},{t:"Site / product",w:80,wrap:1,sub:1},{t:"Planned install",w:24},{t:"Order value",w:22,a:"r"},{t:"Advance",w:20,a:"r"}],rows);y+=4}
+  const sm=[["Previous balance",RD(L.open)],["Bills this period",R(L.billed)],["Received this period",R(L.recv)],[L.close>=0?"AMOUNT DUE":"ADVANCE WITH US",R(Math.abs(L.close))]];const sw=CW/4;
+  sm.forEach((s,i)=>{const x=M+i*sw;if(i)(doc.setDrawColor(70,62,45),doc.setLineWidth(0.2),doc.line(x,y+5,x,y+22));F("normal",6.8,i===3?gold2:[190,180,160]);T(s[0].toUpperCase(),x+5,y+9);F("bold",i===3?14:11.5,i===3?[241,208,136]:[255,255,255]);T(s[1],x+5,y+18.5)});
+  y+=33;
+  doc.setFillColor(252,248,236);doc.setDrawColor(...gold2);doc.setLineWidth(0.3);doc.roundedRect(M,y,CW,11,1.5,1.5,"FD");
+  F("bold",8.4,ink);T(`${RD(L.open)} (previous)  +  ${R(L.billed)} (new bills)  -  ${R(L.recv)} (received)  =  ${L.close>=0?R(L.close)+" to pay":R(-L.close)+" advance with us"}`,W/2,y+6.9,{align:"center"});
+  y+=16;F("normal",7.3,mut);
+  T(`Last payment: ${L.lastPay?pdDate(L.lastPay):"-"}     ·     Age of amount due:  0-30 days ${R(L.age.a30)}  ·  31-60 days ${R(L.age.a60)}  ·  61-90 days ${R(L.age.a90)}  ·  90+ days ${R(L.age.old)}`,M,y);y+=6;
+  const billCols=[{t:"Bill no.",w:28,sub:1},{t:"Order date",w:21},{t:"Installed",w:21},{t:"Site / product",w:52,sub:1},{t:"Bill",w:20,a:"r"},{t:"Received",w:20,a:"r"},{t:"Balance",w:20,a:"r"}];
+  const OWby=new Map(OW.map(x=>[x.j.id,x]));
+  const jobRow=(x,billAmt,dt)=>{const j=x.j,D=jobDocs(j),bill=billAmt!=null?billAmt:(j.value||x.mo.value||0),got=x.mo.got,bal=bill-got;
+    return {c:[billNo(j.id)+"\nQtn "+(D.qtn||"-"),odOf(j)?pdDate(odOf(j)):"-",pdDate(dt||dOf(x)),site(j)+"\n"+[j.product,jobArea(j)?jobArea(j)+" sq.ft":""].filter(Boolean).join(" · "),R(bill),R(got),bal>0?R(bal):(bal<0?R(bal):"Paid")],b:[0,6],col:[gold,ink,ink,ink,ink,pos,bal>0?neg:pos]}};
+  // ===== 1. Bills of this period (every debit of the period, so the total = "Bills this period" above) =====
+  sect("1. Bills this period","Bill is raised on the installation date");
+  {const rows=[];let tb=0;
+    for(const x of L.lines){if(!x.dr)continue;const e=x.e;tb+=x.dr;const ow=e.jobId&&OWby.get(e.jobId);
+      if(ow)rows.push(jobRow(ow,x.dr,x.date));
+      else rows.push({c:[(x.ref||[])[0]?String(x.ref[0]).replace(/^Bill /,""):"-","-",pdDate(x.date),(e.type==="sale"?(e.site||e.party||"Bill"):String(x.part||"").split(" · ")[0])+(e.type==="sale"?"\n"+(e.product||e.item||""):""),R(x.dr),"",""],col:[gold]})}
+    if(!rows.length){F("normal",8,mut);T("No bill in this period.",M,y);y+=8}
+    else{rows.push({c:["Total bills","","","",R(tb),"",""],bold:true,fill:[246,238,216]});table(billCols,rows);
+      if(Math.round(tb)!==Math.round(L.billed))console.warn("statement: bills table",tb,"≠ ledger",L.billed)}}
+  // ===== 2. Older bills still unpaid (part of previous balance) =====
+  if(instOld.length){sect("2. Older bills still unpaid","Already included in previous balance");table(billCols,instOld.map(x=>jobRow(x)))}
+  // ===== 3. Payments received this period =====
+  const pays=mergeExtra(L.lines).filter(x=>x.cr&&!x.dr);
+  sect((instOld.length?"3":"2")+". Payments received","Date-wise · how much came and where it was used");
+  if(!pays.length){F("normal",8,mut);T("No payment received in this period.",M,y);y+=8}else{
+    let tot=0;const rows=pays.map(x=>{const e=x.e,j=e.jobId?jobs.get(e.jobId):(e.extraOf?jobs.get(e.extraOf):null);tot+=x.cr;let used;
+      if(x.extras)used=`${R(e.amount)} to bill ${billNo(j.id)}\n${R(x.extras.reduce((a,z)=>a+z.amount,0))} kept as advance (adjusted in next bill)`;
+      else if(e.adjFrom)used=`Earlier advance adjusted${j?" to bill "+billNo(j.id):""}`;
+      else if(e.extraOf&&!e.jobId)used=`Kept as advance (extra over bill ${j?billNo(j.id):""})`;
+      else if(e.kind==="visit")used="Site visit charge";
+      else if(j)used=(j.status==="done"?"Bill ":"Advance for order ")+billNo(j.id)+"\n"+String(site(j)).split(",").slice(0,2).join(",");
+      else used="Advance on account (adjusted in next bill)";
+      return {c:[pdDate(x.date),mode(e),R(x.cr),used],col:[ink,ink,pos,ink],b:[2]}});
+    rows.push({c:["Total","",R(tot),""],bold:true,fill:[246,238,216],col:[ink,ink,pos,ink]});
+    table([{t:"Date",w:22},{t:"Mode",w:40},{t:"Amount",w:26,a:"r"},{t:"Used for",w:94,sub:1}],rows)}
+  // ===== 4. Running account =====
+  sect((instOld.length?"4":"3")+". Account (date-wise)","Balance after every entry");
+  const act=[{c:[P.tag==="all"?"":pdDate(P.from),"Previous balance","","",RD(L.open)],bold:true,fill:soft}];
+  for(const x of mergeExtra(L.lines)){const e=x.e,j=e.jobId?jobs.get(e.jobId):(e.extraOf?jobs.get(e.extraOf):null);let d;
+    if(e.type==="sale"&&x.dr)d=`Bill ${j?billNo(j.id):""}\n${j?String(site(j)).split(",").slice(0,2).join(","):""}`;
+    else if(e.type==="receipt"||(e.type==="sale"&&x.cr))d=`Payment · ${mode(e)}${j?"\nfor "+billNo(j.id):""}`;
+    else d=String(x.part||"").split(" · ")[0];
+    act.push({c:[pdDate(x.date),d,x.dr?R(x.dr):"",x.cr?R(x.cr):"",RD(x.bal)],col:[ink,ink,ink,pos,ink]})}
+  act.push({c:[pdDate(P.to),"Closing balance",R(L.billed),R(L.recv),RD(L.close)],bold:true,fill:[246,238,216],col:[ink,ink,ink,pos,ink]});
+  table([{t:"Date",w:22},{t:"Details",w:72,sub:1},{t:"Bill (+)",w:26,a:"r"},{t:"Payment (-)",w:26,a:"r"},{t:"Balance",w:36,a:"r"}],act);
+  // ===== 5. In progress =====
+  if(prog.length){sect((instOld.length?"5":"4")+". Orders in progress","Not billed yet · bill comes after installation");let tv=0,ta=0;
+    const rows=prog.map(x=>{const j=x.j,D=jobDocs(j);tv+=x.mo.value;ta+=x.mo.got;return {c:[billNo(j.id)+"\nQtn "+(D.qtn||"-"),odOf(j)?pdDate(odOf(j)):"-",site(j)+"\n"+(j.product||""),j.dueDate?pdDate(j.dueDate):"-",R(x.mo.value),R(x.mo.got)],col:[gold],b:[0]}});
+    rows.push({c:["Total","","","",R(tv),R(ta)],bold:true,fill:[246,238,216]});
+    table([{t:"Order no.",w:28,sub:1},{t:"Order date",w:21},{t:"Site / product",w:62,sub:1},{t:"Planned install",w:25},{t:"Order value",w:24,a:"r"},{t:"Advance",w:22,a:"r"}],rows)}
   // ===== Payment details + sign =====
-  need(48);const b=RC_BANKS.cur;doc.setFillColor(...soft);doc.roundedRect(M,y,CW*0.58,38,1.5,1.5,"F");
+  need(50);y+=2;const b=RC_BANKS.cur;doc.setFillColor(...soft);doc.roundedRect(M,y,CW*0.58,38,1.5,1.5,"F");
   F("bold",8,gold);T("PAYMENT DETAILS",M+4,y+6);F("normal",7.8,ink);
   T([`Account name:  ${b.name}`,`Bank:  ${b.bank}, ${b.branch}`,`A/c no.:  ${b.no}`,`IFSC:  ${b.ifsc}   ·   ${b.upi}`,`Please mention bill no(s). in the payment remark.`],M+4,y+12,{lineHeightFactor:1.5});
   const sx=M+CW*0.58+6;F("normal",7.6,mut);T("For SV SCREENS",sx,y+8);doc.setDrawColor(...mut);doc.setLineWidth(0.3);doc.line(sx,y+28,W-M,y+28);T("Authorised signatory",sx,y+32.5);y+=44;
-  const notes=[String(clients.payNote||""),"Dr = amount payable to SV Screens. Cr = advance lying with SV Screens. Bills are raised on the date of installation; payments are shown on the date received, against the bill they were paid for.","Quotation and receipt copies are available on request. Please report any difference within 7 days of receiving this statement, after which the balance will be treated as confirmed. E. & O.E."].filter(Boolean);
+  const notes=[String(clients.payNote||""),"Dr = amount payable to SV Screens. Cr = advance lying with SV Screens. Bills are raised on the date of installation; payments are shown on the date received.","Quotation and receipt copies are available on request. Please report any difference within 7 days of receiving this statement, after which the balance will be treated as confirmed. E. & O.E."].filter(Boolean);
   F("normal",7.2,mut);for(const n of notes){const t=doc.splitTextToSize(cl(n),CW);need(t.length*3.4+2);T(t,M,y,{lineHeightFactor:1.35});y+=t.length*3.4+2}
-  const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(...line);doc.setLineWidth(0.2);doc.line(M,H-13,W-M,H-13);F("normal",7,mut);T(`SV Screens  ·  ${cl((clients.address||ADDR_DEFAULT)).split("·")[0].trim()}`,M,H-8.5);T(`Page ${i} of ${pages}`,W-M,H-8.5,{align:"right"})}
+  const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setDrawColor(...line);doc.setLineWidth(0.2);doc.line(M,H-13,W-M,H-13);F("normal",7,mut);T(`SV Screens  ·  ${soaNo}`,M,H-8.5);T(`Page ${i} of ${pages}`,W-M,H-8.5,{align:"right"})}
   return doc.output("blob");
 }
 

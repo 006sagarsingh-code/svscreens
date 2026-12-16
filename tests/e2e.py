@@ -18,7 +18,7 @@ SEED = {"users": {"uK": {"name": "Kuldeep", "mob": "9876543210", "role": "instal
                   "uG": {"name": "Govind Choudhary", "mob": "9811100000", "role": "sales", "status": "active", "slug": "govind", "email": "g@x.com"}},
         "config": {"app": {"roster": {"kuldeep": {"name": "Team Kuldeep", "kind": "install", "since": today}, "govind": {"name": "Govind", "kind": "sales", "since": today}}, "phones": {"owner": "7678616311"}}},
         "lk": {"jobs": {"J1": enc(J1), "J2": enc(J2)}, "receipts": {"R1": enc(RC1)}, "entries": {"E1": enc(E1)},
-               "config": {"security": enc({"h": "TESTPIN"}), "install": enc({"teams": [{"name": "Team Kuldeep", "members": []}]}), "settings": enc({"startMonth": today[:7]}),
+               "config": {"security": enc({"h": "TESTPIN"}), "install": enc({"teams": [{"name": "Team Kuldeep", "members": []}]}), "settings": enc({"startMonth": "2026-01"}),
                           "receipts": enc({"next": 1600})}}}
 SEED["config"]["app"]["simple"]=False  # old job-flow tests run with full team app; simple.py turns it on
 USERS = {"owner": {"uid": "uO", "email": "006sagarsingh@gmail.com", "emailVerified": True},
