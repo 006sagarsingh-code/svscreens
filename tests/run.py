@@ -8,6 +8,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "field.py": ["govind -> ", "kuldeep -> "],
   "sms.py": ["('added', 'scan', 30000)", "('added', 'rule', 1770)", "('matched', None, 200000)"],
   "smsdup.py": ["SMSDUP OK"],
+  "duplead.py": ["DUPLEAD OK"],
   "mail.py": ["('pending', None, 118000)"],
   "appr.py": ["BANK SMS / E-MAIL SE APNE AAP (2)", "(30000, 'cancelled', 0)"],
   "chain.py": ["FIELD JOBS: {'lk_J3'", "'NEHA GUPTA'] FJ: scheduled kuldeep", "EDIT OPENS: #job=J3", "INSTALLATION HO GAYA (1)", "LEKHA J3: done"],
