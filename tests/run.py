@@ -38,6 +38,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "aerova3.py": ["AEROVA3 OK"],
   "voice.py": ["VOICE OK"],
   "khata2.py": ["KHATA2 OK"],
+  "cfg.py": ["CFG OK", "ROWS: 16 | IDS: CFG-01 CFG-16", "NO WRITE: True | VH BUTTON: True"],
   "p0.py": ["P0 OK"],
   "stmt.py": ["STMT OK"],
   "skin.py": ["SKIN OK"],
