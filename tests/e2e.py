@@ -45,7 +45,9 @@ def route(r):
 def mk(ctx):
     pg = ctx.new_page(); pg.route("**/*", route)
     # these tests check the engine through the classic screens; tests/ghar.py checks the new design
-    if os.environ.get("SV_UI", "classic") == "classic": pg.add_init_script("try{localStorage.setItem('svUI','classic')}catch(e){}")
+    ui = os.environ.get("SV_UI", "classic")  # old tests check the engine through the classic screens; tests/ghar.py uses "ghar"; "auto" = what a new phone gets
+    if ui == "classic": pg.add_init_script("try{localStorage.setItem('svUI','classic')}catch(e){}")
+    elif ui == "ghar": pg.add_init_script("try{localStorage.getItem('svUI')||localStorage.setItem('svUI','ghar')}catch(e){}")
     pg.on("pageerror", lambda e: errors.append(str(e)+" @ "+str(getattr(e,"stack",""))[:300]))
     pg.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
     return pg

@@ -2,16 +2,21 @@
 The classic design stays inside the same files: localStorage svUI = "classic" (or ?ui=classic) brings it back. Design only – no data, no calculation."""
 import re, pathlib, hashlib
 T = pathlib.Path(__file__).resolve().parent; W = T.parent / "web"; G = W / "ghar"
+# who gets the new design without choosing it: "owner" = nobody is switched by surprise, the owner finds a picture card on his classic home; "all" = everyone.
+# A choice made on a phone (localStorage svUI, ?ui=ghar / ?ui=classic) always wins.
+ROLLOUT = "owner"
 def v(*names): return hashlib.sha1(b"".join((G / n).read_bytes() for n in names)).hexdigest()[:8]
 
-EARLY = '''<script id="ghEarly">(function(){try{var h=document.documentElement,q=location.search,L=localStorage;if(/[?&]ui=classic/.test(q))L.setItem("svUI","classic");if(/[?&]ui=ghar/.test(q))L.setItem("svUI","ghar");
-if(L.getItem("svUI")==="classic"||/[?&]sync=1/.test(q))return;h.classList.add("gh");try{if(window.top===window&&!sessionStorage.getItem("ghS"))h.classList.add("gh-sp")}catch(e){}h.dataset.room="%ROOM%";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
+EARLY = '''<script id="ghEarly">(function(){try{var h=document.documentElement,q=location.search,L=localStorage,S=sessionStorage;if(/[?&]ui=classic/.test(q))L.setItem("svUI","classic");if(/[?&]ui=ghar/.test(q)){L.setItem("svUI","ghar");S.removeItem("ghX")}
+/* a design file that does not arrive (weak network) must never leave a half-drawn page: the classic design, which needs no extra file, opens for the next 10 minutes */
+window.ghFail=function(f){if(!h.classList.contains("gh"))return;try{S.setItem("ghX",Date.now());(window.__svErr||[]).push("ghar file: "+f)}catch(e){}location.reload()};
+var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"%ROLL%"!=="all")||/[?&]sync=1/.test(q)||Date.now()-(+S.getItem("ghX")||0)<6e5)return;h.classList.add("gh");try{if(window.top===window&&!S.getItem("ghS"))h.classList.add("gh-sp")}catch(e){}h.dataset.room="%ROOM%";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
 /* safety net: if the new design cannot start in 9 seconds, the classic one opens by itself */
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
-<link id="ghCss" rel="stylesheet" href="%B%ghar/ghar.css?v=%VC%"><link rel="stylesheet" href="%B%ghar/skin.css?v=%VS%"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
+<link id="ghCss" rel="stylesheet" href="%B%ghar/ghar.css?v=%VC%" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="%B%ghar/skin.css?v=%VS%" onerror="window.ghFail&&ghFail('skin')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
 '''
 OFF = '<script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>\n'
-def tail(b, js): return '<!--ghar--><script src="%sghar/icons.js?v=%s"></script><script src="%sghar/ghar.js?v=%s"></script><script src="%sghar/%s?v=%s"></script><!--/ghar-->\n' % (b, v("icons.js"), b, v("ghar.js"), b, js, v(js))
+def tail(b, js): return "<!--ghar-->" + "".join('<script src="%sghar/%s?v=%s" onerror="window.ghFail&&ghFail(\'%s\')"></script>' % (b, n, v(n), n) for n in ["icons.js", "ghar.js"] + (["kaam.js"] if js == "lekha.js" else []) + [js]) + "<!--/ghar-->\n"
 
 BRIDGE = (T / "ghar" / "bridge.js").read_text(encoding="utf-8") if (T / "ghar" / "bridge.js").exists() else ""
 TBRIDGE = (T / "ghar" / "bridge_team.js").read_text(encoding="utf-8") if (T / "ghar" / "bridge_team.js").exists() else ""
@@ -26,7 +31,7 @@ for name, b, room, js, br in [("index.html", "", "ghar", "field.js", ""), ("lekh
     s = re.sub(r'<!--ghsp-->.*?<!--/ghsp-->\n', "", s, flags=re.S)
     s = re.sub(r'/\*GHAR-BRIDGE\*/.*?/\*/GHAR-BRIDGE\*/\n', "", s, flags=re.S)
     s = s.replace('<script id="svluxjs">if(!document.documentElement.classList.contains("gh")){', '<script id="svluxjs">').replace('}/*gh-guard*/</script>', '</script>')
-    e = EARLY.replace("%ROOM%", room).replace("%B%", b).replace("%VC%", v("ghar.css")).replace("%VS%", v("skin.css"))
+    e = EARLY.replace("%ROLL%", ROLLOUT).replace("%ROOM%", room).replace("%B%", b).replace("%VC%", v("ghar.css")).replace("%VS%", v("skin.css"))
     # theme class first, stylesheet last in <head> so it wins over the classic layers
     i = s.find("</script>", s.find('id="osEarly"')) + len("</script>\n")
     a, link = e.split("<link id=", 1)

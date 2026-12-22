@@ -14,3 +14,5 @@ for name in ["index.html", "lekha/index.html", "lekha/team.html"]:
     i = s.find("</head>"); s = s[:i] + '<style id="svlux">' + css + "</style>\n" + s[i:]
     i = s.rfind("</body>"); s = s[:i] + '<script id="svluxjs">' + js + "</script>\n" + s[i:]
     p.write_text(s, encoding="utf-8"); print("luxe →", name)
+# the "Ghar" design always goes on last (safe to run again and again)
+import subprocess as _sp, sys as _sy, pathlib as _pl; _sp.run([_sy.executable, str(_pl.Path(__file__).resolve().parent / "apply_ghar.py")], check=True)

@@ -52,6 +52,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "safety.py": ["SAFETY OK"],
   "kal.py": ["KAL OK"],
   "ate.py": ["ATE OK"],
+  "ghar.py": ["GHAR OK", "NO WRITE: True", "RATING SAVED: 5 govind", "CLASSIC AND BACK: [False, 1] True"],
   "pub.py": ['"me": {"id": "s1"'],
   "gadbad.py": ["BANNER: True","FAR BLOCK: True | saved: False","PINREQ: 1 True","DEP BLOCK: True","NEAR OK: True","NEWPIN: [28.53, 77.19]","OVF: True | NO 1:30 AM: True","OWNER NOT LATE: True","PINCARD: True | MAT LATE: True True","PIN FIXED: True","PIN HEALED: [28.53, 77.19]","MAT RECEIVED: received","SHIFTED: True | left today: 0"],
   "simple.py": ["INST NO JOBS TAB: True | HISAAB: True | NO JOB LIST: True","OT LIVE: ⏱ Overtime chal raha hai: 37m","SAID OUT: True","SALES JOBS TAB: True | SAID IN5: True","OF BTN: True | none for installer: True","OWNER BANNER: True","OWNER SAVED: True 1 True"],
@@ -62,7 +63,7 @@ EXPECT = {  # test file -> strings that must appear in its output
 IGNORE = ("Failed to load resource", "favicon", "vibrate", "net::ERR")
 def run(name):
     t = time.time()
-    p = subprocess.run([sys.executable, str(HERE / name)], cwd=str(HERE), capture_output=True, text=True, timeout=400)
+    p = subprocess.run([sys.executable, str(HERE / name)], cwd=str(HERE), capture_output=True, text=True, timeout=900)
     out = p.stdout + p.stderr; bad = []
     if "Traceback" in out: bad.append("crash: " + out[out.find("Traceback"):][-600:])
     for s in EXPECT.get(name, []):

@@ -7,6 +7,15 @@
 - RTDB rules: `lk` read/write = owner email 006sagarsingh@gmail.com verified only.
 - Data migrated 9 Dec 2026 and verified: 81 jobs, 226 entries, 188 receipts, 11 visits; Home/Khata/Cash-bank/Register/Dashboard match old Lekha 100%.
 
+## 23 Dec 2026 – "Ghar" design (new look for every department). READ THIS BEFORE BUILDING
+- What it is: `web/ghar/` = a new design layer over the same engine. Every department is a room (photoreal renders with our own mesh doors, honeycomb, grills), light = day, dark = evening. `ghar.js` core (icons, rooms, navigation, drawers), `field.js` owner + team screens of the field app, `lekha.js` Lekha + quotation page, `ghar.css` design system, `skin.css` older sheets/forms, `icons.js` generated icon sprite, `img/` rooms + products, `font/`.
+- Rule: the new screens never calculate and never write on their own. They call the app's own functions (`status()`, `ownerAlerts()`, Lekha `jobMoney`, `balances`, `partyMaps` …) through `window.LKX` (tools/ghar/bridge.js) and `window.TMX` (bridge_team.js). Lekha calculation, PDFs, data, DB rules: untouched.
+- Build: nothing new to remember – `apply_lux.py` and `inject_p0.py` call `tools/apply_ghar.py` at the end. It is idempotent and must always be the LAST step. After changing anything in `web/ghar/` run `python3 tools/apply_ghar.py` (refreshes the ?v= hashes). New icon names in the JS → `python3 tools/ghar/build_icons.py <@phosphor-icons/core/assets>` first (npm i @phosphor-icons/core).
+- Who sees it: `ROLLOUT` in tools/apply_ghar.py. "owner" = everybody keeps the classic design, the owner finds a picture card "Naya design tayyar hai → Kholo" on his classic home. "all" = everyone gets it. A choice on a phone (`localStorage.svUI`, `?ui=ghar` / `?ui=classic`, menu → "Purana design wapas", classic home/More → "Naya design kholo") always wins. Change ROLLOUT only when Sagar says so.
+- Safety nets: a design file that does not load → page reopens in the classic design for 10 minutes (`sessionStorage.ghX`); nothing painted in 9 s → classic; any new screen that throws → that screen falls back to the classic one. Hidden sync frame (`?sync=1`) always classic.
+- Tests: old tests run on the classic screens (`mk()` sets `svUI=classic`; env `SV_UI`). New `tests/ghar.py` opens every new screen on 360 px, compares the numbers with the classic screens and checks that opening screens writes nothing. Seed `tests/fixtures/ghar_seed.py` is fictional.
+- `web/t.html` (customer live page) has the same design; same data, same happy code, same rating record.
+
 ## To build
 1. **Installation team – warranty certificate** (only `source:"Direct"` jobs; never Aerova/Nexora/Living/any dealer).
    - Reuse Lekha's own code exactly (`openWarranty`, `wcPdf`, `wcPage1-3`, WC_PRODUCTS, config/warranty) – do not rewrite the design.

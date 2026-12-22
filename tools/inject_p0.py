@@ -7,3 +7,5 @@ if tag in s:
 else:
     k=s.rindex('</body>');s=s[:k]+tag+js+'</script>\n'+s[k:]
 open(p,'w').write(s);print("p0 injected",len(js))
+# the "Ghar" design always goes on last (safe to run again and again)
+import subprocess as _sp, sys as _sy, pathlib as _pl; _sp.run([_sy.executable, str(_pl.Path(__file__).resolve().parent / "apply_ghar.py")], check=True)

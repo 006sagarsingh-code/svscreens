@@ -2,7 +2,15 @@
    Classic design stays available: localStorage svUI = "classic". */
 (function(){
 "use strict";
-const H=document.documentElement;if(!H.classList.contains("gh"))return;
+const H=document.documentElement;
+if(!H.classList.contains("gh")){/* classic design is on: the owner always finds the door to the new one. First time = picture card on top, later = one button (home, bottom / More, top) */
+  let top0=true;try{top0=window.top===window}catch(e){}if(!top0||/[?&]sync=1/.test(location.search))return;const src=(document.currentScript&&document.currentScript.src||"").replace(/[^/]*$/,"")||"ghar/";let ch=null;try{ch=localStorage.getItem("svUI")}catch(e){}
+  const go=()=>{location.href=location.pathname+"?ui=ghar"+(/^#(q|kaam|khata)/.test(location.hash)?location.hash:"")};let el=null,at="";
+  const tick=()=>{try{const fv=document.getElementById("view"),lk=!fv&&!/team\.html/.test(location.pathname)&&document.getElementById("main");let where="";if(fv){if(typeof isOwner!=="undefined"&&isOwner&&typeof view!=="undefined"){if(view==="owner")where=ch?"end":"top";else if(view==="more")where="top"}}else if(lk&&lk.childElementCount)where=ch?"end":"top";
+      if(where!==at){el&&el.remove();el=null;at=where}if(!where||el)return;const host=fv||lk;el=document.createElement("button");el.type="button";el.id="ghBack";el.onclick=go;
+      if(where==="top"&&!ch){el.style.cssText="display:block;width:calc(100% - 28px);max-width:732px;margin:14px auto;padding:0;border:0;border-radius:22px;overflow:hidden;position:relative;height:190px;cursor:pointer;text-align:left;background:#1b1814;box-shadow:0 18px 40px -18px rgba(0,0,0,.55)";el.innerHTML='<img alt="" src="'+src+'img/living-day.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%"><span style="position:absolute;inset:0;background:linear-gradient(rgba(20,15,8,.05) 20%,rgba(20,15,8,.78))"></span><span style="position:absolute;left:18px;right:18px;bottom:16px;display:flex;align-items:flex-end;gap:12px;color:#fff;font-family:system-ui,sans-serif"><span style="flex:1"><b style="display:block;font-size:20px;line-height:1.2;color:#fff">Naya design tayyar hai</b><span style="font-size:14px;color:#efe7d8">Data aur hisaab wahi, ghar naya.</span></span><span style="background:#fbf7ee;color:#191611;font-weight:700;font-size:15px;padding:11px 20px;border-radius:13px">Kholo</span></span>'}
+      else{el.textContent="Naya design kholo";el.style.cssText="display:block;width:calc(100% - 28px);max-width:732px;min-height:48px;margin:14px auto;border:0;border-radius:14px;background:#1b1814;color:#fbf7ee;font:600 15.5px system-ui,sans-serif;cursor:pointer"+(where==="end"?";margin-bottom:110px":"")}
+      where==="top"?host.before(el):host.after(el)}catch(e){}};setInterval(tick,1200);return}
 const BASE=(document.currentScript&&document.currentScript.src||"").replace(/[^/]*$/,"")||"ghar/";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const G=window.GH={BASE,esc,room:"ghar"};
@@ -21,7 +29,7 @@ function swap(n){const v=n.nodeValue;if(!v||!QT.test(v))return;const p=n.parentN
     s.innerHTML=(d?`<span class="gdot ${d}"></span>`:ic(EMO[m[1]]))+"<gh-t></gh-t>";s.lastChild.textContent=m[0];f.append(s);i=m.index+m[0].length}
   if(f){if(i<v.length)f.append(v.slice(i));p.replaceChild(f,n)}}
 /* long ALL-CAPS names become readable names, on screen only, inside the older blocks */
-const CAPS=/[A-Z][A-Z.'&]+(?:[\s,()–-]+[A-Z][A-Z.'&]+)+/;function calm(n){const v=n.nodeValue;if(!v||!CAPS.test(v))return;const p=n.parentElement;if(!p||NO.includes(p.tagName.toUpperCase())||!p.closest(".gx-old,.gx-leg,.sbody,#sheet,.gx-dwb,.svnP,.svnB,.jrem")||p.closest(".no-ic,[contenteditable],[class^=wc],code,.gx"))return;const c=G.clean(v);if(c!==v)n.nodeValue=c}
+const CAPS=/[A-Z][A-Z.'&]+(?:[\s,()–-]+[A-Z][A-Z.'&]+)+/;function calm(n){const v=n.nodeValue;if(!v||!CAPS.test(v))return;const p=n.parentElement;if(!p||NO.includes(p.tagName.toUpperCase())||!p.closest(".gx-old,.gx-leg,.sbody,#sheet,.gx-dwb,.svnP,.svnB,.jrem,#toast,.toast")||p.closest(".no-ic,[contenteditable],[class^=wc],code,.gx"))return;const c=G.clean(v);if(c!==v)n.nodeValue=c}
 function walk(r){if(!RX||!r)return;if(r.nodeType===3){calm(r);swap(r);return}if(r.nodeType!==1||NO.includes(r.tagName.toUpperCase()))return;const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode()){const x=w.currentNode;if(CAPS.test(x.nodeValue))calm(x);if(QT.test(x.nodeValue))L.push(x)}L.forEach(swap)}
 G.icons=walk;
 const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData")swap(m.target);else for(const n of m.addedNodes)walk(n)}});
@@ -96,6 +104,13 @@ G.nav=function(cur){if(EMB)return;let n=document.getElementById("ghNav");if(!n){
   n.querySelectorAll("[data-ghnav]").forEach(b=>{const k=b.dataset.ghnav;b.classList.toggle("on",k===cur);const c=G.counts[k];let e=b.querySelector("em");if(c){if(!e){e=document.createElement("em");b.appendChild(e)}e.textContent=c>99?"99+":c}else if(e)e.remove()})};
 G.count=(k,n)=>{if(EMB){EMB.count(k,n);return}if(G.counts[k]!==n){G.counts[k]=n;const n0=document.getElementById("ghNav");if(n0)G.nav((n0.querySelector(".on")||{dataset:{}}).dataset.ghnav)}};
 function bell(){let n=0;try{n=G.bellCount?G.bellCount():0}catch(e){}document.querySelectorAll("[data-ghbell]").forEach(x=>x.innerHTML=G.badge(n))}G.bell=bell;setInterval(bell,4000);
+/* connection: the screen says it plainly when the numbers are not live, and that saved work is safe on the phone */
+let nd=null,nOff=false,nT=0,nP=0,nTx="";const nPend=()=>{try{return window.SVOutbox?SVOutbox.pending():0}catch(e){return 0}};
+function netDraw(){const p=nPend();nP=p?nP+1:0;const show=nOff||nP>1;if(!show){if(nd&&!nd.classList.contains("ok")){const d=nd;nd=null;d.className="gx-net ok no-ic";d.innerHTML=`${ic("check")}<span>Sab save hai, net chal raha hai</span>`;setTimeout(()=>{d.classList.add("bye");setTimeout(()=>d.remove(),400)},1900)}return}
+  if(!nd){nd=document.createElement("div");nd.className="gx-net no-ic";nd.setAttribute("role","status");document.body.appendChild(nd)}const h=`${ic(nOff?"wifi-slash":"cloud-arrow-up")}<span>${nOff?esc(nTx||"Internet nahi hai"):`${p} entry bhej raha hoon`}${nOff&&p?`, ${p} entry phone me safe`:""}</span>`;if(nd._h!==h){nd._h=h;nd.innerHTML=h}}
+G.net=function(ok,tx){if(EMB){EMB.net(ok,tx);return}clearTimeout(nT);if(ok){if(nOff){nOff=false;nTx="";netDraw()}return}nT=setTimeout(()=>{nOff=true;nTx=tx||"";netDraw()},tx?0:6000)};
+if(!EMB){setInterval(netDraw,3000);window.addEventListener("offline",()=>G.net(false));window.addEventListener("online",()=>G.net(true));if(navigator.onLine===false)G.net(false);
+  const con=()=>{try{firebase.database().ref(".info/connected").on("value",x=>{const v=x&&x.val();if(v===true)G.net(true);else if(v===false)G.net(false)})}catch(e){}};setTimeout(con,2500)}
 /* one tap router: pages add handlers to GH.on */
 G.on={};document.addEventListener("click",e=>{const n=e.target.closest("[data-ghnav]");if(n){hap();(EMB||G).go(n.dataset.ghnav);return}const b=e.target.closest("[data-gh]");if(!b)return;const [k,...a]=b.dataset.gh.split(":");const f=G.on[k]||(EMB&&EMB.on[k]);if(f){e.preventDefault();hap();f(a.join(":"),b,e)}});
 const hap=()=>{try{navigator.vibrate&&navigator.vibrate(7)}catch(e){}};G.hap=hap;

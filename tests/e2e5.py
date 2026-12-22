@@ -40,7 +40,7 @@ def route(r):
         return r.fulfill(status=404, body=b"")
     return r.abort()
 def mk(ctx):
-    pg = ctx.new_page(); pg.route("**/*", route)
+    pg = ctx.new_page(); pg.route("**/*", route); pg.add_init_script("try{localStorage.setItem('svUI','classic')}catch(e){}")
     pg.on("pageerror", lambda e: errors.append(str(e)+" @ "+str(getattr(e,"stack",""))[:300]))
     pg.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
     return pg
