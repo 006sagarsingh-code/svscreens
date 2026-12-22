@@ -38,12 +38,14 @@ def route(r):
         if p.endswith("/"): p += "index.html"
         f = WEB / p
         if f.is_file():
-            ct = "text/html" if p.endswith(".html") else "application/pdf" if p.endswith(".pdf") else "image/png" if p.endswith(".png") else "font/otf" if p.endswith(".otf") else "application/javascript" if p.endswith(".js") else "application/json"
+            ct = "text/html" if p.endswith(".html") else "application/pdf" if p.endswith(".pdf") else "image/png" if p.endswith(".png") else "font/otf" if p.endswith(".otf") else "application/javascript" if p.endswith(".js") else "text/css" if p.endswith(".css") else "image/webp" if p.endswith(".webp") else "font/woff2" if p.endswith(".woff2") else "application/json"
             return r.fulfill(body=f.read_bytes(), content_type=ct)
         return r.fulfill(status=404, body=b"")
     return r.abort()
 def mk(ctx):
     pg = ctx.new_page(); pg.route("**/*", route)
+    # these tests check the engine through the classic screens; tests/ghar.py checks the new design
+    if os.environ.get("SV_UI", "classic") == "classic": pg.add_init_script("try{localStorage.setItem('svUI','classic')}catch(e){}")
     pg.on("pageerror", lambda e: errors.append(str(e)+" @ "+str(getattr(e,"stack",""))[:300]))
     pg.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
     return pg

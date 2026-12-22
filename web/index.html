@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en" translate="no">
 <head><script id="osEarly">try{document.documentElement.dataset.os=localStorage.getItem("svOS")||"dark"}catch(e){document.documentElement.dataset.os="dark"}</script>
+<script id="ghEarly">(function(){try{var h=document.documentElement,q=location.search,L=localStorage;if(/[?&]ui=classic/.test(q))L.setItem("svUI","classic");if(/[?&]ui=ghar/.test(q))L.setItem("svUI","ghar");
+if(L.getItem("svUI")==="classic"||/[?&]sync=1/.test(q))return;h.classList.add("gh");h.dataset.room="ghar";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
+/* safety net: if the new design cannot start in 9 seconds, the classic one opens by itself */
+setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
@@ -514,6 +518,8 @@ html[data-os=light] .os-arc{stroke:#d9b35c!important;filter:drop-shadow(0 0 6px 
 @media (max-width:360px){.os-ring{width:110px;height:110px}.os-st b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.os-spin{animation:none}}
 </style>
+<link id="ghCss" rel="stylesheet" href="ghar/ghar.css?v=360ed9a9"><link rel="stylesheet" href="ghar/skin.css?v=8fe56782"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}</style>
+<script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>
 </head>
 <body>
 <div class="wrap">
@@ -3650,7 +3656,7 @@ openForm=function(slug,type){try{if(type==="finish"&&!window.__outOk){const T=tr
   return _of.apply(this,arguments)};
 })();
 </script>
-<script id="svluxjs">/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
+<script id="svluxjs">if(!document.documentElement.classList.contains("gh")){/* ===== SV Screens · LUXE motion: tap ripple, staggered card entrance, soft haptic ===== */
 (function(){if(window.SVLux)return;window.SVLux=1;document.documentElement.classList.add("lux");
   {const base=/\/lekha\//.test(location.pathname)?"../fonts/":"fonts/";const f=(n,file,w)=>`@font-face{font-family:"${n}";src:url(${base}${file}) format("woff2");font-weight:${w};font-display:swap}`;
    const st=document.createElement("style");st.textContent=[f("Cormorant Garamond","cormorant-garamond-latin-600-normal.woff2",600),f("Cormorant Garamond","cormorant-garamond-latin-700-normal.woff2",700),
@@ -3768,6 +3774,7 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
       const w=document.createElement("div");w.className="os-cc";w.innerHTML=osHeroHTML();v.prepend(w)}catch(e){console.warn("os hero",e)}return r};
 }
 })();
-</script>
+}/*gh-guard*/</script>
+<!--ghar--><script src="ghar/icons.js?v=dd750865"></script><script src="ghar/ghar.js?v=3eada672"></script><script src="ghar/field.js?v=4e41025b"></script><!--/ghar-->
 </body>
 </html>

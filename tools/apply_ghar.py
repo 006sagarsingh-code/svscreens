@@ -1,0 +1,42 @@
+"""Connects the "Ghar" design (web/ghar/) to the field app, Lekha and the team page. Safe to run again; run it LAST in the build.
+The classic design stays inside the same files: localStorage svUI = "classic" (or ?ui=classic) brings it back. Design only – no data, no calculation."""
+import re, pathlib, hashlib
+T = pathlib.Path(__file__).resolve().parent; W = T.parent / "web"; G = W / "ghar"
+def v(*names): return hashlib.sha1(b"".join((G / n).read_bytes() for n in names)).hexdigest()[:8]
+
+EARLY = '''<script id="ghEarly">(function(){try{var h=document.documentElement,q=location.search,L=localStorage;if(/[?&]ui=classic/.test(q))L.setItem("svUI","classic");if(/[?&]ui=ghar/.test(q))L.setItem("svUI","ghar");
+if(L.getItem("svUI")==="classic"||/[?&]sync=1/.test(q))return;h.classList.add("gh");h.dataset.room="%ROOM%";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
+/* safety net: if the new design cannot start in 9 seconds, the classic one opens by itself */
+setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
+<link id="ghCss" rel="stylesheet" href="%B%ghar/ghar.css?v=%VC%"><link rel="stylesheet" href="%B%ghar/skin.css?v=%VS%"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}</style>
+'''
+OFF = '<script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>\n'
+def tail(b, js): return '<!--ghar--><script src="%sghar/icons.js?v=%s"></script><script src="%sghar/ghar.js?v=%s"></script><script src="%sghar/%s?v=%s"></script><!--/ghar-->\n' % (b, v("icons.js"), b, v("ghar.js"), b, js, v(js))
+
+BRIDGE = (T / "ghar" / "bridge.js").read_text(encoding="utf-8") if (T / "ghar" / "bridge.js").exists() else ""
+TBRIDGE = (T / "ghar" / "bridge_team.js").read_text(encoding="utf-8") if (T / "ghar" / "bridge_team.js").exists() else ""
+
+for name, b, room, js, br in [("index.html", "", "ghar", "field.js", ""), ("lekha/index.html", "../", "lekha", "lekha.js", BRIDGE), ("lekha/team.html", "../", "sales", "lekha.js", TBRIDGE)]:
+    if not (G / js).exists(): continue
+    p = W / name; s = p.read_text(encoding="utf-8")
+    s = re.sub(r'<script id="ghEarly">.*?</script>\n', "", s, flags=re.S)
+    s = re.sub(r'<link id="ghCss".*?<style id="ghBoot">.*?</style>\n', "", s, flags=re.S)
+    s = re.sub(r'<script id="ghOff">.*?</script>\n', "", s, flags=re.S)
+    s = re.sub(r'<!--ghar-->.*?<!--/ghar-->\n', "", s, flags=re.S)
+    s = re.sub(r'/\*GHAR-BRIDGE\*/.*?/\*/GHAR-BRIDGE\*/\n', "", s, flags=re.S)
+    s = s.replace('<script id="svluxjs">if(!document.documentElement.classList.contains("gh")){', '<script id="svluxjs">').replace('}/*gh-guard*/</script>', '</script>')
+    e = EARLY.replace("%ROOM%", room).replace("%B%", b).replace("%VC%", v("ghar.css")).replace("%VS%", v("skin.css"))
+    # theme class first, stylesheet last in <head> so it wins over the classic layers
+    i = s.find("</script>", s.find('id="osEarly"')) + len("</script>\n")
+    a, link = e.split("<link id=", 1)
+    s = s[:i] + a + s[i:]
+    i = s.find("</head>"); s = s[:i] + "<link id=" + link + OFF + s[i:]
+    j = s.find('<script id="svluxjs">')
+    if j > 0:
+        k = s.find("</script>", j); body = s[j + len('<script id="svluxjs">'):k]
+        s = s[:j] + '<script id="svluxjs">if(!document.documentElement.classList.contains("gh")){' + body + "}/*gh-guard*/" + s[k:]
+    if br:
+        k = s.find('<script id="svnotify">'); q = s.rfind("})();", 0, k); assert q > 0, "Lekha end not found"
+        s = s[:q] + "/*GHAR-BRIDGE*/\n" + br.strip() + "\n/*/GHAR-BRIDGE*/\n" + s[q:]
+    i = s.rfind("</body>"); s = s[:i] + tail(b, js) + s[i:] if i > 0 else s + tail(b, js)
+    p.write_text(s, encoding="utf-8"); print("ghar →", name)
