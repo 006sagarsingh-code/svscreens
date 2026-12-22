@@ -2,7 +2,7 @@
 fits a 360 px phone, has no missing icon, shows exactly the numbers of the classic screens, and opening screens changes no order or entry.
 Data: tests/fixtures/ghar_seed.py – fictional names, dates relative to today."""
 import os, sys, re, json, subprocess, pathlib, datetime
-os.environ["SV_UI"] = "ghar"
+os.environ["SV_UI"] = "ghar"; os.environ["SV_LEAFLET"] = "real"  # the map screen runs with the real map library
 HERE = pathlib.Path(os.path.abspath(sys.argv[0])).parent
 exec(open(HERE / "e2e.py").read().split("with sync_playwright() as p:")[0])
 from playwright.sync_api import sync_playwright
