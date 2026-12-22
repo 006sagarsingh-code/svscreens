@@ -30,6 +30,12 @@ with sync_playwright() as p:
     c = ctxn(); pg = start(c, "owner"); pg.goto(ORIGIN + "index.html"); pg.wait_for_timeout(5500)
     for v in ["owner", "leads", "team", "map", "att", "perf", "access", "jobs", "updates", "coll", "quote", "more"]:
         pg.evaluate("v=>{view=v;render();window.scrollTo(0,0)}", v); pg.wait_for_timeout(500); look(pg, "owner/" + v)
+    # attendance: every card agrees with the app's own month rows, its own mesh and the salary engine
+    a = pg.evaluate("""(()=>{view='att';render();const P=CFG.execs.filter(E=>!isBoss(E.slug)),sum=L=>L.reduce((a,x)=>a+x,0),R=P.map(E=>attRows(E.slug,ATT_MONTH)),C=P.map(E=>salaryCalc(E.slug,ATT_MONTH)),came=R.map(r=>r.filter(x=>x.ai!=='rej').length),late=R.map(r=>r.filter(x=>x.late).length);
+      const k=[...document.querySelectorAll('.gx [data-s=kpi] .gx-k b')].map(b=>b.textContent),bad=[];if(k[0]!==String(sum(came))||k[1]!==String(sum(late))||k[2]!==String(sum(C.map(c=>c.abs))))bad.push('kpi '+k);
+      if(document.querySelector('.gx-ttl h1').textContent.replace(/\\D/g,'')!==String(sum(C.map(c=>c.pay))))bad.push('pay');
+      P.forEach((E,i)=>{const c=document.querySelector(`[data-gh="atw:${E.slug}"]`).closest('.gx-at'),n=q=>c.querySelectorAll('.gx-mz '+q).length,t=c.querySelector('.gx-tmh .tx span').textContent;if(!t.includes(', '+came[i]+' din aaye'))bad.push(E.slug+' days');if(n('.p')+n('.l')+n('.d')+n('.w')!==came[i])bad.push(E.slug+' mesh '+n('.p')+'+'+n('.l')+'+'+n('.d')+'+'+n('.w')+' vs '+came[i])});return {n:P.length,came:sum(came),late:sum(late),pay:sum(C.map(c=>c.pay)),bad}})()"""); print("ATTENDANCE:", a)
+    if a["bad"] or not a["came"]: bad.append(f"attendance differs {a['bad']}")
     pg.evaluate("GH.go('ghar')"); pg.wait_for_timeout(500); shot(pg, "ghar_home")
     n = pg.evaluate("(()=>{const S=CFG.execs.filter(E=>!isHelper(E.slug)).map(E=>status(E.slug));return [S.reduce((a,x)=>a+x.done,0),S.reduce((a,x)=>a+x.n,0),document.querySelector('.gx-big b').textContent.replace(/\\s/g,'')]})()")
     print("HOME:", n); 

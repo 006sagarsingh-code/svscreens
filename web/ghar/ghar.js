@@ -66,12 +66,12 @@ G.day=d=>{d=d||new Date();return ["Ravivar","Somvar","Mangalvar","Budhvar","Guru
 /* ---------- building blocks ---------- */
 const nt=()=>G.theme()==="dark"?"night":"day";
 const RM={ghar:"living",sales:"sales",kaam:"site",team:"team",lekha:"study",factory:"factory"};
-let last="";
+let last="",lastAt=0;const calmHero=h=>String(h||"").replace(' play" ','" ');
 G.setRoom=r=>{G.room=r;H.dataset.room=r;if(EMB)EMB.childRoom(r)};
 G.badge=n=>n?`<span class="gx-n">${n>99?"99+":n}</span>`:"";
 G.tools=["search","ai","bell","menu"];const TOOLS={search:["magnifying-glass","Customer dhundo"],ai:["sparkle","SV AI"],bell:["bell","Notifications"],menu:["list","Menu"]};
 G.acts=()=>G.tools.map(k=>`<button class="gx-ib" data-gh="${k}" aria-label="${TOOLS[k][1]}">${k==="ai"?du(TOOLS[k][0]):ic(TOOLS[k][0])}${k==="bell"?"<span data-ghbell></span>":""}</button>`).join("");
-G.hero=function({room,title,kick,sub,tall,pic,tb,back,prod,note}){const k=RM[pic||room]||"living";const play=last!==(pic||room)+title.slice(0,4);last=(pic||room)+title.slice(0,4);
+G.hero=function({room,title,kick,sub,tall,pic,tb,back,prod,note}){const k=RM[pic||room]||"living";const id=(pic||room)+title.slice(0,4),now=Date.now();if(last!==id){last=id;lastAt=now}const play=now-lastAt<1500;/* a second paint in the first moments must not cut the opening door */
   return `<header class="gx-hero${tall?" tall":""}${play?" play":""}" ${tb?`style="--tb:${tb}px"`:""}><div class="gx-pic"><img src="${BASE}img/${k}-${nt()}.webp" alt="" fetchpriority="high" decoding="async"></div><i class="gx-leaf l"></i><i class="gx-leaf r"></i>
   ${prod?`<img class="gx-hp" src="${BASE}img/p-${G.prod(prod)}.webp" alt="">`:""}<div class="gx-top">${back?`<button class="gx-ib" data-gh="${back}" aria-label="Wapas">${ic("arrow-left")}</button><span class="gx-tn">${note||""}</span>`:`<button class="gx-mark" data-gh="home" aria-label="SV Screens"><i></i><b>SV SCREENS</b></button>`}${G.acts()}</div><div class="gx-ttl">${kick?`<small>${kick}</small>`:""}<h1>${title}</h1>${sub?`<p>${sub}</p>`:""}</div></header>`};
 G.bar=t=>{let b=document.getElementById("ghBar");if(!t){b&&b.remove();return}if(!b){b=document.createElement("div");b.id="ghBar";b.className="gx-bar";document.body.appendChild(b)}if(b.dataset.t!==t+G.tools){b.dataset.t=t+G.tools;b.innerHTML=`<b>${t}</b>${G.acts()}`;bell()}};
@@ -83,7 +83,7 @@ G.empty=(i,t,s)=>`<div class="gx-c gx-emp">${du(i)}<b>${t}</b>${s||""}</div>`;
 G.put=function(v,key,room,secs){if(!v)return;let r=v.firstElementChild;const fresh=!r||r.dataset.pg!==key;
   if(fresh){v.innerHTML=`<main class="gx" data-pg="${key}"></main>`;r=v.firstElementChild;r._s={};G.setRoom(room);H.classList.remove("gh-scrolled")}
   const have=new Set();secs=secs.filter(Boolean);secs.forEach(([id,h],i)=>{have.add(id);let d=r.querySelector(`:scope>[data-s="${id}"]`);if(!d){d=document.createElement("section");d.dataset.s=id;if(fresh&&id!=="hero"){d.className="gx-in";d.style.animationDelay=Math.min(i*55,330)+"ms"}const nx=secs.slice(i+1).map(x=>r.querySelector(`:scope>[data-s="${x[0]}"]`)).find(Boolean);r.insertBefore(d,nx||null)}
-    if(r._s[id]!==h){d.innerHTML=h;r._s[id]=h}});
+    if(r._s[id]!==h&&!(id==="hero"&&calmHero(r._s[id])===calmHero(h))){d.innerHTML=h;r._s[id]=h}});
   [...r.children].forEach(d=>{if(!have.has(d.dataset.s)){delete r._s[d.dataset.s];d.remove()}});v.querySelectorAll(".gx-tabs,.gx-fl").forEach(t=>{const o=t.querySelector(".on");if(o&&t.scrollWidth>t.clientWidth){const x=o.offsetLeft-t.offsetLeft;if(x<t.scrollLeft+12||x+o.offsetWidth>t.scrollLeft+t.clientWidth-30)t.scrollLeft=x-52}});G.ready();return fresh};
 /* ---------- own drawer (sits below the app's own forms, so any form can open on top) ---------- */
 let dst=[];

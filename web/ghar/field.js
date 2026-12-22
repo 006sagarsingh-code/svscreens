@@ -37,7 +37,10 @@ const pillOf=(st,E)=>{const T=st.T,late=st.cls==="r"?((st.txt.match(/·\s*([^·]
   const x=st.ev[st.list[st.i].id]||{};return late?["r",late+" late"]:x.arr?["g","Site pe"]:st.cls==="y"?["y","Raaste me"]:["b","Raaste me"]};
 const nowOf=(st,E)=>{const T=st.T;if(T.finish)return `${fmt(toMin(T.finish.at))} pe nikle`;if(!st.n)return T.start?`${fmt(toMin(T.start.at))} se duty pe`:"Aaj koi kaam nahi laga";if(!T.start)return safe(()=>isBoss(E.slug),false)?`${st.n} visit aapke naam`:`Start ${fmt(st.P.start)} ka plan tha`;if(st.i==null)return "Wapas aa rahe hain";
   const s=st.list[st.i],x=st.ev[s.id]||{},n=G.nm(s.name).n;return x.arr?`${esc(n)}, ${fmt(toMin(x.arr.at))} se`:s.ll?`${esc(n)}, ETA ${fmt(Math.max(st.L[st.i].arr,nowMin()))}`:`${esc(n)}, location pin nahi hai`};
-const people=()=>{const KO=E=>isFactory(E.slug)?3:isHelper(E.slug)?2:E.kind==="install"?1:0;return CFG.execs.map(E=>({E,st:status(E.slug)})).sort((a,b)=>KO(a.E)-KO(b.E))};
+const people=()=>{const KO=E=>isFactory(E.slug)?3:isHelper(E.slug)?2:E.kind==="install"?1:0;return CFG.execs.map(E=>{let st=status(E.slug);
+  /* a helper on duty with his installer never taps "pahuncha" himself: he is exactly where his installer is, so he is late only when the installer is */
+  if(isHelper(E.slug)&&st.T.start&&!st.T.finish){const ld=safe(()=>crewLeadOf(E.slug),null),L=ld&&ld!==E.slug?status(ld):null;if(L&&L.T.start)st={...st,cls:L.cls,txt:L.txt,n:L.n,done:L.done,i:L.i,list:L.list,ev:L.ev}}
+  return {E,st}}).sort((a,b)=>KO(a.E)-KO(b.E))};
 const roleOf=s=>isFactory(s)?(isIncharge(s)?"Factory incharge":"Factory"):isHelper(s)?"Helper":isInst(s)?"Installer":"Sales";
 function stopRow(E,st,s,i){const x=st.ev[s.id]||{},p=st.P.stops[i]||{},N=G.nm(s.name),dn=!!x.dep,hr=!!x.arr&&!dn,cur=i===st.i;
   const late=x.arr&&p.arr!=null?toMin(x.arr.at)-p.arr:0;const tm=dn?`${fmt(toMin(x.dep.at))} · ${esc(strip(OLBL(x.dep.outcome))||"Done")}${x.dep.amt?" · "+rup(x.dep.amt):""}`:hr?`<b class="${late>LATE?"r":"g"}">${fmt(toMin(x.arr.at))} se site pe${late>LATE?", "+dur(late)+" late":""}</b>`:p.over?`<b class="r">Aaj fit nahi hoga</b>`:cur&&s.ll?`<b>ETA ${fmt(Math.max(st.L[i].arr,nowMin()))}</b> · plan ${fmt(p.arr)}`:!s.ll?`Plan ${fmt(p.arr)} · <b class="y">pin nahi</b>`:`Plan ${fmt(p.arr)}`;
