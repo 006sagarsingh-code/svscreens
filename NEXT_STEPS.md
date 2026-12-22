@@ -14,6 +14,9 @@
 - Who sees it: `ROLLOUT` in tools/apply_ghar.py. "owner" = everybody keeps the classic design, the owner finds a picture card "Naya design tayyar hai → Kholo" on his classic home. "all" = everyone gets it. A choice on a phone (`localStorage.svUI`, `?ui=ghar` / `?ui=classic`, menu → "Purana design wapas", classic home/More → "Naya design kholo") always wins. Change ROLLOUT only when Sagar says so.
 - Safety nets: a design file that does not load → page reopens in the classic design for 10 minutes (`sessionStorage.ghX`); nothing painted in 9 s → classic; any new screen that throws → that screen falls back to the classic one. Hidden sync frame (`?sync=1`) always classic.
 - Tests: old tests run on the classic screens (`mk()` sets `svUI=classic`; env `SV_UI`). New `tests/ghar.py` opens every new screen on 360 px, compares the numbers with the classic screens and checks that opening screens writes nothing. Seed `tests/fixtures/ghar_seed.py` is fictional.
+- Numbers rule: one card = one source. Attendance card: "din aaye", late, hours and the mesh come from `attRows` (same as the classic "Present" column, rejected INs left out); salary days/₹ come from `salaryCalc` (counts from the joining day or `APP_START` 9 Dec 2026, so "Din jude" can be smaller than "din aaye"). A helper on duty shows his installer's status (he never taps "pahuncha" himself), so he is not called late when the installer is on time – the classic tile still counts him.
+- Still the older body inside the new room (restyled, not rebuilt): Lekha Manual, Dashboard → Poori report, field app Field jobs, Settings and the entry forms.
+- Before going live: merge `ghar` into main, rebuild + full suite, push. Team stays on the classic design while ROLLOUT is "owner"; `t.html` changes for customers at once.
 - `web/t.html` (customer live page) has the same design; same data, same happy code, same rating record.
 
 ## To build
