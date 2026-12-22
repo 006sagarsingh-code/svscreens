@@ -1,6 +1,7 @@
 // In-memory Firebase compat fake for local tests (state in localStorage so pages share it). Applies a mini copy of the lkt rules.
 (function(){
-  const K="__fakedb";const load=()=>{try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return {}}};const save=d=>localStorage.setItem(K,JSON.stringify(d));
+  /* the parsed copy is kept while the stored text is unchanged: a month of data stays fast on a small CI machine; everything handed out is a fresh copy, like the real SDK */
+  const K="__fakedb";let _raw=null,_obj={};const load=()=>{try{const r=localStorage.getItem(K)||"{}";if(r!==_raw){_raw=r;_obj=JSON.parse(r)}return _obj}catch(e){return {}}};const save=d=>{_obj=d;_raw=JSON.stringify(d);localStorage.setItem(K,_raw)};
   const parts=p=>String(p||"").split("/").filter(Boolean);
   const getAt=(d,p)=>{let x=d;for(const k of parts(p)){if(x==null||typeof x!=="object")return null;x=x[k]}return x===undefined?null:x};
   const setAt=(d,p,v)=>{const ks=parts(p);if(!ks.length)return v==null?{}:v;let x=d;for(let i=0;i<ks.length-1;i++){if(x[ks[i]]==null||typeof x[ks[i]]!=="object")x[ks[i]]={};x=x[ks[i]]}if(v==null)delete x[ks[ks.length-1]];else x[ks[ks.length-1]]=JSON.parse(JSON.stringify(v));return d};
@@ -23,7 +24,7 @@
       _set:async v=>{if(localStorage.getItem("__fakeoffline")==="1")return new Promise(()=>{});if(!canWrite(p))throw deny();save(setAt(load(),p,v));fire()},
       _upd:async o=>{if(localStorage.getItem("__fakeoffline")==="1")return new Promise(()=>{});if(!canWrite(p))throw deny();const d=load();for(const k in o)setAt(d,p+"/"+k,o[k]);save(d);fire()},
       remove:async()=>{if(!canWrite(p))throw deny();save(setAt(load(),p,null));fire()},
-      transaction:async fn=>{if(!canWrite(p))throw deny();const d=load();const nv=fn(getAt(d,p));if(nv===undefined)return {committed:false,snapshot:snap(p,getAt(d,p))};save(setAt(d,p,nv));fire();return {committed:true,snapshot:snap(p,nv)}},
+      transaction:async fn=>{if(!canWrite(p))throw deny();const d=load(),cur=getAt(d,p);const nv=fn(cur==null?null:JSON.parse(JSON.stringify(cur)));if(nv===undefined)return {committed:false,snapshot:snap(p,getAt(d,p))};save(setAt(d,p,nv));fire();return {committed:true,snapshot:snap(p,nv)}},
 
       once:(ev,cb,err)=>{const pr=(async()=>{if(!canRead(p))throw deny();return snap(p,val())})();if(cb)pr.then(cb,e=>err&&err(e));return pr},
       on:(ev,cb,err)=>{if(!canRead(p)){setTimeout(()=>err&&err(deny()),0);return cb}
