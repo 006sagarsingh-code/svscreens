@@ -125,7 +125,7 @@ function dress(vw){const v=$v(),o=OLD[vw];if(!v||!o||v.querySelector(":scope>.gx
   const d=document.createElement("div");d.className="gx gx-hero2";d.innerHTML=G.hero({room:o[0],pic:o[0]==="ghar"?"ghar":o[0],kick:o[3]?"Team":"",title:o[1],sub:o[2],tb:o[3]?20:26,prod:vw==="quote"?safe(()=>rates().find(r=>r.k===QPROD).n,"mesh"):""})+(o[3]?tabs(o[3]):"");v.prepend(d);G.bar(o[1]);v.classList.add("gx-old");
   G.nav(o[3]?"team":vw==="quote"?"sales":vw==="jobs"?"":"");G.ready()}
 /* ---------- router into the app's own render() ---------- */
-const NEW={owner:home,leads:sales,team};const _core=renderCore;
+const NEW={owner:home,leads:sales,team,...(window.GHT?window.GHT({fn,tabs,safe,strip,mine:v=>{if(NEW[v]&&isOwner&&!FON)NEW[v]()}}):{})};const _core=renderCore;
 renderCore=function(){if(isOwner&&FON)return;/* a department page is on top: draw again when the owner comes back */const v=$v();if(isOwner)G.tools=["search","ai","bell","menu"];if(isOwner&&NEW[view]){if(view!=="map")safe(()=>mapKill());v.classList.remove("gx-old","gx-mapv");try{return NEW[view]()}catch(e){console.error("ghar",e);H.classList.add("gh-err")}}
   const keep=view==="map"&&v.querySelector("#lmap,#l3map");if(!keep)v.classList.remove("gx-old","gx-mapv");const r=_core.apply(this,arguments);if(isOwner&&OLD[view])dress(view);else{G.exec&&G.exec();G.ready()}return r};
 const _dn=drawNav;drawNav=function(){if(isOwner&&(NEW[view]||OLD[view])){const n=document.getElementById("navwrap");if(n)n.innerHTML="";document.body.classList.remove("hasnav");const g=document.getElementById("ghNav");if(g)g.hidden=false;return}const g=document.getElementById("ghNav");if(g)g.hidden=true;return _dn.apply(this,arguments)};
@@ -191,7 +191,7 @@ Object.assign(G.on,{jb:()=>{const b=document.getElementById("jBack");b?b.click()
 {const h0=G.on.home,a0=G.on.ai;G.on.home=()=>{if(isOwner)return h0();if(session){TTAB="home";JOPEN=null;render();window.scrollTo(0,0)}};G.on.ai=()=>{if(isOwner)return a0();safe(()=>svAiSet("team",session.slug));svAiToggle(true)}}
 {const b0=G.onBack;G.onBack=()=>{if(isOwner)return b0();if(session&&(JOPEN||TTAB!=="home")){if(JOPEN)JOPEN=null;else TTAB="home";render();window.scrollTo(0,0);return true}return false}}
 /* some older screens redraw themselves (map fallback, rate calculator): put the room back around them before the next paint */
-new MutationObserver(()=>{if(FON)return;try{if(isOwner){if(OLD[view])dress(view)}else staff()}catch(e){console.error("ghar dress",e)}}).observe($v(),{childList:true});
+new MutationObserver(()=>{if(FON)return;try{if(isOwner){if(OLD[view]&&!$v().querySelector(":scope>.gx[data-pg]"))dress(view)}else staff()}catch(e){console.error("ghar dress",e)}}).observe($v(),{childList:true});
 /* first paint in the new design */
 H.classList.add("gh-on");if(/[#&]v=team/.test(location.hash))setTimeout(()=>{if(isOwner)G.go("team")},1200);try{render()}catch(e){console.error("ghar first",e)}
 })();

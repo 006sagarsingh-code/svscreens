@@ -1,7 +1,7 @@
 """New design (web/ghar): every screen of the owner app, Lekha, team app and quotation page opens without an error,
 fits a 360 px phone, has no missing icon, shows exactly the numbers of the classic screens, and opening screens changes no order or entry.
 Data: tests/fixtures/ghar_seed.py – fictional names, dates relative to today."""
-import os, sys, json, subprocess, pathlib, datetime
+import os, sys, re, json, subprocess, pathlib, datetime
 os.environ["SV_UI"] = "ghar"
 HERE = pathlib.Path(os.path.abspath(sys.argv[0])).parent
 exec(open(HERE / "e2e.py").read().split("with sync_playwright() as p:")[0])
@@ -48,7 +48,12 @@ with sync_playwright() as p:
     # ---- Lekha: classic numbers first, then the new screens on the same data
     c = ctxn(); pg = start(c, "owner"); pg.goto(ORIGIN + "lekha/index.html?ui=classic"); pg.wait_for_timeout(6500)
     old = pg.evaluate("[...document.querySelectorAll('.hstat .v')].map(x=>x.textContent)"); print("CLASSIC:", old, "| gh:", pg.evaluate("document.documentElement.classList.contains('gh')"))
-    pg.goto(ORIGIN + "lekha/index.html?ui=ghar"); pg.wait_for_timeout(6500)
+    pg.evaluate("LKX.setView('register')"); pg.wait_for_timeout(500); old_reg = pg.inner_text("#rcount")
+    stm = "(()=>{const T=[...document.querySelectorAll('#sheetRoot .ledt,#sheetRoot .tbl table')].filter(t=>!t.closest('.owise')).pop();return {sum:[...document.querySelectorAll('#sheetRoot .stsum .v')].map(x=>x.textContent.replace(/[^0-9]/g,'')),ids:[...T.querySelectorAll('tbody tr[data-edet]')].map(r=>r.dataset.edet),amt:[...T.querySelectorAll('tbody tr[data-edet]')].map(r=>[...r.querySelectorAll('td.amt')].slice(0,-1).map(c=>c.textContent.replace(/[^0-9]/g,'')).filter(Boolean).join('+'))}})()"
+    old_st = {}
+    for k, js in [("client", "LKX.khataTab='clients';LKX.setView('khata');document.querySelector('[data-clst=\"'+LKX.clients.list.map(c=>[LKX.clientLedger(c,'2026-01-01','2027-12-31').lines.length,c.id]).sort((a,b)=>b[0]-a[0])[0][1]+'\"]').click()"), ("customer", "LKX.khataTab='cust';LKX.setView('khata');document.querySelector('[data-stmt^=cust]').click()"), ("wallet", "LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt=\"wallet|Sagar|Cash\"]').click()")]:
+        x, y = js.split(";document.", 1); pg.evaluate("(()=>{" + x + "})()"); pg.wait_for_timeout(500); pg.evaluate("(()=>{document." + y + "})()"); pg.wait_for_timeout(600); old_st[k] = pg.evaluate(stm); pg.evaluate("LKX.closeSheet()"); pg.wait_for_timeout(300)
+    pg.evaluate("LKX.setView('home')"); pg.goto(ORIGIN + "lekha/index.html?ui=ghar"); pg.wait_for_timeout(6500); pg.evaluate("LKX.setView('home')"); pg.wait_for_timeout(500)
     snap = "(()=>{const L=JSON.parse(localStorage.getItem('__fakedb')).lk||{};const J={};for(const k in L.jobs||{}){const j=JSON.parse(L.jobs[k].j);for(const f of ['team','teamDate','teamAuto','history','updatedAt'])delete j[f];J[k]=j}return JSON.stringify([L.entries,L.receipts,J])})()"  # auto team (route-wise) is Lekha's own job, same as in the classic screen
     before = pg.evaluate(snap); new = pg.evaluate("[...document.querySelectorAll('[data-s=kpi] .gx-k b')].map(x=>x.textContent)"); print("NEW:", new)
     if [digits(old[0]), digits(old[1]), digits(old[3])] != [digits(new[0]), digits(new[1]), digits(new[2])]: bad.append(f"lekha: numbers differ {old} / {new}")
@@ -70,6 +75,15 @@ with sync_playwright() as p:
     if digits(j[0]) + digits(j[1]) != digits(j[2]): bad.append(f"kaam: order money differs {j}")
     for name, js in [("picker", "GH.on.plus()"), ("expense", "LKX.openEntry({type:'expense'})"), ("receipt", "LKX.openEntry({type:'receipt'})"), ("order", "LKX.openJobForm('order')"), ("settings", "LKX.openSettings()"), ("search", "LKX.openSearch()"), ("client", "LKX.khataTab='clients';LKX.setView('khata');(document.querySelector('[data-clst]')||{click(){}}).click()"), ("customer", "LKX.closeSheet();LKX.khataTab='cust';LKX.setView('khata');document.querySelector('.gx-pt[data-stmt^=cust]').click()"), ("wallet", "LKX.closeSheet();LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt^=wallet]').click()")]:
         pg.evaluate(js); pg.wait_for_timeout(350); look(pg, "sheet/" + name); pg.evaluate("LKX.closeSheet()")
+    # register totals and statements: same numbers, same lines, same order as the classic screens
+    pg.evaluate("LKX.closeSheet();LKX.setView('register')"); pg.wait_for_timeout(500); new_reg = pg.evaluate("[document.querySelector('.gx-ttl p').textContent,...[...document.querySelectorAll('[data-s=sum] b')].map(b=>b.textContent)]")
+    r0 = [digits(x) for x in re.split(" · ", old_reg)]; r1 = [digits(re.sub(r"[A-Za-z]+ 20\d\d", "", new_reg[0]))] + [digits(new_reg[i]) for i in (1, 3, 4, 2)]; print("REGISTER:", r0, r1)
+    if r0 != r1: bad.append(f"register differs {old_reg} / {new_reg}")
+    for k, js in [("client", "LKX.khataTab='clients';LKX.setView('khata');document.querySelector('[data-clst=\"'+LKX.clients.list.map(c=>[LKX.clientLedger(c,'2026-01-01','2027-12-31').lines.length,c.id]).sort((a,b)=>b[0]-a[0])[0][1]+'\"]').click()"), ("customer", "LKX.khataTab='cust';LKX.setView('khata');document.querySelector('.gx-pt[data-stmt^=cust]').click()"), ("wallet", "LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt=\"wallet|Sagar|Cash\"]').click()")]:
+        x, y = js.split(";document.", 1); pg.evaluate("(()=>{" + x + "})()"); pg.wait_for_timeout(500); pg.evaluate("(()=>{document." + y + "})()"); pg.wait_for_timeout(600); n = pg.evaluate(stm); v = pg.evaluate("[...document.querySelectorAll('.gx-ldg .gx-row[data-edet]')].map(r=>[r.dataset.edet,r.querySelector('.v').childNodes[0].textContent.replace(/[^0-9]/g,'')])")
+        ok = n == old_st[k] and [x[0] for x in v] == n["ids"] and all(a == b or not b for a, b in zip([x[1] for x in v], n["amt"])); print("STATEMENT", k, len(v), "lines", ok); look(pg, "statement/" + k)
+        if not ok or not v: bad.append(f"statement {k} differs from the classic one")
+        pg.evaluate("LKX.closeSheet()"); pg.wait_for_timeout(300)
     print("NO WRITE:", before == pg.evaluate(snap)); 
     if before != pg.evaluate(snap): bad.append("lekha: opening screens changed orders or entries")
     c.close()

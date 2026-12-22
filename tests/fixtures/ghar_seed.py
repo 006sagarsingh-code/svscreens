@@ -151,8 +151,13 @@ for n in range(64):
     if s=="lost": l["lostWhy"]=l["lostCat"]=R.choice(["Rate zyada","Competitor","Jawab nahi","Interest nahi"])
     leads[f"L{n:02d}"]=l
 leaves={"f_manoj":{"v1":{"slug":"f_manoj","from":ds(TODAY+D.timedelta(days=3)),"to":ds(TODAY+D.timedelta(days=4)),"reason":"Ghar pe function hai","status":"pending","at":int(time.time()*1000)-7200000,"kind":"casual"}}}
+COL={};RAT={}
+for n in range(14):
+    d=NOW-D.timedelta(hours=5+n*17);COL[f"K{n:02d}"]={"by":R.choice(["govind","f_vicky","f_abhishek","f_rohit"]),"cust":person(),"type":R.choice(["Visit charge","Advance","Site payment"]),"mode":R.choice(["Cash","UPI"]),"amt":R.choice([499,5000,8500,12000,21000]),"at":int(d.timestamp()*1000),**({"handed":int(d.timestamp()*1000)+7e6} if n>3 else {})}
+for n,(st,c) in enumerate([(5,"Finishing ekdum saaf, team time pe aayi"),(5,"Mesh door bahut smooth chalta hai"),(4,"Kaam accha hai, thoda late aaye"),(5,"Rohit ne ghar saaf karke diya"),(5,"")]):
+    RAT[f"r{n}"]={"stars":st,"comment":c,"exec":["f_abhishek","f_rohit","f_manoj","f_rohit","govind"][n],"date":ds(TODAY-D.timedelta(days=n*2)),"name":person(),"at":int(time.time()*1000)-n*17e7}
 SEED={"users":users,"config":{"app":{"roster":roster,"phones":{"owner":"7678616311"},"simple":False,"salary":SAL}},
- "routes":routes,"trips":trips,"live":live,"private":{"leads":leads,"salary":{k:{"monthly":v} for k,v in SAL.items()}},"leaves":leaves,
+ "routes":routes,"trips":trips,"live":live,"private":{"leads":leads,"salary":dict(SAL),"collections":COL},"ratings":RAT,"leaves":leaves,
  "lk":{"jobs":jobs,"entries":ents,"receipts":recs,"visits":visits,"config":{"security":enc({"h":"TESTPIN"}),"install":enc({"teams":[{"name":n,"members":m,"cap":c} for n,m,c in zip(INST,[["Abhishek","Niraj"],["Rohit","Shivansh"],["Manoj"],["Siddharth"]],[4,3,3,2])],"pts":{"S":1,"M":1,"L":1,"C":1},"lead":7,"off":1}),
    "settings":enc({"startMonth":"2026-11","holders":["Sagar","Vikas"],"accounts":["SV Screens (Direct)","Aerova","Aerova Jhansi","Aerova Punjab","Nexora","Living Wonder"],"banks":{"Sagar":["AU Bank","Federal Bank"],"Vikas":["Kotak","YES Bank"]},"opening":{"Sagar|Cash":2450000,"Sagar|AU Bank":18600000,"Vikas|Cash":1200000,"Vikas|Kotak":6400000,"Sagar|UPI":0},"target":{"2026-12":150000000}}),"receipts":enc({"next":1670})}}}
 if __name__=="__main__":
