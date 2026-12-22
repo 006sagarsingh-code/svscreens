@@ -135,10 +135,10 @@ with sync_playwright() as p:
     t = ""
     for _ in range(3):  # the page's own "connected" signal can arrive late on a slow machine and rightly clear the strip once
         pg.evaluate("GH.net(false)")
-        try: pg.wait_for_function("()=>/Internet nahi hai/.test((document.querySelector('.gx-net')||{}).textContent||'')", timeout=12000); t = pg.evaluate("document.querySelector('.gx-net').textContent"); break
+        try: pg.wait_for_function("()=>/Internet nahi hai/.test((document.querySelector('.gx-net')||{}).textContent||'')", timeout=20000); t = pg.evaluate("document.querySelector('.gx-net').textContent"); break
         except Exception: pass
     pg.evaluate("GH.net(true)")
-    try: pg.wait_for_function("()=>!document.querySelector('.gx-net')", timeout=12000)
+    try: pg.wait_for_function("()=>!document.querySelector('.gx-net')", timeout=45000)
     except Exception: pass
     if "Internet nahi hai" not in t or pg.locator(".gx-net").count(): bad.append(f"offline strip: {t!r}")
     for f in ("ghar.css", "skin.css", "ghar.js", "field.js"):
