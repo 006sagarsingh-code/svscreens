@@ -5,10 +5,10 @@ T = pathlib.Path(__file__).resolve().parent; W = T.parent / "web"; G = W / "ghar
 def v(*names): return hashlib.sha1(b"".join((G / n).read_bytes() for n in names)).hexdigest()[:8]
 
 EARLY = '''<script id="ghEarly">(function(){try{var h=document.documentElement,q=location.search,L=localStorage;if(/[?&]ui=classic/.test(q))L.setItem("svUI","classic");if(/[?&]ui=ghar/.test(q))L.setItem("svUI","ghar");
-if(L.getItem("svUI")==="classic"||/[?&]sync=1/.test(q))return;h.classList.add("gh");h.dataset.room="%ROOM%";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
+if(L.getItem("svUI")==="classic"||/[?&]sync=1/.test(q))return;h.classList.add("gh");try{if(window.top===window&&!sessionStorage.getItem("ghS"))h.classList.add("gh-sp")}catch(e){}h.dataset.room="%ROOM%";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
 /* safety net: if the new design cannot start in 9 seconds, the classic one opens by itself */
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
-<link id="ghCss" rel="stylesheet" href="%B%ghar/ghar.css?v=%VC%"><link rel="stylesheet" href="%B%ghar/skin.css?v=%VS%"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}</style>
+<link id="ghCss" rel="stylesheet" href="%B%ghar/ghar.css?v=%VC%"><link rel="stylesheet" href="%B%ghar/skin.css?v=%VS%"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
 '''
 OFF = '<script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>\n'
 def tail(b, js): return '<!--ghar--><script src="%sghar/icons.js?v=%s"></script><script src="%sghar/ghar.js?v=%s"></script><script src="%sghar/%s?v=%s"></script><!--/ghar-->\n' % (b, v("icons.js"), b, v("ghar.js"), b, js, v(js))
@@ -23,6 +23,7 @@ for name, b, room, js, br in [("index.html", "", "ghar", "field.js", ""), ("lekh
     s = re.sub(r'<link id="ghCss".*?<style id="ghBoot">.*?</style>\n', "", s, flags=re.S)
     s = re.sub(r'<script id="ghOff">.*?</script>\n', "", s, flags=re.S)
     s = re.sub(r'<!--ghar-->.*?<!--/ghar-->\n', "", s, flags=re.S)
+    s = re.sub(r'<!--ghsp-->.*?<!--/ghsp-->\n', "", s, flags=re.S)
     s = re.sub(r'/\*GHAR-BRIDGE\*/.*?/\*/GHAR-BRIDGE\*/\n', "", s, flags=re.S)
     s = s.replace('<script id="svluxjs">if(!document.documentElement.classList.contains("gh")){', '<script id="svluxjs">').replace('}/*gh-guard*/</script>', '</script>')
     e = EARLY.replace("%ROOM%", room).replace("%B%", b).replace("%VC%", v("ghar.css")).replace("%VS%", v("skin.css"))
@@ -39,4 +40,7 @@ for name, b, room, js, br in [("index.html", "", "ghar", "field.js", ""), ("lekh
         k = s.find('<script id="svnotify">'); q = s.rfind("})();", 0, k); assert q > 0, "Lekha end not found"
         s = s[:q] + "/*GHAR-BRIDGE*/\n" + br.strip() + "\n/*/GHAR-BRIDGE*/\n" + s[q:]
     i = s.rfind("</body>"); s = s[:i] + tail(b, js) + s[i:] if i > 0 else s + tail(b, js)
+    # splash is plain HTML so it shows before any script has loaded: a closed mesh door with the emblem
+    sp = '<!--ghsp--><div id="ghSplash" class="no-ic"><i class="m l"></i><i class="m r"></i><div class="c"><img src="%sghar/img/emblem.webp" width="116" height="108" alt="SV Screens"><b>SV SCREENS</b><span>Luxury crafted protection</span></div></div><!--/ghsp-->\n' % b
+    m = re.search(r"<body[^>]*>\n?", s); s = s[:m.end()] + sp + s[m.end():]
     p.write_text(s, encoding="utf-8"); print("ghar →", name)
