@@ -17,6 +17,22 @@ def look(pg, name, hero=True):
     if r["wide"] > 1: bad.append(f"{name}: page {r['wide']} px too wide")
     if hero and not r["hero"]: bad.append(f"{name}: new screen did not open")
     if r["err"]: bad.append(f"{name}: screen failed, classic one was used")
+def settle(pg, q=230, top=9000):
+    """wait until the page stops changing (a slow CI machine needs longer than a fixed pause)"""
+    last, t = None, 0
+    while t < top:
+        pg.wait_for_timeout(q); t += q
+        try: x = pg.evaluate("document.body.innerText.length+'|'+document.getElementsByTagName('*').length")
+        except Exception: last = None; continue  # the page is reloading
+        if x == last: return
+        last = x
+def boot(pg, url=None, on=None, least=2500, top=45000):
+    """open a page and wait until it has really painted; on=True/False: also wait for the new / the classic design"""
+    if url: pg.goto(url)
+    c = "" if on is None else "&&document.documentElement.classList.contains('gh-on')===" + str(on).lower()
+    try: pg.wait_for_function("()=>{const v=document.getElementById('view')||document.getElementById('app')||document.body;return !!v&&v.innerText.trim().length>150" + c + "}", timeout=top)
+    except Exception as e: print("SLOW PAGE:", pg.url[-60:], str(e)[:80])
+    pg.wait_for_timeout(least); settle(pg, 700, 12000)
 def digits(t): return "".join(c for c in t if c.isdigit() or c in "-−").replace("−", "-")
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
@@ -27,39 +43,39 @@ with sync_playwright() as p:
         pg = mk(c); pg.goto(ORIGIN + "manifest.json")
         pg.evaluate("([s,t])=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s));localStorage.setItem('svs-perm-v1','1');localStorage.setItem('svOS',t);localStorage.setItem('sv_me',JSON.stringify('Sagar'))}", [D, theme]); as_user(pg, who); return pg
     # ---- owner app
-    c = ctxn(); pg = start(c, "owner"); pg.goto(ORIGIN + "index.html"); pg.wait_for_timeout(5500)
+    c = ctxn(); pg = start(c, "owner"); boot(pg, ORIGIN + "index.html")
     for v in ["owner", "leads", "team", "map", "att", "perf", "access", "jobs", "updates", "coll", "quote", "more"]:
-        pg.evaluate("v=>{view=v;render();window.scrollTo(0,0)}", v); pg.wait_for_timeout(500); look(pg, "owner/" + v)
+        pg.evaluate("v=>{view=v;render();window.scrollTo(0,0)}", v); settle(pg); look(pg, "owner/" + v)
     # attendance: every card agrees with the app's own month rows, its own mesh and the salary engine
     a = pg.evaluate("""(()=>{view='att';render();const P=CFG.execs.filter(E=>!isBoss(E.slug)),sum=L=>L.reduce((a,x)=>a+x,0),R=P.map(E=>attRows(E.slug,ATT_MONTH)),C=P.map(E=>salaryCalc(E.slug,ATT_MONTH)),came=R.map(r=>r.filter(x=>x.ai!=='rej').length),late=R.map(r=>r.filter(x=>x.late).length);
       const k=[...document.querySelectorAll('.gx [data-s=kpi] .gx-k b')].map(b=>b.textContent),bad=[];if(k[0]!==String(sum(came))||k[1]!==String(sum(late))||k[2]!==String(sum(C.map(c=>c.abs))))bad.push('kpi '+k);
       if(document.querySelector('.gx-ttl h1').textContent.replace(/\\D/g,'')!==String(sum(C.map(c=>c.pay))))bad.push('pay');
       P.forEach((E,i)=>{const c=document.querySelector(`[data-gh="atw:${E.slug}"]`).closest('.gx-at'),n=q=>c.querySelectorAll('.gx-mz '+q).length,t=c.querySelector('.gx-tmh .tx span').textContent;if(!t.includes(', '+came[i]+' din aaye'))bad.push(E.slug+' days');if(n('.p')+n('.l')+n('.d')+n('.w')!==came[i])bad.push(E.slug+' mesh '+n('.p')+'+'+n('.l')+'+'+n('.d')+'+'+n('.w')+' vs '+came[i])});return {n:P.length,came:sum(came),late:sum(late),pay:sum(C.map(c=>c.pay)),bad}})()"""); print("ATTENDANCE:", a)
     if a["bad"] or not a["came"]: bad.append(f"attendance differs {a['bad']}")
-    pg.evaluate("GH.go('ghar')"); pg.wait_for_timeout(500); shot(pg, "ghar_home")
+    pg.evaluate("GH.go('ghar')"); settle(pg); shot(pg, "ghar_home")
     n = pg.evaluate("(()=>{const S=CFG.execs.filter(E=>!isHelper(E.slug)).map(E=>status(E.slug));return [S.reduce((a,x)=>a+x.done,0),S.reduce((a,x)=>a+x.n,0),document.querySelector('.gx-big b').textContent.replace(/\\s/g,'')]})()")
     print("HOME:", n); 
     if n[2] != f"{n[0]}/{n[1]}": bad.append("home: site count differs from the engine")
     slug = pg.evaluate("CFG.execs.map(e=>e.slug).find(s=>status(s).n>2&&!isInst(s))")
     for name, js in [("plus", "GH.on.plus()"), ("menu", "GH.on.menu()"), ("approve", "GH.on.dr('appr')"), ("backlog", "GH.on.dr('back')"), ("tomorrow", "GH.on.dr('kal')"), ("feed", "GH.on.dr('feed')"), ("ai", "GH.on.dr('ai')"), ("stop", f"GH.on.stop('{slug}|'+status('{slug}').list[1].id)"), ("person", f"GH.on.more('{slug}')")]:
-        pg.evaluate(js); pg.wait_for_timeout(350)
+        pg.evaluate(js); settle(pg)
         if not pg.evaluate("!!document.querySelector('.gx-dw .gx-dwb')?.textContent.trim()"): bad.append(name + ": drawer empty")
-        look(pg, "drawer/" + name); pg.evaluate("GH.closeAll()"); pg.wait_for_timeout(330)
-    pg.evaluate(f"GH.on.tm('{slug}')"); pg.wait_for_timeout(300)
+        look(pg, "drawer/" + name); pg.evaluate("GH.closeAll()"); settle(pg)
+    pg.evaluate(f"GH.on.tm('{slug}')"); settle(pg)
     if pg.locator(".gx-tm.op .gx-st").count() < 1: bad.append("home: team card did not open")
     # every drawer row on the home leads somewhere
     n = pg.locator('[data-s="attn"] .gx-row').count(); print("ATTN ROWS:", n)
-    pg.evaluate("openAdd()"); pg.wait_for_timeout(300); look(pg, "form/add"); print("NAV HIDES:", pg.evaluate("document.documentElement.classList.contains('gh-nonav')")); pg.evaluate("closeSheet()")
+    pg.evaluate("openAdd()"); settle(pg); look(pg, "form/add"); print("NAV HIDES:", pg.evaluate("document.documentElement.classList.contains('gh-nonav')")); pg.evaluate("closeSheet()")
     c.close()
     # ---- Lekha: classic numbers first, then the new screens on the same data
-    c = ctxn(); pg = start(c, "owner"); pg.goto(ORIGIN + "lekha/index.html?ui=classic"); pg.wait_for_timeout(6500)
+    c = ctxn(); pg = start(c, "owner"); boot(pg, ORIGIN + "lekha/index.html?ui=classic")
     old = pg.evaluate("[...document.querySelectorAll('.hstat .v')].map(x=>x.textContent)"); print("CLASSIC:", old, "| gh:", pg.evaluate("document.documentElement.classList.contains('gh')"))
-    pg.evaluate("LKX.setView('register')"); pg.wait_for_timeout(500); old_reg = pg.inner_text("#rcount")
+    pg.evaluate("LKX.setView('register')"); settle(pg); old_reg = pg.inner_text("#rcount")
     stm = "(()=>{const T=[...document.querySelectorAll('#sheetRoot .ledt,#sheetRoot .tbl table')].filter(t=>!t.closest('.owise')).pop();return {sum:[...document.querySelectorAll('#sheetRoot .stsum .v')].map(x=>x.textContent.replace(/[^0-9]/g,'')),ids:[...T.querySelectorAll('tbody tr[data-edet]')].map(r=>r.dataset.edet),amt:[...T.querySelectorAll('tbody tr[data-edet]')].map(r=>[...r.querySelectorAll('td.amt')].slice(0,-1).map(c=>c.textContent.replace(/[^0-9]/g,'')).filter(Boolean).join('+'))}})()"
     old_st = {}
     for k, js in [("client", "LKX.khataTab='clients';LKX.setView('khata');document.querySelector('[data-clst=\"'+LKX.clients.list.map(c=>[LKX.clientLedger(c,'2026-01-01','2027-12-31').lines.length,c.id]).sort((a,b)=>b[0]-a[0])[0][1]+'\"]').click()"), ("customer", "LKX.khataTab='cust';LKX.setView('khata');document.querySelector('[data-stmt^=cust]').click()"), ("wallet", "LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt=\"wallet|Sagar|Cash\"]').click()")]:
-        x, y = js.split(";document.", 1); pg.evaluate("(()=>{" + x + "})()"); pg.wait_for_timeout(500); pg.evaluate("(()=>{document." + y + "})()"); pg.wait_for_timeout(600); old_st[k] = pg.evaluate(stm); pg.evaluate("LKX.closeSheet()"); pg.wait_for_timeout(300)
-    pg.evaluate("LKX.setView('home')"); pg.goto(ORIGIN + "lekha/index.html?ui=ghar"); pg.wait_for_timeout(6500); pg.evaluate("LKX.setView('home')"); pg.wait_for_timeout(500)
+        x, y = js.split(";document.", 1); pg.evaluate("(()=>{" + x + "})()"); settle(pg); pg.evaluate("(()=>{document." + y + "})()"); settle(pg); old_st[k] = pg.evaluate(stm); pg.evaluate("LKX.closeSheet()"); settle(pg)
+    pg.evaluate("LKX.setView('home')"); boot(pg, ORIGIN + "lekha/index.html?ui=ghar"); pg.evaluate("LKX.setView('home')"); settle(pg)
     snap = "(()=>{const L=JSON.parse(localStorage.getItem('__fakedb')).lk||{};const J={};for(const k in L.jobs||{}){const j=JSON.parse(L.jobs[k].j);for(const f of ['team','teamDate','teamAuto','history','updatedAt'])delete j[f];J[k]=j}return JSON.stringify([L.entries,L.receipts,J])})()"  # auto team (route-wise) is Lekha's own job, same as in the classic screen
     before = pg.evaluate(snap); new = pg.evaluate("[...document.querySelectorAll('[data-s=kpi] .gx-k b')].map(x=>x.textContent)"); print("NEW:", new)
     if [digits(old[0]), digits(old[1]), digits(old[3])] != [digits(new[0]), digits(new[1]), digits(new[2])]: bad.append(f"lekha: numbers differ {old} / {new}")
@@ -67,59 +83,66 @@ with sync_playwright() as p:
     if digits(cash) != digits(old[2]): bad.append("lekha: cash differs")
     look(pg, "lekha/home"); shot(pg, "ghar_lekha")
     for v in ["txn", "register", "report", "team", "manual"]:
-        pg.evaluate("v=>{LKX.setView(v)}", v); pg.wait_for_timeout(450); look(pg, "lekha/" + v)
+        pg.evaluate("v=>{LKX.setView(v)}", v); settle(pg); look(pg, "lekha/" + v)
     for t in ["dash", "rep"]:
-        pg.evaluate("t=>{LKX.repTab=t;LKX.setView('report')}", t); pg.wait_for_timeout(450); look(pg, "lekha/report-" + t)
+        pg.evaluate("t=>{LKX.repTab=t;LKX.setView('report')}", t); settle(pg); look(pg, "lekha/report-" + t)
     for t in ["clients", "cust", "supp", "cash", "site", "head", "acc"]:
-        pg.evaluate("t=>{LKX.khataTab=t;LKX.setView('khata')}", t); pg.wait_for_timeout(400); look(pg, "khata/" + t)
+        pg.evaluate("t=>{LKX.khataTab=t;LKX.setView('khata')}", t); settle(pg); look(pg, "khata/" + t)
         if t in ("cust", "supp"):
             q = pg.evaluate("t=>[LKX.fmt(LKX.sumPos(LKX.partyMaps()[t==='cust'?'lena':'dena'])),document.querySelector('.gx-ttl h1').textContent]", t)
             if digits(q[0]) != digits(q[1]): bad.append(f"khata {t}: total differs {q}")
     for t in ["alerts", "plan", "order", "complaint", "sched", "maal", "paydue", "orders", "done", "cancelled", "removed"]:
-        pg.evaluate("t=>{LKX.kaamTab=t;LKX.setView('kaam')}", t); pg.wait_for_timeout(500); look(pg, "kaam/" + t)
+        pg.evaluate("t=>{LKX.kaamTab=t;LKX.setView('kaam')}", t); settle(pg); look(pg, "kaam/" + t)
     j = pg.evaluate("(()=>{LKX.kaamTab='order';LKX.setView('kaam');const c=document.querySelector('.gx-jb');const j=LKX.jobs.get(c.id.slice(4));const m=LKX.jobMoney(j);return [LKX.fmt(m.got),LKX.fmt(Math.max(m.gross-m.kata-m.got,0)),c.querySelector('.gx-jp p')?c.querySelector('.gx-jp p').textContent:'']})()"); print("JOB MONEY:", j)
     if digits(j[0]) + digits(j[1]) != digits(j[2]): bad.append(f"kaam: order money differs {j}")
     for name, js in [("picker", "GH.on.plus()"), ("expense", "LKX.openEntry({type:'expense'})"), ("receipt", "LKX.openEntry({type:'receipt'})"), ("order", "LKX.openJobForm('order')"), ("settings", "LKX.openSettings()"), ("search", "LKX.openSearch()"), ("client", "LKX.khataTab='clients';LKX.setView('khata');(document.querySelector('[data-clst]')||{click(){}}).click()"), ("customer", "LKX.closeSheet();LKX.khataTab='cust';LKX.setView('khata');document.querySelector('.gx-pt[data-stmt^=cust]').click()"), ("wallet", "LKX.closeSheet();LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt^=wallet]').click()")]:
-        pg.evaluate(js); pg.wait_for_timeout(350); look(pg, "sheet/" + name); pg.evaluate("LKX.closeSheet()")
+        pg.evaluate(js); settle(pg); look(pg, "sheet/" + name); pg.evaluate("LKX.closeSheet()")
     # register totals and statements: same numbers, same lines, same order as the classic screens
-    pg.evaluate("LKX.closeSheet();LKX.setView('register')"); pg.wait_for_timeout(500); new_reg = pg.evaluate("[document.querySelector('.gx-ttl p').textContent,...[...document.querySelectorAll('[data-s=sum] b')].map(b=>b.textContent)]")
+    pg.evaluate("LKX.closeSheet();LKX.setView('register')"); settle(pg); new_reg = pg.evaluate("[document.querySelector('.gx-ttl p').textContent,...[...document.querySelectorAll('[data-s=sum] b')].map(b=>b.textContent)]")
     r0 = [digits(x) for x in re.split(" · ", old_reg)]; r1 = [digits(re.sub(r"[A-Za-z]+ 20\d\d", "", new_reg[0]))] + [digits(new_reg[i]) for i in (1, 3, 4, 2)]; print("REGISTER:", r0, r1)
     if r0 != r1: bad.append(f"register differs {old_reg} / {new_reg}")
     for k, js in [("client", "LKX.khataTab='clients';LKX.setView('khata');document.querySelector('[data-clst=\"'+LKX.clients.list.map(c=>[LKX.clientLedger(c,'2026-01-01','2027-12-31').lines.length,c.id]).sort((a,b)=>b[0]-a[0])[0][1]+'\"]').click()"), ("customer", "LKX.khataTab='cust';LKX.setView('khata');document.querySelector('.gx-pt[data-stmt^=cust]').click()"), ("wallet", "LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt=\"wallet|Sagar|Cash\"]').click()")]:
-        x, y = js.split(";document.", 1); pg.evaluate("(()=>{" + x + "})()"); pg.wait_for_timeout(500); pg.evaluate("(()=>{document." + y + "})()"); pg.wait_for_timeout(600); n = pg.evaluate(stm); v = pg.evaluate("[...document.querySelectorAll('.gx-ldg .gx-row[data-edet]')].map(r=>[r.dataset.edet,r.querySelector('.v').childNodes[0].textContent.replace(/[^0-9]/g,'')])")
+        x, y = js.split(";document.", 1); pg.evaluate("(()=>{" + x + "})()"); settle(pg); pg.evaluate("(()=>{document." + y + "})()"); settle(pg); n = pg.evaluate(stm); v = pg.evaluate("[...document.querySelectorAll('.gx-ldg .gx-row[data-edet]')].map(r=>[r.dataset.edet,r.querySelector('.v').childNodes[0].textContent.replace(/[^0-9]/g,'')])")
         ok = n == old_st[k] and [x[0] for x in v] == n["ids"] and all(a == b or not b for a, b in zip([x[1] for x in v], n["amt"])); print("STATEMENT", k, len(v), "lines", ok); look(pg, "statement/" + k)
         if not ok or not v: bad.append(f"statement {k} differs from the classic one")
-        pg.evaluate("LKX.closeSheet()"); pg.wait_for_timeout(300)
+        pg.evaluate("LKX.closeSheet()"); settle(pg)
     print("NO WRITE:", before == pg.evaluate(snap)); 
     if before != pg.evaluate(snap): bad.append("lekha: opening screens changed orders or entries")
     c.close()
     # ---- quotation page
-    c = ctxn(); pg = start(c, "owner"); pg.goto(ORIGIN + "lekha/team.html#q"); pg.wait_for_timeout(5000); look(pg, "quote/list"); pg.click("[data-tmqnew]"); pg.wait_for_timeout(700); look(pg, "quote/form")
+    c = ctxn(); pg = start(c, "owner"); boot(pg, ORIGIN + "lekha/team.html#q"); look(pg, "quote/list"); pg.click("[data-tmqnew]"); settle(pg); look(pg, "quote/form")
     print("PIECE PHOTO:", pg.locator(".tmpc .gx-th img").count()); c.close()
     # ---- team app: sales, installer, factory
     for who in ["gsales", "ginst", "gfac"]:
-        c = ctxn(); pg = start(c, who, "dark" if who == "ginst" else "light"); pg.goto(ORIGIN + "index.html"); pg.wait_for_timeout(5500); look(pg, who + "/home"); shot(pg, "ghar_" + who)
-        for t in ["jobs", "att", "me"]: pg.evaluate("t=>{TTAB=t;render()}", t); pg.wait_for_timeout(350); look(pg, f"{who}/{t}")
+        c = ctxn(); pg = start(c, who, "dark" if who == "ginst" else "light"); boot(pg, ORIGIN + "index.html"); look(pg, who + "/home"); shot(pg, "ghar_" + who)
+        for t in ["jobs", "att", "me"]: pg.evaluate("t=>{TTAB=t;render()}", t); settle(pg); look(pg, f"{who}/{t}")
         if who != "gfac":
-            pg.evaluate("TTAB='home';JOPEN=todayList(session.slug)[0].id;render()"); pg.wait_for_timeout(350); look(pg, who + "/job"); print(who, "JOB BACK:", pg.evaluate("(()=>{GH.on.jb();return JOPEN===null})()"))
+            pg.evaluate("TTAB='home';JOPEN=todayList(session.slug)[0].id;render()"); settle(pg); look(pg, who + "/job"); print(who, "JOB BACK:", pg.evaluate("(()=>{GH.on.jb();return JOPEN===null})()"))
         c.close()
     # ---- who sees it: a new phone keeps the classic design until the owner opens the card; a missing design file never leaves a broken page
     os.environ["SV_UI"] = "auto"; gh = "document.documentElement.classList.contains('gh-on')"; roll = "ROLLOUT = \"all\"" in (HERE.parent / "tools" / "apply_ghar.py").read_text()
-    c = ctxn(390, 844); pg = start(c, "gsales"); pg.goto(ORIGIN + "index.html"); pg.wait_for_timeout(4500); a = [pg.evaluate(gh), pg.locator("#ghBack").count()]
+    c = ctxn(390, 844); pg = start(c, "gsales"); boot(pg, ORIGIN + "index.html"); a = [pg.evaluate(gh), pg.locator("#ghBack").count()]
     if a != [roll, 0]: bad.append(f"rollout: team phone {a}")
-    c.close(); c = ctxn(390, 844); pg = start(c, "owner"); pg.goto(ORIGIN + "index.html"); pg.wait_for_timeout(6000)
+    c.close(); c = ctxn(390, 844); pg = start(c, "owner"); boot(pg, ORIGIN + "index.html")
     if not roll:
         if pg.evaluate(gh) or not pg.locator("#ghBack img").count(): bad.append("rollout: owner card missing on the classic home")
-        shot(pg, "ghar_invite"); pg.click("#ghBack"); pg.wait_for_timeout(5500)
+        shot(pg, "ghar_invite"); pg.click("#ghBack"); boot(pg, on=True)
     print("ROLLOUT:", a, "OWNER OPENS:", pg.evaluate(gh))
     if not pg.evaluate(gh): bad.append("rollout: owner could not open the new design")
-    pg.evaluate("localStorage.setItem('svUI','classic')"); pg.reload(); pg.wait_for_timeout(5500); w = [pg.evaluate(gh), pg.locator("#ghBack").count()]
-    pg.click("#ghBack"); pg.wait_for_timeout(5500); print("CLASSIC AND BACK:", w, pg.evaluate(gh))
+    pg.evaluate("localStorage.setItem('svUI','classic')"); pg.reload(); boot(pg); w = [pg.evaluate(gh), pg.locator("#ghBack").count()]
+    pg.click("#ghBack"); boot(pg, on=True); print("CLASSIC AND BACK:", w, pg.evaluate(gh))
     if w != [False, 1] or not pg.evaluate(gh): bad.append(f"way back from classic: {w}")
-    pg.evaluate("GH.net(false)"); pg.wait_for_timeout(9500); t = pg.evaluate("(document.querySelector('.gx-net')||{}).textContent||''"); pg.evaluate("GH.net(true)"); pg.wait_for_timeout(4500)
+    t = ""
+    for _ in range(3):  # the page's own "connected" signal can arrive late on a slow machine and rightly clear the strip once
+        pg.evaluate("GH.net(false)")
+        try: pg.wait_for_function("()=>/Internet nahi hai/.test((document.querySelector('.gx-net')||{}).textContent||'')", timeout=12000); t = pg.evaluate("document.querySelector('.gx-net').textContent"); break
+        except Exception: pass
+    pg.evaluate("GH.net(true)")
+    try: pg.wait_for_function("()=>!document.querySelector('.gx-net')", timeout=12000)
+    except Exception: pass
     if "Internet nahi hai" not in t or pg.locator(".gx-net").count(): bad.append(f"offline strip: {t!r}")
     for f in ("ghar.css", "skin.css", "ghar.js", "field.js"):
-        pg.evaluate("sessionStorage.removeItem('ghX')"); h = lambda r: r.abort(); pg.route(f"**/ghar/{f}*", h); pg.reload(); pg.wait_for_timeout(5500)
+        pg.evaluate("sessionStorage.removeItem('ghX')"); h = lambda r: r.abort(); pg.route(f"**/ghar/{f}*", h); pg.reload(); boot(pg)
         x = pg.evaluate("[document.documentElement.classList.contains('gh'),document.getElementById('view').innerText.length>200]"); pg.unroute(f"**/ghar/{f}*", h)
         if x != [False, True]: bad.append(f"{f} missing: {x}")
     print("FILE MISSING → CLASSIC: checked"); c.close()
@@ -129,7 +152,7 @@ with sync_playwright() as p:
         c = b.new_context(viewport={"width": 360, "height": 780}, is_mobile=True, has_touch=True); pg = mk(c); pg.goto(ORIGIN + "manifest.json"); S = json.loads(json.dumps(SEED))
         S["pub"] = {"s1": {"d": today, "e": "govind", "at": now, "me": {"id": "s1", "time": "11:00 AM", "ll": [28.497, 77.155], "name": "ANITA SHARMA", "addr": "B-4, VASANT KUNJ, New Delhi", "mob": "98xxxxx877", "ord": 1}, "others": [{"id": "s0", "ord": 0}], "tr": tr, "pay": {"col": 12500}}}
         S["live"] = {"govind": {"lat": 28.4942, "lng": 77.1432, "acc": 12, "at": now, "date": today}} if live else {}
-        pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s))}", S); pg.goto(ORIGIN + f"t.html?e=govind&s=s1&d={today}"); pg.wait_for_timeout(3500); tx = pg.inner_text("#box"); w = pg.evaluate("document.documentElement.scrollWidth-innerWidth")
+        pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s))}", S); pg.goto(ORIGIN + f"t.html?e=govind&s=s1&d={today}"); pg.wait_for_timeout(1500); settle(pg, 700, 12000); tx = pg.inner_text("#box"); w = pg.evaluate("document.documentElement.scrollWidth-innerWidth")
         if want not in tx or w > 1 or "ANITA" in tx: bad.append(f"customer page {st}: wide {w}, text {tx[:90]!r}")
         if st == "done": pg.click("[data-st='5']"); pg.click("#rs"); pg.wait_for_timeout(900); rt = json.loads(pg.evaluate("localStorage.getItem('__fakedb')")).get("ratings", {}).get("s1", {}); print("RATING SAVED:", rt.get("stars"), rt.get("exec")); rt.get("stars") == 5 or bad.append("customer page: rating not saved")
         c.close()
