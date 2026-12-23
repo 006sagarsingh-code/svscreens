@@ -50,16 +50,31 @@ const _addStopN=addStop;addStop=async function(slug,date,s){const r=await _addSt
 function svHashGo(){const m=location.hash.match(/#t=(home|jobs|att|me)/);if(m&&session&&!isOwner){TTAB=m[1];JOPEN=null;view="exec";render();history.replaceState(null,"",location.pathname)}
   const o=location.hash.match(/#v=(owner|map|jobs|leads|more|updates|att|coll|perf|access)/);if(o&&isOwner){view=o[1];render();history.replaceState(null,"",location.pathname)}}
 window.addEventListener("hashchange",svHashGo);setInterval(()=>{if(/#[tv]=/.test(location.hash))svHashGo()},1500);
-/* ===== 🔒 customer tracking: public per-visit copy (pub/<stopId>) so customers never see other customers' data ===== */
-const PUB_LAST={};function pubDoc(x,t,s){const T=t||{};const ts=T.stops||{};const st={};const all=(x.stops||[]).filter(Boolean);
-  for(const y of all){const e=ts[y.id]||{};st[y.id]={arr:e.arr||0,dep:e.dep||0}}
-  return {d:x.date,e:x.exec,at:Date.now(),me:{id:s.id,time:s.time||"",ll:s.ll||null,name:String(s.name||"").split(" ")[0],addr:String(s.addr||"").slice(0,90),work:String(s.product||s.work||"").slice(0,60),mob:(m=>m.length===10?m.slice(0,2)+"xxxxx"+m.slice(7):"")(String(s.mob||"").replace(/\D/g,"").slice(-10)),ord:s.ord??99,cancelled:!!s.cancelled,movedTo:s.movedTo||""},
-    others:all.filter(y=>y.id!==s.id).map(y=>({id:y.id,ord:y.ord??99,cancelled:!!y.cancelled,movedTo:y.movedTo?1:0})),tr:{start:T.start?1:0,finish:T.finish?1:0,stops:st}}}
+/* ===== 🔒 customer tracking: public per-visit copy (pub/<stopId>). It holds ONLY this one visit: no other customer's id, no team list, no note, no amount ===== */
+const PUB_LAST={};
+/* where the team is heading right now, in the app's own order: only that customer sees "on the way" and the live map */
+function pubNext(slug){try{const T=tripToday(slug);if(!T.start||T.finish)return "";const L=todayList(slug),i=nextIdx(slug,L);return i<0?"":String(L[i].id||"")}catch(e){return ""}}
+/* the person who visits: travels with the visit, so the customer page never needs the team list */
+function pubWho(slug){const C=(typeof CONF==="object"&&CONF)||{};if(!C.phones&&!C.roster)return null;const r=(C.roster||{})[slug]||{},E=execBy(slug)||{};
+  return {n:String(r.name||E.name||""),k:KIND(slug),ph:String((C.phones||{})[slug]||"").replace(/\D/g,"").slice(-10),veh:r.veh||null,rv:(typeof BRAND==="object"&&BRAND&&BRAND.review)||""}}
+function pubDoc(x,t,s,nx){const T=t||{},e=(T.stops||{})[s.id]||{},at=v=>v&&v.at?{at:v.at}:0,off=!!(s.cancelled||s.movedTo||e.dep||s.done);
+  const d={d:x.date,e:x.exec,at:Date.now(),me:{id:s.id,time:s.time||"",ll:s.ll||null,name:String(s.name||"").split(" ")[0],addr:String(s.addr||"").slice(0,90),work:String(s.product||s.work||"").slice(0,60),mob:(m=>m.length===10?m.slice(0,2)+"xxxxx"+m.slice(7):"")(String(s.mob||"").replace(/\D/g,"").slice(-10)),ord:s.ord??99,cancelled:!!s.cancelled,movedTo:s.movedTo||""},
+    others:null,tr:{start:T.start?1:0,finish:T.finish?1:0,nx:nx&&nx===s.id?1:0,stops:{[s.id]:{arr:at(e.arr),dep:at(e.dep)||(s.done?{at:s.done.at||1}:0)}}}};
+  const w=pubWho(x.exec);if(w)d.x=w;if(off)d.lv=null;return d}
+/* the live dot goes only to the visit the team is heading to */
+function pubLive(slug,lat,lng){const id=pubNext(slug);if(!id||/[.#$\[\]\/]/.test(id))return;const v={lat:+(+lat).toFixed(5),lng:+(+lng).toFixed(5),at:Date.now(),date:TODAY};
+  const web=()=>RDB.ref("pub/"+id+"/lv").set(v).catch(()=>{});if(typeof gpsnHttp==="function"&&gpsnHttp())gpsnSend("pub/"+id+"/lv","PUT",v).then(ok=>{if(!ok)web()});else web()}
 function pubSync(){try{if(typeof ROUTES!=="object"||!window.RDB)return;const me=(typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.slug)||"";if(!isOwner&&!me)return;
   const from=new Date(Date.now()-864e5).toLocaleDateString("en-CA");
-  for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date<from)continue;if(!isOwner&&x.exec!==me)continue;
-    for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).update(d).catch(()=>{delete PUB_LAST[s.id]})}}
+  const NX={};for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date<from)continue;if(!isOwner&&x.exec!==me)continue;const nx=x.date===TODAY||x.date<TODAY?(NX[x.exec]??(NX[x.exec]=pubNext(x.exec))):"";
+    for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s,nx);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).update(d).catch(()=>{delete PUB_LAST[s.id]})}}
   if(isOwner&&typeof PRIV==="object"&&PRIV&&PRIV.jobs){for(const id in PRIV.jobs){const j=PRIV.jobs[id];if(!j||!j.stopId||/[.#$\[\]\/]/.test(j.stopId))continue;const pay=j.dealer?{dealer:1}:(j.lkCol!=null?{col:Math.max(0,j.lkCol)}:null);if(!pay)continue;const sig=JSON.stringify(pay);if(PUB_LAST["$"+j.stopId]===sig)continue;PUB_LAST["$"+j.stopId]=sig;RDB.ref("pub/"+j.stopId+"/pay").set(pay).catch(()=>{delete PUB_LAST["$"+j.stopId]})}}}catch(e){console.warn("pub",e)}}
+/* older visits: their public copy gets the same small shape once (owner app, slowly in the background). Routes and trips themselves are not touched */
+let PUB_TRIM=0;async function pubTrim(){if(PUB_TRIM||!isOwner||!Object.keys(ROUTES).length)return;PUB_TRIM=1;try{const F=RDB.ref("private/pubSmall");if((await F.get()).val())return;
+  const from=new Date(Date.now()-864e5).toLocaleDateString("en-CA"),L=[];for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date>=from)continue;for(const s of (x.stops||[]).filter(Boolean))if(s.id&&!/[.#$\[\]\/]/.test(s.id))L.push([x,TRIPS[k],s])}
+  let n=0;for(const [x,t,s] of L){const P=RDB.ref("pub/"+s.id),old=(await P.get()).val();if(!old)continue;await P.update(pubDoc(x,t,s,""));n++;if(n%10===0)await new Promise(r=>setTimeout(r,400))}
+  await F.set({at:Date.now(),n})}catch(e){PUB_TRIM=0;console.warn("pubTrim",e)}}
+setTimeout(()=>{if(typeof DATA_ON!=="undefined"&&DATA_ON&&typeof isOwner!=="undefined"&&isOwner)pubTrim()},45000);
 const PUB_ON=true;/* turns on together with the new Firebase rules */setInterval(()=>{if(PUB_ON&&typeof DATA_ON!=="undefined"&&DATA_ON)pubSync()},20000);
 /* ===== 🔗 ONE PLACE FOR ORDERS: Lekha is the master. Field app orders are a live view of Lekha + only the route/schedule part. =====
    - Order details (customer, mobile, address, items, money, materials, install date, team) come from Lekha and refresh every 30 s.
@@ -146,12 +161,13 @@ if(typeof gpsPush==="function"){const _gpsPushWeb=gpsPush;
     if(!gpsnHttp())return _gpsPushWeb(slug,lat,lng,acc,spd);
     const now=Date.now(),ll=[lat,lng];const moved=GPS.lastLL?gDist(GPS.lastLL,ll):1;GPS.state="on";
     if(now-GPS.last<15000&&moved<0.1)return;const pLL=GPS.lastLL,pT=GPS.last;GPS.last=now;GPS.lastLL=ll;
-    const v={lat,lng,acc:Math.round(acc||0),spd:spd!=null?Math.round(spd*3.6):null,at:now,date:TODAY,via:"n"};
+    const v={lat,lng,acc:Math.round(acc||0),spd:spd!=null?Math.round(spd*3.6):null,at:now,date:TODAY,via:"n",ver:window.SV_VER||""};
     if(GPS.fake&&now-GPS.fake<10*60000)v.fake=1;if(pLL&&pT&&now-pT<30*60000){const kmh=gDist(pLL,ll)/((now-pT)/3600000);if(kmh>180&&gDist(pLL,ll)>2)v.jump=Math.round(kmh)}
     if(v.fake||v.jump)gpsnSend("flags/gps-"+TODAY+"-"+slug,"PUT",{slug,date:TODAY,fake:v.fake||0,jump:v.jump||0,at:now});
     gpsnSend("live/"+slug,"PUT",v).then(ok=>{if(!ok)RDB.ref("live/"+slug).set(v).catch(()=>{})});
     try{geoSites(slug,ll)}catch(e){}
     if(now-GPS.lastPath>60000){GPS.lastPath=now;const pt=[+lat.toFixed(5),+lng.toFixed(5),now];gpsnSend("path/"+TODAY+"-"+slug,"POST",pt).then(ok=>{if(!ok)RDB.ref("path/"+TODAY+"-"+slug).push(pt).catch(()=>{})})}}}
+if(typeof gpsPush==="function"){const _gpsPushPub=gpsPush;gpsPush=function(slug,lat,lng,acc,spd){const a=GPS.last,r=_gpsPushPub(slug,lat,lng,acc,spd);if(GPS.last!==a)try{pubLive(slug,lat,lng)}catch(e){}return r}}
 /* ===== 🛂 push to owner for every new attendance approval (late IN, early OUT, away IN/OUT) – runs in the owner app and the cloud sync ===== */
 let APN_BUSY=false;
 async function apprNotify(){if(APN_BUSY||!isOwner||!window.SVN||typeof pendingApprovals!=="function")return;APN_BUSY=true;

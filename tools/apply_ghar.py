@@ -51,3 +51,17 @@ for name, b, room, js, br in [("index.html", "", "ghar", "field.js", ""), ("lekh
     sp = '<!--ghsp--><div id="ghSplash" class="no-ic"><i class="m l"></i><i class="m r"></i><div class="c"><img src="%sghar/img/emblem.webp" width="116" height="108" alt="SV Screens"><b>SV SCREENS</b><span>Luxury crafted protection</span></div></div><!--/ghsp-->\n' % b
     m = re.search(r"<body[^>]*>\n?", s); s = s[:m.end()] + sp + s[m.end():]
     p.write_text(s, encoding="utf-8"); print("ghar →", name)
+
+# version stamp: one short code for the whole build, inside the pages and in ver.json (tools/fresh.js compares them)
+import json
+FRESH = (T / "fresh.js").read_text(encoding="utf-8"); P = [("index.html", ""), ("lekha/index.html", "../"), ("lekha/team.html", "../")]
+def bare(n): return re.sub(r'<script id="svFresh">.*?</script>\n', "", (W / n).read_text(encoding="utf-8"), flags=re.S)
+h = hashlib.sha1(FRESH.encode())
+for n, _ in P: h.update(bare(n).encode())
+for f in sorted(G.glob("*.*")): h.update(f.read_bytes())
+VER = h.hexdigest()[:10]
+for n, b in P:
+    s = bare(n); i = s.find("</script>", s.find('<script id="ghEarly">')) + len("</script>\n")
+    s = s[:i] + '<script id="svFresh">' + FRESH.replace("%VER%", VER).replace("%B%", b) + "</script>\n" + s[i:]
+    (W / n).write_text(s, encoding="utf-8")
+(W / "ver.json").write_text(json.dumps({"v": VER}) + "\n", encoding="utf-8"); print("version", VER)

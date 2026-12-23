@@ -1,7 +1,7 @@
 {
   "rules": {
     "config": {
-      ".read": "auth != null",
+      ".read": "auth != null && ((auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || root.child('users/'+auth.uid+'/status').val() == 'active')",
       ".write": "auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true"
     },
     "users": {
@@ -48,7 +48,7 @@
     "live": {
       ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true)",
       "$k": {
-        ".read": "auth != null",
+        ".read": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && $k == root.child('users/'+auth.uid+'/slug').val())",
         ".write": "(auth != null && auth.token.email == '006sagarsingh@gmail.com' && auth.token.email_verified == true) || (auth != null && root.child('users/'+auth.uid+'/status').val() == 'active' && ($k.endsWith('-'+root.child('users/'+auth.uid+'/slug').val()) || $k == root.child('users/'+auth.uid+'/slug').val()))"
       }
     },

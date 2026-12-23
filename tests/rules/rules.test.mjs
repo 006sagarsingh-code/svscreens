@@ -11,7 +11,7 @@ await env.withSecurityRulesDisabled(async c=>{const db=c.database();await set(re
   trips:{[D+"-kuldeep"]:{exec:"kuldeep",date:D,start:{at:1}},[D+"-govind"]:{exec:"govind",date:D,start:{at:1}}},
   live:{kuldeep:{lat:1},govind:{lat:2}},path:{[D+"-govind"]:{a:[1,2,3]}},flags:{govind:{gls:1},["gps-"+D+"-govind"]:{fake:1}},
   lkt:{jobs:{J1:{j:"{}"}},receipts:{R1:{j:"{}"}},mj:{kuldeep:{jobs:{J1:{j:"{}"}}},govind:{jobs:{J2:{j:"{}"}}}},fq:{J1:{c:"A"}},config:{sync:{at:1}}},
-  private:{salary:{kuldeep:25000}},lk:{jobs:{J1:{j:"{}"}}},pub:{s1:{me:{id:"s1"}}},fac:{mat:{J1:{profile:{by:"x"}}}}})});
+  private:{salary:{kuldeep:25000}},lk:{jobs:{J1:{j:"{}"}}},pub:{s1:{me:{id:"s1"},x:{n:"Govind",ph:"9800000001"}},s2:{me:{id:"s2"}}},config:{app:{phones:{govind:"9800000001"},roster:{govind:{name:"Govind"}},ownerPin:"h",pins:{govind:"h"}},rates:[{p:"x",r:1}],brand:{review:"https://g.page/x"}},fac:{mat:{J1:{profile:{by:"x"}}}}})});
 const owner=env.authenticatedContext("uO",{email:"006sagarsingh@gmail.com",email_verified:true}).database();
 const kul=env.authenticatedContext("uK",{email:"k@x.com",email_verified:true}).database();
 const pend=env.authenticatedContext("uP",{email:"p@x.com",email_verified:true}).database();
@@ -48,7 +48,26 @@ await t("team: cannot raise own salary",assertFails(set(ref(kul,"users/uK/sal"),
 await t("team: factory queue (no money)",assertSucceeds(get(ref(kul,"lkt/fq"))));
 await t("pending user: own routes → blocked",assertFails(q(pend,"routes","pending1")));
 await t("customer link: own visit",assertSucceeds(get(ref(anon,"pub/s1"))));
-await t("customer link: executive live dot",assertSucceeds(get(ref(anon,"live/govind"))));
+await t("customer link: the visiting person and the live dot come with the visit",assertSucceeds(get(ref(anon,"pub/s1/x"))));
+await t("customer link: list of all visits → blocked",assertFails(get(ref(anon,"pub"))));
+await t("customer link: staff live location → blocked",assertFails(get(ref(anon,"live/govind"))));
+await t("customer link: whole team list, rates, PINs → blocked",assertFails(get(ref(anon,"config"))));
+await t("customer link: staff phone numbers → blocked",assertFails(get(ref(anon,"config/app/phones"))));
+await t("customer link: one staff phone → blocked",assertFails(get(ref(anon,"config/app/phones/govind"))));
+await t("customer link: rates → blocked",assertFails(get(ref(anon,"config/rates"))));
+await t("customer link: cannot change a visit",assertFails(update(ref(anon,"pub/s1"),{me:{id:"s1",name:"x"}})));
+await t("customer link: rating once",assertSucceeds(set(ref(anon,"ratings/s1"),{stars:5,exec:"govind"})));
+await t("customer link: rating again → blocked",assertFails(set(ref(anon,"ratings/s1"),{stars:1,exec:"govind"})));
+await t("not signed in: config → blocked",assertFails(get(ref(env.unauthenticatedContext().database(),"config"))));
+await t("pending user: team list → blocked",assertFails(get(ref(pend,"config"))));
+await t("pending user: staff live location → blocked",assertFails(get(ref(pend,"live/govind"))));
+await t("team: settings of the app",assertSucceeds(get(ref(kul,"config"))));
+await t("team: own live",assertSucceeds(get(ref(kul,"live/kuldeep"))));
+await t("team: other person's live → blocked",assertFails(get(ref(kul,"live/govind"))));
+await t("team: live dot of the visit it heads to",assertSucceeds(set(ref(kul,"pub/s1/lv"),{lat:28.5,lng:77.2,at:1,date:D})));
+await t("team: live dot of an unknown visit → blocked",assertFails(set(ref(kul,"pub/nope/lv"),{lat:28.5,lng:77.2,at:1,date:D})));
+await t("owner: settings and all live",assertSucceeds(Promise.all([get(ref(owner,"config")),get(ref(owner,"live"))])));
+await t("team: cannot change settings",assertFails(update(ref(kul,"config/app/phones"),{govind:"1"})));
 await t("customer link: routes → blocked",assertFails(get(ref(anon,"routes"))));
 await t("customer link: money → blocked",assertFails(get(ref(anon,"lkt/mj/kuldeep"))));
 await env.cleanup();console.log(`\n${n-bad}/${n} rule checks passed`);process.exit(bad?1:0);

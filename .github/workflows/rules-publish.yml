@@ -1,0 +1,42 @@
+name: Publish security rules (owner only)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = sirf fark dekho, publish = live karo"
+        type: choice
+        options: [check, publish]
+        default: check
+      live_dot:
+        description: "open = jab tak team ke phones me naya app version nahi, closed = final"
+        type: choice
+        options: [closed, open]
+        default: closed
+permissions:
+  contents: read
+concurrency:
+  group: rules-publish
+jobs:
+  rules:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Test the rules first (Firebase emulator)
+        run: |
+          cd tests/rules && npm install --no-audit --no-fund --silent
+          npx firebase emulators:exec --only database --project demo-sv "node rules.test.mjs"
+      - run: npm install --no-audit --no-fund --no-save firebase-admin@12
+      - run: node tools/rules_publish.js
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          MODE: ${{ inputs.mode }}
+          LIVE_DOT: ${{ inputs.live_dot }}

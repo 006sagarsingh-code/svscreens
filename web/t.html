@@ -80,11 +80,12 @@ function draw(){
   if(!E||!S){put(`<div class="st">This tracking link is not valid</div><div class="sub">Please use the link SV Screens shared with you on WhatsApp.</div>`);return}
   if(!R)return;const stops=(R.stops||[]).filter(Boolean),s=stops.find(x=>x.id===S);
   if(!s){put(`<div class="st">Visit not found</div><div class="sub">It may have been rescheduled. SV Screens will share an updated link.</div>`);return}
-  const name=NAMES[E]||"SV Screens team",inst=/^(kuldeep|abhishek|bobby|rohit)$/.test(E);
+  const X=(PUB||{}).x||{},name=NAMES[E]||"SV Screens team",inst=X.k?X.k==="install":/^(kuldeep|abhishek|bobby|rohit)$/.test(E);
   const ev=((T||{}).stops||{})[S]||{};const today=D===new Date().toLocaleDateString("en-CA");
   const pend=stops.filter(x=>!x.cancelled&&!x.movedTo&&!(((T||{}).stops||{})[x.id]||{}).dep).sort((a,b)=>(a.ord??99)-(b.ord??99));
-  const mine=pend.length&&pend[0].id===S,started=!!(T&&T.start);
-  const fresh=LV&&LV.date===D&&(Date.now()-LV.at)<15*60000;const nm=RO.name||name,first=String(nm).replace(/^Team /,"").split(" ")[0],who=inst?"Your team":esc(nice(first));
+  /* nx = the app says the team is heading here; older copies without it are worked out from the order of the visits */
+  const started=!!(T&&T.start),mine=T&&T.nx!=null?T.nx===1:pend.length&&pend[0].id===S;
+  const fresh=LV&&LV.date===D&&(Date.now()-LV.at)<15*60000;const nm=X.n||RO.name||name,first=String(nm).replace(/^Team /,"").split(" ")[0],who=inst?"Your team":esc(nice(first));
   const day=D?new Date(D+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"}):"",at=esc(s.time||"");
   let st,sub,stepN=1,showLive=false,eta="",km="";
   if(s.cancelled){st="This visit was cancelled";sub="Message us on WhatsApp for a new slot."}
@@ -97,7 +98,7 @@ function draw(){
   else{showLive=true;stepN=2;st=`${who} is on the way`;sub=fresh?"Live location, updates on its own.":"Waiting for the live location…";
     if(fresh&&s.ll){roadRoute([LV.lat,LV.lng],s.ll);const d0=dist([LV.lat,LV.lng],s.ll)*1.3;const rt=RT&&dist(RT.from,[LV.lat,LV.lng])<0.6?RT:null;const d=rt?rt.km:d0;const m=rt?rt.min:Math.max(3,Math.round(d/(d>=20?25:18)*60));km=d.toFixed(1)+" km";eta=m+" min";sub=`Arriving around <b>${tm(new Date(Date.now()+m*60000))}</b>`}}
   const live=showLive&&fresh;document.body.classList.toggle("live",!!live);
-  const ph=String((PH||{})[E]||"").replace(/\D/g,"").slice(-10),VEH=RO.veh||{},vt=VEH.type||(inst?"Installation team":"2 Wheeler"),vic=/tempo|pickup|loader|3 wheeler/i.test(vt)?"truck":/car/i.test(vt)?"car":"moped";
+  const ph=String(X.ph||PH||"").replace(/\D/g,"").slice(-10),VEH=X.veh||RO.veh||{},vt=VEH.type||(inst?"Installation team":"2 Wheeler"),vic=/tempo|pickup|loader|3 wheeler/i.test(vt)?"truck":/car/i.test(vt)?"car":"moped";
   const ban=s.cancelled?["Cancelled","bad"]:s.movedTo?["Rescheduled","wait"]:ev.dep?["Visit completed",""]:ev.arr?["Team has arrived at your site","go"]:showLive?["Team on the way to your site","go"]:started&&today?["Team is at an earlier site","wait"]:["Visit confirmed",""];
   const pay=(PUB||{}).pay||null,open=!s.cancelled&&!s.movedTo;
   const keep=$("rc")?$("rc").value:"";
@@ -122,11 +123,12 @@ function draw(){
 }
 firebase.auth().signInAnonymously().then(()=>{
   if(!E||!S||!D){draw();return}
-  rdb.ref("pub/"+S).on("value",x=>{const p=x.val();if(!p){R={stops:[]};T=null;draw();return}PUB=p;R={stops:[p.me,...(p.others||[])]};T=p.tr||null;draw()},()=>{R={stops:[]};draw()});
-  rdb.ref("live/"+E).on("value",x=>{LV=x.val();draw()});
-  rdb.ref("config/app/phones").once("value",x=>{PH=x.val();draw()});
-  rdb.ref("config/app/roster/"+E).once("value",x=>{RO=x.val()||{};draw()}).catch(()=>{});
-  rdb.ref("config/brand").once("value",x=>{BR=x.val()||{};draw()});
+  let L0=null,asked=false;const newest=()=>{const a=(PUB||{}).lv||null;LV=a&&(!L0||(a.at||0)>=(L0.at||0))?a:L0};
+  rdb.ref("pub/"+S).on("value",x=>{const p=x.val();if(!p){R={stops:[]};T=null;draw();return}PUB=p;R={stops:[p.me,...(p.others||[])]};T=p.tr||null;if(p.x){BR={review:p.x.rv||""}}else older();newest();draw()},()=>{R={stops:[]};draw()});
+  /* visits written by an older app version do not carry the person and the live dot yet */
+  function older(){if(asked)return;asked=true;const q=(k,f)=>rdb.ref(k).once("value").then(x=>{f(x.val());draw()}).catch(()=>{});
+    q("config/app/phones/"+E,v=>{PH=v});q("config/app/roster/"+E,v=>{RO=v||{}});q("config/brand/review",v=>{BR={review:v||""}})}
+  rdb.ref("live/"+E).on("value",x=>{L0=x.val();newest();draw()},()=>{});
   rdb.ref("ratings/"+S).once("value").then(x=>{RATED=x.val();draw()}).catch(()=>{});
 }).catch(()=>{put(`<div class="st">Could not connect</div><div class="sub">Check your internet and open the link again.</div>`)});
 let STAR=0;
