@@ -29,7 +29,7 @@ function icCombo(r){const f=icRowFlags(r,{});return f.combo}
 /* ================= BEFORE PRINT: what is not certain (23 Dec 2026) =================
    hard = the piece could be made wrong → the print asks first, and the sheet itself says "??". soft = only worth a look. */
 const IC_UNSURE=/not\s*conf|to\s*(be\s*)?conf|^confirm$|confirm\s*(kar|baak|hon|lat|nahi)|pending|\?|\btbd\b|\bbaad\b|pata\s*nahi|nahi\s*pata|decide|\blater\b/i;
-const IC_WIDE=130;/* cm: every single door on file is narrower, every double door wider */
+const IC_WIDE=130;/* cm: asked only where nothing says single or double */
 function icCheck(j){const out=[];const add=(i,k,t,hard)=>out.push({i,k,t,hard:!!hard});const q=icSrc(j);const R=icRows(j);const n2=v=>Math.round((Number(v)||0)*100)/100;
   if(q&&typeof svOpts==="function"&&svOpts(q))add(-1,"opt","Customer ne mesh nahi chuna, quotation me abhi bhi 2-4 option hain",true);
   const main=R.filter(r=>!icSvc(r)&&!(r.acc||icAcc(r)));if(!main.length&&!R.some(r=>r.acc||icAcc(r)))add(-1,"none","Koi item ya size nahi likha",true);
@@ -37,13 +37,16 @@ function icCheck(j){const out=[];const add=(i,k,t,hard)=>out.push({i,k,t,hard:!!
     const f=icRowFlags(r,j),L=svLayers(r),C=svCols(r),w=Number(r.w)||0,h=Number(r.h)||0;const unsure=v=>!String(v||"").trim()?"nahi likha":IC_UNSURE.test(v)?"pakka nahi":"";
     if(!(w>0&&h>0))add(i,"size","Size nahi likha",true);
     else if(w<20||h<20||w>800||h>500)add(i,"size",`Size ajeeb hai: ${r.w} x ${r.h} cm`,true);
-    else if(["door","honey","duet"].includes(f.k)&&w<95&&h<100)add(i,"size",`Door sirf ${r.w} x ${r.h} cm ka hai: inch me to nahi likha?`,false);
-    else if(["door","honey","duet"].includes(f.k)&&h<150&&w>h)add(i,"size",`Door ki height sirf ${r.h} cm hai (${r.w} x ${r.h}): ulta to nahi likha?`,false);
+    /* low, wide pieces are everyday work here (upper part of a balcony): only a size that reads as a normal single door the other way round is worth a look */
+    else if(["door","honey","duet"].includes(f.k)&&!f.dbl&&!f.p4&&w>=180&&w<=260&&h>=60&&h<=125)add(i,"size",`${r.w} x ${r.h} cm: chaudai aur oonchai ulti to nahi likhi?`,false);
     if(icOnlyMesh(r)){const m=icSplitCol(r.col,r,j)[1];if(unsure(m))add(i,"mesh",`Mesh ka colour ${unsure(m)}`,true)}
     else{if(unsure(C.p))add(i,"prof",`Profile ka colour ${unsure(C.p)}`,true);if(L.m&&unsure(C.m))add(i,"mesh",`Mesh ka colour ${unsure(C.m)}`,true);if(L.f&&unsure(C.f))add(i,"fab",`Fabric ka colour ${unsure(C.f)}`,true);if(L.n&&unsure(C.n))add(i,"pan",`Panel ka colour ${unsure(C.n)}`,true)}
     if(L.m&&!f.mk&&!f.out)add(i,"mk","Mesh kaunsi hai, nahi likha",true);
     if(f.p4&&!(/^[HM]$/.test(svU(r.p4s))&&/^[HM]$/.test(svU(r.p4m)))&&!/HONEY|MESH/.test(svU(r.d).replace(/^[^+(-]*PANEL/,"")))add(i,"p4","4-panel: side aur beech me mesh hai ya honeycomb, chuno",true);
     if(!f.out&&["door","window","honey","duet"].includes(f.k)&&!r.op&&!f.dbl&&!f.tw&&!f.p4&&!/single/i.test(r.d)&&w>=IC_WIDE)add(i,"op",`${r.w} cm chauda hai: single hai ya double, chuno`,true)});
+  /* small pieces are common too; a whole order of them, with one that reads as a door in inches, is asked about once */
+  {const Dr=R.map((r,i)=>[r,i]).filter(([r])=>!icSvc(r)&&!(r.acc||icAcc(r))&&["door","honey","duet"].includes(icRowFlags(r,j).k)&&Number(r.w)>0&&Number(r.h)>0);const x=Dr.length&&Dr.every(([r])=>Number(r.w)<95&&Number(r.h)<100)?Dr.find(([r])=>Number(r.h)>=78&&Number(r.w)>=24&&Number.isInteger(Number(r.h)*4)&&Number.isInteger(Number(r.w)*4)):null;
+    if(x)add(x[1],"size",`Sab piece chhote hain (${x[0].w} x ${x[0].h} cm): inch me to nahi likha?`,false)}
   /* a word in the notes that no piece carries: the factory reads the piece line first */
   {const N=[q&&q.notes,j.note,j.details].filter(Boolean).join(" "),F=main.map(r=>icRowFlags(r,j));
     if(F.some(f=>["door","honey","duet"].includes(f.k)&&!f.out)&&!/\b(no|not|without|bina)\s+(10\s*mm\s*)?(sleek|double|two)|(sleek|double\s*door|two\s*-?\s*way)\s*(nahi|nhi|no\b|cancel)/i.test(N)){
@@ -55,6 +58,8 @@ function icCheck(j){const out=[];const add=(i,k,t,hard)=>out.push({i,k,t,hard:!!
     if(B&&A!==B)add(-1,"diff","Order card aur receipt ke size alag hain. Receipt kholkar dekho aur save karo",true)}
   return out}
 const icHard=j=>icCheck(j).filter(x=>x.hard);
+/* pieces that are made, add-ons counted apart (24 lengths of subframe are not 24 pieces) */
+function icPieces(j){let n=0,a=0;for(const r of icRows(j)){if(icSvc(r))continue;if(r.acc||icAcc(r))a++;else n+=Number(r.q)||1}return {n,a}}
 /* the paper that is open on screen, before it is saved: row number → what is not certain in it */
 function icDraft(d){const j=(d&&d.jobId&&jobs.get(d.jobId))||{},at=(d.rows||[]).map((r,n)=>r.d||r.w||r.h?n:-1).filter(n=>n>=0),m=new Map();for(const x of icCheck({...j,_rec:d,items:null}))if(x.i>=0){const k=at[x.i],L=m.get(k)||[];L.push(x);m.set(k,L)}return m}
 /* ---- what exactly was printed: kept on the order, so a second print can show what changed ---- */

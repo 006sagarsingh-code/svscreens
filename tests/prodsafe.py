@@ -46,6 +46,13 @@ with sync_playwright() as p:
     # the notes speak of a sleek bottom and no piece carries it: worth a look, never a stop
     soft = lambda note: pg.evaluate("n=>{const j=LKX.jobs.get('O1');return LKX.icCheck({...j,note:n}).map(x=>x.k+(x.hard?' HARD':''))}", note)
     check("NOTE WITHOUT A PIECE", any("10 mm sleek" in x for x in chk("O3", False)) and not any("sleek" in x for x in chk("O5", False)) and soft("EK DOOR FREEDOM TWO WAY") == ["note"] and soft("SLEEK NAHI CHAHIYE") == [] and soft("DOUBLE DOOR BEECH ME") == [], [chk("O3", False), chk("O5", False), soft("EK DOOR FREEDOM TWO WAY")])
+    # sizes: low and wide pieces, and small ones beside big ones, are everyday work and stay quiet; a door the wrong way round and a whole order in inches do not
+    sz = lambda *w: pg.evaluate("R=>{const j=LKX.jobs.get('O1'),q=LKX.icSrc(j);return LKX.icCheck({...j,items:null,_rec:{...q,rows:R}}).filter(x=>x.k==='size').map(x=>(x.i+1)+' '+x.t+(x.hard?' HARD':''))}", list(w))
+    S1, S2 = D + "SINGLE DOOR", D + "DOUBLE DOOR"
+    q1 = [sz(R(S2, 247, 71.5, op="C")), sz(R(S2, 355, 88, op="C"), R(S1, 305, 75.5)), sz(R(S2, 273, 248, op="C"), R(S1, 72.5, 93)), sz(R(S1, 45.7, 76.8), R(S1, 78.1, 94))]
+    q2 = [sz(R(S1, 210, 90, op="LR")), sz(R(S1, 36, 84), R(S2, 60, 84, op="C")), sz(R(S1, 15, 210))]
+    check("SIZES THAT ARE NORMAL STAY QUIET", q1 == [[], [], [], []], q1); check("SIZES THAT READ WRONG", ["ulti" in " ".join(q2[0]), "inch me" in " ".join(q2[1]), len(q2[1]), "HARD" in " ".join(q2[2])] == [True, True, 1, True] and "HARD" not in " ".join(q2[0] + q2[1]), q2)
+    check("PIECES, NOT LENGTHS", pg.evaluate("R=>{const j=LKX.jobs.get('O1'),q=LKX.icSrc(j);return LKX.icPieces({...j,items:null,_rec:{...q,rows:R}})}", [R(S1, 90, 210, q=2), R(S2, 180, 210, op="C"), {"d": 'SUBFRAME 1.00" X 1.00"', "loc": "", "col": "WHITE", "w": "", "h": "", "q": "24", "r": "0", "acc": 1}]) == {"n": 3, "a": 1})
     # print order 1 with the old mark: it must not come back by itself
     pg.evaluate("async()=>{const j=LKX.jobs.get('O1');await LKX.jobUp('O1',{prodPrintedAt:new Date().toISOString(),prodSig:LKX.icSig1(j),ssNo:'SS-1'})}"); check("OLD PRINT STAYS OK", state("O1") == "ok" and not pg.evaluate("LKX.icNeedPrint(LKX.jobs.get('O1'))"))
     # printed with the old mark, later only the date moved and a material was ticked: still the printed pieces. A changed size is not.

@@ -9,7 +9,7 @@ var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"owner"!=="all")||/[?&]sy
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 <script id="svFresh">/* ===== The newest app by itself: the page looks at a tiny file (ver.json). When a newer version is live and nobody is in the middle of something, it opens again once.
    Never while a form, camera, drawer or quotation is open, never in the background, never twice for the same version within 20 minutes. ===== */
-(function(){const ME=window.SV_VER="030bc87991",U="../ver.json",T0=Date.now();
+(function(){const ME=window.SV_VER="a2412b6300",U="../ver.json",T0=Date.now();
 if(window.__SVS_SERVER||window.top!==window||/[?&]sync=1/.test(location.search)||!/^https?:/.test(location.protocol))return;
 let nv="",act=0,hid=0,back=0;["pointerdown","keydown","input","touchmove","wheel"].forEach(t=>addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true}));
 const open=d=>!!d.querySelector("#mask.on,.mask.on,#sheetRoot>*,.gx-dw,[data-tmq],video,.camov,dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement||{}).tagName||"");
@@ -322,7 +322,7 @@ html[data-os=light] .os-arc{stroke:#d9b35c!important;filter:drop-shadow(0 0 6px 
 @media (max-width:360px){.os-ring{width:110px;height:110px}.os-st b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.os-spin{animation:none}}
 </style>
-<link id="ghCss" rel="stylesheet" href="../ghar/ghar.css?v=cf119cf9" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="../ghar/skin.css?v=40db7a6c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="../ghar/rang.css?v=b141fe98" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="../ghar/form.css?v=b3a4aba6" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
+<link id="ghCss" rel="stylesheet" href="../ghar/ghar.css?v=cf119cf9" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="../ghar/skin.css?v=40db7a6c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="../ghar/rang.css?v=b141fe98" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="../ghar/form.css?v=4375656d" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
 <script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>
 </head><body>
 <!--ghsp--><div id="ghSplash" class="no-ic"><i class="m l"></i><i class="m r"></i><div class="c"><img src="../ghar/img/emblem.webp" width="116" height="108" alt="SV Screens"><b>SV SCREENS</b><span>Luxury crafted protection</span></div></div><!--/ghsp-->
@@ -4644,7 +4644,7 @@ function icCombo(r){const f=icRowFlags(r,{});return f.combo}
 /* ================= BEFORE PRINT: what is not certain (23 Dec 2026) =================
    hard = the piece could be made wrong → the print asks first, and the sheet itself says "??". soft = only worth a look. */
 const IC_UNSURE=/not\s*conf|to\s*(be\s*)?conf|^confirm$|confirm\s*(kar|baak|hon|lat|nahi)|pending|\?|\btbd\b|\bbaad\b|pata\s*nahi|nahi\s*pata|decide|\blater\b/i;
-const IC_WIDE=130;/* cm: every single door on file is narrower, every double door wider */
+const IC_WIDE=130;/* cm: asked only where nothing says single or double */
 function icCheck(j){const out=[];const add=(i,k,t,hard)=>out.push({i,k,t,hard:!!hard});const q=icSrc(j);const R=icRows(j);const n2=v=>Math.round((Number(v)||0)*100)/100;
   if(q&&typeof svOpts==="function"&&svOpts(q))add(-1,"opt","Customer ne mesh nahi chuna, quotation me abhi bhi 2-4 option hain",true);
   const main=R.filter(r=>!icSvc(r)&&!(r.acc||icAcc(r)));if(!main.length&&!R.some(r=>r.acc||icAcc(r)))add(-1,"none","Koi item ya size nahi likha",true);
@@ -4652,13 +4652,16 @@ function icCheck(j){const out=[];const add=(i,k,t,hard)=>out.push({i,k,t,hard:!!
     const f=icRowFlags(r,j),L=svLayers(r),C=svCols(r),w=Number(r.w)||0,h=Number(r.h)||0;const unsure=v=>!String(v||"").trim()?"nahi likha":IC_UNSURE.test(v)?"pakka nahi":"";
     if(!(w>0&&h>0))add(i,"size","Size nahi likha",true);
     else if(w<20||h<20||w>800||h>500)add(i,"size",`Size ajeeb hai: ${r.w} x ${r.h} cm`,true);
-    else if(["door","honey","duet"].includes(f.k)&&w<95&&h<100)add(i,"size",`Door sirf ${r.w} x ${r.h} cm ka hai: inch me to nahi likha?`,false);
-    else if(["door","honey","duet"].includes(f.k)&&h<150&&w>h)add(i,"size",`Door ki height sirf ${r.h} cm hai (${r.w} x ${r.h}): ulta to nahi likha?`,false);
+    /* low, wide pieces are everyday work here (upper part of a balcony): only a size that reads as a normal single door the other way round is worth a look */
+    else if(["door","honey","duet"].includes(f.k)&&!f.dbl&&!f.p4&&w>=180&&w<=260&&h>=60&&h<=125)add(i,"size",`${r.w} x ${r.h} cm: chaudai aur oonchai ulti to nahi likhi?`,false);
     if(icOnlyMesh(r)){const m=icSplitCol(r.col,r,j)[1];if(unsure(m))add(i,"mesh",`Mesh ka colour ${unsure(m)}`,true)}
     else{if(unsure(C.p))add(i,"prof",`Profile ka colour ${unsure(C.p)}`,true);if(L.m&&unsure(C.m))add(i,"mesh",`Mesh ka colour ${unsure(C.m)}`,true);if(L.f&&unsure(C.f))add(i,"fab",`Fabric ka colour ${unsure(C.f)}`,true);if(L.n&&unsure(C.n))add(i,"pan",`Panel ka colour ${unsure(C.n)}`,true)}
     if(L.m&&!f.mk&&!f.out)add(i,"mk","Mesh kaunsi hai, nahi likha",true);
     if(f.p4&&!(/^[HM]$/.test(svU(r.p4s))&&/^[HM]$/.test(svU(r.p4m)))&&!/HONEY|MESH/.test(svU(r.d).replace(/^[^+(-]*PANEL/,"")))add(i,"p4","4-panel: side aur beech me mesh hai ya honeycomb, chuno",true);
     if(!f.out&&["door","window","honey","duet"].includes(f.k)&&!r.op&&!f.dbl&&!f.tw&&!f.p4&&!/single/i.test(r.d)&&w>=IC_WIDE)add(i,"op",`${r.w} cm chauda hai: single hai ya double, chuno`,true)});
+  /* small pieces are common too; a whole order of them, with one that reads as a door in inches, is asked about once */
+  {const Dr=R.map((r,i)=>[r,i]).filter(([r])=>!icSvc(r)&&!(r.acc||icAcc(r))&&["door","honey","duet"].includes(icRowFlags(r,j).k)&&Number(r.w)>0&&Number(r.h)>0);const x=Dr.length&&Dr.every(([r])=>Number(r.w)<95&&Number(r.h)<100)?Dr.find(([r])=>Number(r.h)>=78&&Number(r.w)>=24&&Number.isInteger(Number(r.h)*4)&&Number.isInteger(Number(r.w)*4)):null;
+    if(x)add(x[1],"size",`Sab piece chhote hain (${x[0].w} x ${x[0].h} cm): inch me to nahi likha?`,false)}
   /* a word in the notes that no piece carries: the factory reads the piece line first */
   {const N=[q&&q.notes,j.note,j.details].filter(Boolean).join(" "),F=main.map(r=>icRowFlags(r,j));
     if(F.some(f=>["door","honey","duet"].includes(f.k)&&!f.out)&&!/\b(no|not|without|bina)\s+(10\s*mm\s*)?(sleek|double|two)|(sleek|double\s*door|two\s*-?\s*way)\s*(nahi|nhi|no\b|cancel)/i.test(N)){
@@ -4670,6 +4673,8 @@ function icCheck(j){const out=[];const add=(i,k,t,hard)=>out.push({i,k,t,hard:!!
     if(B&&A!==B)add(-1,"diff","Order card aur receipt ke size alag hain. Receipt kholkar dekho aur save karo",true)}
   return out}
 const icHard=j=>icCheck(j).filter(x=>x.hard);
+/* pieces that are made, add-ons counted apart (24 lengths of subframe are not 24 pieces) */
+function icPieces(j){let n=0,a=0;for(const r of icRows(j)){if(icSvc(r))continue;if(r.acc||icAcc(r))a++;else n+=Number(r.q)||1}return {n,a}}
 /* the paper that is open on screen, before it is saved: row number → what is not certain in it */
 function icDraft(d){const j=(d&&d.jobId&&jobs.get(d.jobId))||{},at=(d.rows||[]).map((r,n)=>r.d||r.w||r.h?n:-1).filter(n=>n>=0),m=new Map();for(const x of icCheck({...j,_rec:d,items:null}))if(x.i>=0){const k=at[x.i],L=m.get(k)||[];L.push(x);m.set(k,L)}return m}
 /* ---- what exactly was printed: kept on the order, so a second print can show what changed ---- */
@@ -8597,7 +8602,7 @@ get jobs(){return jobs},
 get rcRecs(){return rcRecs},
 get clients(){return clients},
 get settings(){return settings},
-get jobsReady(){return jobsReady},opening,icSrc,icRows,icCheck,icHard,icDraft,icFix,icSnap,icDiff,icProdPdf,icProdSig,icMeshType,icRowFlags,icState:icPrintState,icSig1:icProdSig1,printQ:ids=>icProdPrint(ids.map(i=>jobs.get(i)).filter(Boolean)),convertQ:openConvert,importQ:()=>{try{return lktImportQ()}catch(e){}},mergeQ:rcMergeIntoOrder,openRc:openReceipt,get rc(){return rc},rcCalc,rcRowCalc,rcValidate,svKind,svLayers,svMeshNamed,svOpenings,svCanSleek,svIs4P,rowAcc:r=>!!(r.acc||icAcc(r)),jobUp:(i,u)=>jobUpdate(i,u,null),
+get jobsReady(){return jobsReady},opening,icSrc,icRows,icCheck,icHard,icPieces,icDraft,icFix,icSnap,icDiff,icProdPdf,icProdSig,icMeshType,icRowFlags,icState:icPrintState,icSig1:icProdSig1,printQ:ids=>icProdPrint(ids.map(i=>jobs.get(i)).filter(Boolean)),convertQ:openConvert,importQ:()=>{try{return lktImportQ()}catch(e){}},mergeQ:rcMergeIntoOrder,openRc:openReceipt,get rc(){return rc},rcCalc,rcRowCalc,rcValidate,svKind,svLayers,svMeshNamed,svOpenings,svCanSleek,svIs4P,rowAcc:r=>!!(r.acc||icAcc(r)),jobUp:(i,u)=>jobUpdate(i,u,null),
 get db(){return db},
 get canWrite(){return canWrite},
 get sampleFn(){return sampleFn},
@@ -8827,5 +8832,5 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
 }
 })();
 }/*gh-guard*/</script>
-<!--ghar--><script src="../ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="../ghar/ghar.js?v=82ed9707" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="../ghar/kaam.js?v=a32e36f5" onerror="window.ghFail&&ghFail('kaam.js')"></script><script src="../ghar/baaki.js?v=bc7a023b" onerror="window.ghFail&&ghFail('baaki.js')"></script><script src="../ghar/lekha.js?v=02a8f104" onerror="window.ghFail&&ghFail('lekha.js')"></script><script src="../ghar/form.js?v=f7abf1d7" onerror="window.ghFail&&ghFail('form.js')"></script><script src="../ghar/steps.js?v=d2e315f7" onerror="window.ghFail&&ghFail('steps.js')"></script><!--/ghar-->
+<!--ghar--><script src="../ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="../ghar/ghar.js?v=82ed9707" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="../ghar/kaam.js?v=362a952c" onerror="window.ghFail&&ghFail('kaam.js')"></script><script src="../ghar/baaki.js?v=bc7a023b" onerror="window.ghFail&&ghFail('baaki.js')"></script><script src="../ghar/lekha.js?v=8a56a673" onerror="window.ghFail&&ghFail('lekha.js')"></script><script src="../ghar/form.js?v=369a070d" onerror="window.ghFail&&ghFail('form.js')"></script><script src="../ghar/steps.js?v=d2e315f7" onerror="window.ghFail&&ghFail('steps.js')"></script><!--/ghar-->
 </body></html>
