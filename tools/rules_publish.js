@@ -18,6 +18,9 @@ function next(live,want){const n=copy(live),R=n.rules,W=want.rules;R.config={...
     const old=JSON.parse(v.text);console.log("back to the rules of",new Date(v.at).toISOString(),"· lines:",diff(live,old).join(", ")||"same");await db.setRules(old);console.log(diff(await db.getRulesJSON(),old).length?"read back differs":"rolled back ✓");process.exit(0)}
   const want=JSON.parse(fs.readFileSync("firebase/database.rules.json","utf8")),n=next(live,want),D=diff(live,n);
   console.log(PART+":",D.length?D.length+" line(s) change\n  "+D.join("\n  "):"nothing to change");
+  // the second part waits until every phone used today runs an app version that no longer needs the old line
+  if(PART==="config+live"){const L=(await db.ref("live").get()).val()||{},d=new Date(Date.now()+19800e3).toISOString().slice(0,10),T=Object.values(L).filter(x=>x&&x.date===d),ok=T.filter(x=>x.ver).length;console.log(`phones used today: ${T.length} · ready: ${ok}`);
+    if(MODE==="publish"&&(ok<T.length||!T.length)){console.log("not every phone is ready – stop");process.exit(1)}}
   if(MODE==="build"){fs.writeFileSync(OUT,JSON.stringify(n));process.exit(0)}
   if(MODE!=="publish"||!D.length){console.log("nothing changed");process.exit(0)}
   if(diff(n,JSON.parse(fs.readFileSync(OUT,"utf8"))).length){console.log("the live rules changed while testing – stop");process.exit(1)}
