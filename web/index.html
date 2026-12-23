@@ -11,7 +11,7 @@ var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"owner"!=="all")||/[?&]sy
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 <script id="svFresh">/* ===== The newest app by itself: the page looks at a tiny file (ver.json). When a newer version is live and nobody is in the middle of something, it opens again once.
    Never while a form, camera, drawer or quotation is open, never in the background, never twice for the same version within 20 minutes. ===== */
-(function(){const ME=window.SV_VER="c6e6da849c",U="ver.json",T0=Date.now();
+(function(){const ME=window.SV_VER="39f4eb5237",U="ver.json",T0=Date.now();
 if(window.__SVS_SERVER||window.top!==window||/[?&]sync=1/.test(location.search)||!/^https?:/.test(location.protocol))return;
 let nv="",act=0,hid=0,back=0;["pointerdown","keydown","input","touchmove","wheel"].forEach(t=>addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true}));
 const open=d=>!!d.querySelector("#mask.on,.mask.on,#sheetRoot>*,.gx-dw,[data-tmq],video,.camov,dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement||{}).tagName||"");
@@ -535,7 +535,7 @@ html[data-os=light] .os-arc{stroke:#d9b35c!important;filter:drop-shadow(0 0 6px 
 @media (max-width:360px){.os-ring{width:110px;height:110px}.os-st b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.os-spin{animation:none}}
 </style>
-<link id="ghCss" rel="stylesheet" href="ghar/ghar.css?v=5b23f210" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="ghar/skin.css?v=e02a35cc" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="ghar/rang.css?v=0d36aa04" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="ghar/form.css?v=a1a915c1" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
+<link id="ghCss" rel="stylesheet" href="ghar/ghar.css?v=39e55686" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="ghar/skin.css?v=40db7a6c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="ghar/rang.css?v=b141fe98" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="ghar/form.css?v=a1a915c1" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
 <script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>
 </head>
 <body>
@@ -2318,7 +2318,10 @@ view="splash";render();
   const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(_){return []}};
   const save=L=>{try{localStorage.setItem(KEY,JSON.stringify(L));return true}catch(_){return false}};
   const pathOf=ref=>{try{return decodeURIComponent(new URL(ref.toString()).pathname.replace(/^\/+/,""))}catch(_){return ""}};
-  const mine=new Set();let seq=0,online=true;
+  /* Lekha opens inside the app, so two pages of one window can be saving at the same time: they share the list of what is being sent right now, and none re-sends what the other is still sending */
+  const own=new Set();let SH=null;try{const T=window.top;if(T.location.origin===location.origin)SH=T.__svSending=T.__svSending||new Set()}catch(_){}SH=SH||new Set();
+  const mine={has:id=>own.has(id)||SH.has(id),add(id){own.add(id);SH.add(id)},delete(id){own.delete(id);SH.delete(id)}};window.addEventListener("pagehide",()=>own.forEach(id=>SH.delete(id)));
+  let seq=0,online=true;
   const denied=e=>/permission/i.test(String(e&&(e.code||e.message)));
   function drop(id){save(load().filter(x=>x.id!==id));mine.delete(id);badge()}
   function track(ref,op,val,run){const p=pathOf(ref);if(!p||SKIP.test(p))return run();const id=Date.now().toString(36)+"_"+(seq++);
@@ -2404,7 +2407,7 @@ function pubNext(slug){try{const T=tripToday(slug);if(!T.start||T.finish)return 
 function pubWho(slug){const C=(typeof CONF==="object"&&CONF)||{};if(!C.phones&&!C.roster)return null;const r=(C.roster||{})[slug]||{},E=execBy(slug)||{};
   return {n:String(r.name||E.name||""),k:KIND(slug),ph:String((C.phones||{})[slug]||"").replace(/\D/g,"").slice(-10),veh:r.veh||null,rv:(typeof BRAND==="object"&&BRAND&&BRAND.review)||""}}
 function pubDoc(x,t,s,nx){const T=t||{},e=(T.stops||{})[s.id]||{},at=v=>v&&v.at?{at:v.at}:0,off=!!(s.cancelled||s.movedTo||e.dep||s.done);
-  const d={d:x.date,e:x.exec,at:Date.now(),me:{id:s.id,time:s.time||"",ll:s.ll||null,name:String(s.name||"").split(" ")[0],addr:String(s.addr||"").slice(0,90),work:String(s.product||s.work||"").slice(0,60),mob:(m=>m.length===10?m.slice(0,2)+"xxxxx"+m.slice(7):"")(String(s.mob||"").replace(/\D/g,"").slice(-10)),ord:s.ord??99,cancelled:!!s.cancelled,movedTo:s.movedTo||""},
+  const d={d:x.date,e:x.exec,at:Date.now(),me:{id:s.id,time:s.time||"",ll:s.ll||null,name:String(s.name||"").split(" ")[0],addr:String(s.addr||"").slice(0,90),work:prodOf(s),mob:(m=>m.length===10?m.slice(0,2)+"xxxxx"+m.slice(7):"")(String(s.mob||"").replace(/\D/g,"").slice(-10)),ord:s.ord??99,cancelled:!!s.cancelled,movedTo:s.movedTo||""},
     others:null,tr:{start:T.start?1:0,finish:T.finish?1:0,nx:nx&&nx===s.id?1:0,stops:{[s.id]:{arr:at(e.arr),dep:at(e.dep)||(s.done?{at:s.done.at||1}:0)}}}};
   const w=pubWho(x.exec);if(w)d.x=w;if(off)d.lv=null;return d}
 /* the live dot goes only to the visit the team is heading to */
@@ -2416,10 +2419,10 @@ function pubSync(){try{if(typeof ROUTES!=="object"||!window.RDB)return;const me=
     for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s,nx);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).update(d).catch(()=>{delete PUB_LAST[s.id]})}}
   if(isOwner&&typeof PRIV==="object"&&PRIV&&PRIV.jobs){for(const id in PRIV.jobs){const j=PRIV.jobs[id];if(!j||!j.stopId||/[.#$\[\]\/]/.test(j.stopId))continue;const pay=j.dealer?{dealer:1}:(j.lkCol!=null?{col:Math.max(0,j.lkCol)}:null);if(!pay)continue;const sig=JSON.stringify(pay);if(PUB_LAST["$"+j.stopId]===sig)continue;PUB_LAST["$"+j.stopId]=sig;RDB.ref("pub/"+j.stopId+"/pay").set(pay).catch(()=>{delete PUB_LAST["$"+j.stopId]})}}}catch(e){console.warn("pub",e)}}
 /* older visits: their public copy gets the same small shape once (owner app, slowly in the background). Routes and trips themselves are not touched */
-let PUB_TRIM=0;async function pubTrim(){if(PUB_TRIM||!isOwner||!Object.keys(ROUTES).length)return;PUB_TRIM=1;try{const F=RDB.ref("private/pubSmall");if((await F.get()).val())return;
+let PUB_TRIM=0;async function pubTrim(){if(PUB_TRIM||!isOwner||!Object.keys(ROUTES).length)return;PUB_TRIM=1;try{const F=RDB.ref("private/pubSmall");if(((await F.get()).val()||{}).v===2)return;
   const from=new Date(Date.now()-864e5).toLocaleDateString("en-CA"),L=[];for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date>=from)continue;for(const s of (x.stops||[]).filter(Boolean))if(s.id&&!/[.#$\[\]\/]/.test(s.id))L.push([x,TRIPS[k],s])}
   let n=0;for(const [x,t,s] of L){const P=RDB.ref("pub/"+s.id),old=(await P.get()).val();if(!old)continue;await P.update(pubDoc(x,t,s,""));n++;if(n%10===0)await new Promise(r=>setTimeout(r,400))}
-  await F.set({at:Date.now(),n})}catch(e){PUB_TRIM=0;console.warn("pubTrim",e)}}
+  await F.set({at:Date.now(),n,v:2})}catch(e){PUB_TRIM=0;console.warn("pubTrim",e)}}
 setTimeout(()=>{if(typeof DATA_ON!=="undefined"&&DATA_ON&&typeof isOwner!=="undefined"&&isOwner)pubTrim()},45000);
 const PUB_ON=true;/* turns on together with the new Firebase rules */setInterval(()=>{if(PUB_ON&&typeof DATA_ON!=="undefined"&&DATA_ON)pubSync()},20000);
 /* ===== 🔗 ONE PLACE FOR ORDERS: Lekha is the master. Field app orders are a live view of Lekha + only the route/schedule part. =====
@@ -2721,16 +2724,31 @@ function callAsk(slug,date,id,kind){const r=ROUTES[date+"-"+slug],s=((r&&r.stops
 if(typeof bindJobCards==="function"){const _bjc=bindJobCards;bindJobCards=function(slug){_bjc.apply(this,arguments);document.querySelectorAll("[data-call]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [d,id,k]=b.dataset.call.split("|");callAsk(slug,d,id,k)})}}
 (function(){const c=document.createElement("style");c.textContent=`.callrow{margin:10px 0 4px;padding:10px;border-radius:14px;background:linear-gradient(180deg,#fffdf7,#f7f0df);border:1px solid #eadfc6}.callrow .cbs{display:grid;grid-template-columns:1fr 1.25fr .8fr;gap:6px;margin-top:6px}.callrow .cbs button{border:1px solid #e3d7bd;background:#fff;border-radius:11px;padding:9px 4px;font:700 12.5px inherit;cursor:pointer}.callrow.done{font-weight:700;font-size:13px}.callrow.done.ok{background:#ecfdf3;border-color:#bbf7d0;color:#166534}.callrow.done.resched{background:#fff8e6;border-color:#f5dfa0;color:#7a5a0a}.callrow.done.no{background:#fef2f2;border-color:#fecaca;color:#991b1b}`;document.head.appendChild(c)})();
 /* ---- owner: apply call outcomes to leads + routes (also runs in the 10-min server sync) ---- */
+/* A visit that was put straight on a route (WhatsApp booking) can point to a lead nobody ever filled in: the lead list then had a nameless "Lead" without a number,
+   and Auto plan could have booked the same customer twice. The list now takes name, number, address and product from that visit – on screen only. Saving them is the owner's tap ("Purana data theek karo"). */
+const LGH=new Map(),LGH_ON=new WeakSet();
+const leadProd=s=>({"Pleated Mosquito Mesh Door":"Pleated Mosquito Mesh","Honeycomb Partition Door":"Honeycomb Partition"})[prodOf(s)]||prodOf(s);
+function leadFill(){try{if(!Object.keys(ROUTES).length)return;/* visits not loaded yet */const L=(typeof PRIV==="object"&&PRIV&&PRIV.leads)||{},d10=x=>{const m=String(x||"").replace(/\D/g,"").slice(-10);return m.length===10?m:""};let ix=null;
+  for(const id in L){const l=L[id];if(!l)continue;if(LGH_ON.has(l))continue;if(l.name&&l.mob){LGH.delete(id);continue}
+    if(!ix){ix={};for(const k in ROUTES){const r=ROUTES[k];for(const s of (r&&r.stops)||[])if(s){const v={s,date:r.date,slug:r.exec},m=d10(s.mob),q=String(s.src||"");if(s.id)ix[s.id]=v;if(q.startsWith("lead:"))ix[q]=v;if(m&&(!ix["m"+m]||ix["m"+m].date<r.date))ix["m"+m]=v}}}
+    const m=(String(id).match(/(\d{10})$/)||[])[1]||"",v=ix[l.stopId]||ix["lead:"+id]||(m&&ix["m"+m])||null,s=(v&&v.s)||{};if(!v&&!m)continue;
+    LGH.set(id,v?{...v,was:{name:l.name||"",mob:l.mob||"",status:l.status||""}}:null);LGH_ON.add(l);
+    if(!l.mob)l.mob=d10(s.mob)||m;if(!l.name)l.name=String(s.name||"").trim()||("Customer "+l.mob.slice(0,5)+" "+l.mob.slice(5));if(!l.addr&&s.addr)l.addr=s.addr;if(v&&!l.product)l.product=leadProd(s);if(v&&!l.status)l.status="visit";if(v&&!l.visitDate)l.visitDate=v.date}}catch(e){console.warn("leadFill",e)}}
+/* what such a lead needs to be a complete record of its own */
+function leadBase(id,s,r){const l=((typeof PRIV==="object"&&PRIV&&PRIV.leads)||{})[id];if(!s||(l&&l.name&&l.mob&&!LGH.has(id)))return {};const x=l||{};
+  return {name:x.name||s.name||"",mob:x.mob||String(s.mob||"").replace(/\D/g,"").slice(-10),addr:x.addr||s.addr||"",product:x.product||leadProd(s),status:x.status||"visit",stopId:x.stopId||s.id,exec:x.exec||(r&&r.exec)||"",visitDate:x.visitDate||(r&&r.date)||"",created:x.created||Date.parse(((r&&r.date)||TODAY)+"T09:00:00")}}
+if(typeof renderLeads==="function"){const _rlF=renderLeads;renderLeads=function(){leadFill();return _rlF.apply(this,arguments)}}
+if(typeof dpPool==="function"){const _dpF=dpPool;dpPool=function(){leadFill();return _dpF.apply(this,arguments)}}
 let DP_BUSY=false;
 async function dpApply(){if(DP_BUSY||!isOwner||typeof PRIV_ON==="undefined"||!PRIV_ON)return;DP_BUSY=true;
   try{for(const k in TRIPS){const T=TRIPS[k];if(!T||!T.stops||!T.exec||!T.date)continue;
     for(const sid in T.stops){const c=(T.stops[sid]||{}).call;if(!c||c.done)continue;
       const r=ROUTES[k],st=((r&&r.stops)||[]);const s=st.find(x=>x&&safeId(x.id)===sid);const lid=s&&String(s.src||"").startsWith("lead:")?s.src.slice(5):Object.keys(PRIV.leads||{}).find(i=>(PRIV.leads[i]||{}).stopId===(s&&s.id));
       if(c.s==="resched"&&s){if(!P0.okDate(c.date)||c.date<TODAY){console.warn("resched: bad date",c.date);try{toast(`⚠️ ${s.name||"Customer"}: nayi date galat thi (${c.date||"khaali"}) – visit jahan thi wahin hai, date phir se daalo`)}catch(_){}await RDB.ref(`trips/${k}/stops/${sid}/call/done`).set(Date.now()).catch(()=>{});continue}if(lid)await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{movedTo:c.date,movedWhy:"Customer ne nayi date di · lead dispatch me"}):x)});else await P0.move(s.id,c.date,r.exec,"Customer ne call pe date badli",{time:c.time||""});
-        if(lid)await privUpd("leads/"+lid,{status:"resched",pd:c.date,pt:c.time||"",stopId:null,exec:null,next:c.date,lastNote:`📅 Customer ne ${niceDay(c.date)}${c.time?" "+c.time:""} diya${c.note?" · "+c.note:""}`,updated:Date.now()})}
+        if(lid)await privUpd("leads/"+lid,{...leadBase(lid,s,r),status:"resched",pd:c.date,pt:c.time||"",stopId:null,exec:null,next:c.date,lastNote:`📅 Customer ne ${niceDay(c.date)}${c.time?" "+c.time:""} diya${c.note?" · "+c.note:""}`,updated:Date.now()})}
       else if(c.s==="no"&&s){await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{cancelled:true,cancelWhy:c.note||""}):x)});
-        if(lid)await privUpd("leads/"+lid,{status:"lost",lostWhy:c.note||"",lastNote:"❌ Call pe mana · "+(c.note||""),updated:Date.now()})}
-      else if(c.s==="ok"&&lid)await privUpd("leads/"+lid,{lastNote:"✅ Call pe confirm",updated:Date.now()});
+        if(lid)await privUpd("leads/"+lid,{...leadBase(lid,s,r),status:"lost",lostWhy:c.note||"",lastNote:"❌ Call pe mana · "+(c.note||""),updated:Date.now()})}
+      else if(c.s==="ok"&&lid&&(s||(PRIV.leads||{})[lid]))await privUpd("leads/"+lid,{...leadBase(lid,s,r),lastNote:"✅ Call pe confirm",updated:Date.now()});
       await RDB.ref(`trips/${k}/stops/${sid}/call/done`).set(Date.now()).catch(()=>{});c.done=Date.now()}}}
   catch(e){console.warn("dispatch apply",e)}finally{DP_BUSY=false}}
 setInterval(()=>{try{dpApply()}catch(_){}},30000);
@@ -3648,6 +3666,8 @@ P0.repairs=function(){const out=[];const all=[];for(const r of Object.values(ROU
     L.filter(o=>o!==keep).forEach(o=>out.push({k:"dup",o,keep,txt:`🔁 ${o.s.name||""} – ${(execBy(o.slug)||{}).name||o.slug} ${nice(o.date)} wali copy hategi, ${(execBy(keep.slug)||{}).name||keep.slug} ${nice(keep.date)} wali rahegi`}))}
   /* 3) test entries */
   all.forEach(o=>{if(/^test\s*claude/i.test(String(o.s.name||""))&&!o.s.cancelled&&!o.s.movedTo)out.push({k:"test",o,txt:`🧪 ${o.s.name} (${o.s.mob||"-"}) – test visit, cancel hogi`})});
+  /* 4) lead jiska naam / number khali hai, par uski visit route pe hai */
+  try{leadFill();LGH.forEach((v,id)=>{if(!v||!((PRIV.leads||{})[id]))return;out.push({k:"lead",o:{s:v.s,date:v.date,slug:v.slug},id,was:v.was,txt:`👤 ${v.s.name||""} (${v.s.mob||"-"}) – lead me naam ya number khali hai, ${nice(v.date)} ki visit se bharenge`})})}catch(e){console.warn("p0 lead",e)}
   return out};
 P0.applyRepairs=async function(){const L=P0.repairs();let n=0;
   for(const x of L){const {s,date,slug}=x.o;try{
@@ -3657,13 +3677,14 @@ P0.applyRepairs=async function(){const L=P0.repairs();let n=0;
           await P0.routePatch(date,slug,s.id,{movedTo:d,movedWhy:"Customer ne date badli"})}}
       else await P0.routePatch(date,slug,s.id,{movedTo:null,movedWhy:null,fixNote:"Invalid date theek – backlog"})}
     else if(x.k==="dup")await P0.routePatch(date,slug,s.id,{movedTo:x.keep.date,movedWhy:"Merged (duplicate)"});
+    else if(x.k==="lead"){const b=leadBase(x.id,s,{exec:slug,date});if(!b.mob)continue;await privUpd("leads/"+x.id,{...b,status:x.was.status||"visit",updated:Date.now()});LGH.delete(x.id)}
     else if(x.k==="test")await P0.routePatch(date,slug,s.id,{cancelled:true,cancel:{reason:"Test entry (Claude audit)",at:Date.now(),by:"Owner"}});
     n++}catch(e){console.warn("repair",e)}}
   try{await privUpd("audit/"+Date.now().toString(36),{what:"p0-repair",n,at:Date.now()})}catch(_){}
   return n};
 P0.repairHTML=function(){const L=P0.repairs();if(!L.length)return "";
   return `<div class="card anim" style="border:2px solid #c7d2fe;background:linear-gradient(180deg,#eef2ff,#fff)"><h3 style="margin:0 0 6px">🧹 Purana data theek karo <span class="badge" style="background:#4f46e5">${L.length}</span></h3>
-  <div class="sub" style="margin-bottom:6px">Ek baar ka kaam. Kuch delete nahi hoga – sirf nishaan lagega (merged / cancelled / sahi date).</div>
+  <div class="sub" style="margin-bottom:6px">Ek baar ka kaam. Kuch delete nahi hoga – sirf nishaan lagega (merged / cancelled / sahi date) ya khali naam-number bharega.</div>
   ${L.map(x=>`<div class="sub" style="padding:5px 0;border-top:1px solid #e0e7ff;color:#1e1b4b">${esc(x.txt)}</div>`).join("")}
   <button class="obtn" data-p0fix style="width:100%;margin-top:8px;padding:12px">✓ Ye sab theek karo</button></div>`};
 document.addEventListener("click",async ev=>{const t=ev.target.closest&&ev.target.closest("[data-p0fix]");if(!t)return;ev.stopPropagation();
@@ -3809,6 +3830,6 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
 }
 })();
 }/*gh-guard*/</script>
-<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=70d56e55" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=6c3e026f" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=61dd83de" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=d44511b6" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
+<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=cce3edb5" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=9f0e7ded" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=09da59c0" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=d44511b6" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
 </body>
 </html>

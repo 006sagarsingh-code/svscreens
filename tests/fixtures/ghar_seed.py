@@ -13,7 +13,7 @@ TEAM = [("govind","Govind Choudhary","sales","#0b6b5c"),("f_vicky","Vicky Thakur
   ("f_niraj","Niraj Yadav","install","#475569"),("f_shivansh","Shivansh Rawat","install","#6d28d9"),("f_kamini","Kamini Rawat","factory","#0f766e"),("f_meera","Meera Gaur","factory","#a16207"),("f_abha","Abha Bisht","factory","#9d174d")]
 users, roster = {}, {}
 for i,(s,n,k,c) in enumerate(TEAM):
-    users["u%02d"%i]={"name":n,"mob":"98100%05d"%(1100+i*7),"role":{"install":"install","factory":"factory"}.get(k,"sales"),"status":"active","slug":s,"email":f"{s}@demo.in"}
+    users["u%02d"%i]={"name":n,"mob":"98100%05d"%(1100+i*7),"role":{"install":"install","factory":"factory"}.get(k,"sales"),"status":"active","slug":s,"email":f"{s}@demo.in" if s in("govind","f_abhishek","f_kamini") else f"{s}.a.fairly.long.name{i}86@mail-demo.in"}
     roster[s]={"name":n,"kind":k,"since":"2026-11-01","color":c}
 for s in ("f_niraj","f_shivansh"): roster[s]["helper"]=True
 roster["f_kamini"]["incharge"]=True; roster["f_kamini"]["shift"]="A"; roster["f_meera"]["shift"]="A"
@@ -150,6 +150,10 @@ for n in range(64):
     if s in("new","assigned","visit","call") : l["follow"]=ds(TODAY+D.timedelta(days=R.randint(-1,2))); l["visitDate"]=ds(TODAY+D.timedelta(days=R.randint(0,2))) if s!="new" or n%2 else None
     if s=="lost": l["lostWhy"]=l["lostCat"]=R.choice(["Rate zyada","Competitor","Jawab nahi","Interest nahi"])
     leads[f"L{n:02d}"]=l
+# what real data also has: a visit put straight on a route from WhatsApp – the lead behind it has only a note, no name, no number (all fictional)
+for _i,(_m,_a,_p) in enumerate([("9810099911","Nawada, Delhi – full address + pin awaited (new flat, keys in few days)","Pleated Mesh – 1 balcony 18×6 ft (108 sq ft); call before arriving"),("9810099922","Tower 5, Flat 1201, Hero Heights, Sector 104, Dwarka Expressway, Gurugram, Haryana 122006","5 balconies – Honeycomb, bring all samples")]):
+    _k=ds(TODAY-D.timedelta(days=2+_i))+"-govind"; _s=stop(90+_i,_k[:10],src="lead:wa"+_m,name=f"Customer {_m[:5]} {_m[5:]} ({_a.split(',')[0]}) – balcony",mob=_m,ad=_a,prod=_p,work="Measurement + samples"); routes[_k]["stops"].append(_s)
+    leads["wa"+_m]={"lastNote":"✅ Call pe confirm","updated":int(NOW.timestamp()*1000)-86400000}
 leaves={"f_manoj":{"v1":{"slug":"f_manoj","from":ds(TODAY+D.timedelta(days=3)),"to":ds(TODAY+D.timedelta(days=4)),"reason":"Ghar pe function hai","status":"pending","at":int(time.time()*1000)-7200000,"kind":"casual"}}}
 COL={};RAT={}
 for n in range(14):

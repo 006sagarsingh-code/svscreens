@@ -3,19 +3,22 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = sirf fark dekho, publish = live karo"
+        description: "check = sirf dekho kya badlega, publish = live karo, rollback = pichhle rules wapas"
         type: choice
-        options: [check, publish]
+        options: [check, publish, rollback]
         default: check
-      live_dot:
-        description: "open = jab tak team ke phones me naya app version nahi, closed = final"
+      part:
+        description: "kaunsa hissa"
         type: choice
-        options: [closed, open]
-        default: closed
+        options: [config, config+live]
+        default: config
 permissions:
   contents: read
 concurrency:
   group: rules-publish
+env:
+  NEXT_FILE: /tmp/next.rules.json
+  PART: ${{ inputs.part }}
 jobs:
   rules:
     if: github.ref == 'refs/heads/main'
@@ -30,13 +33,21 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Test the rules first (Firebase emulator)
+      - run: npm install --no-audit --no-fund --no-save firebase-admin@12
+      - name: What would change
+        if: inputs.mode != 'rollback'
+        run: node tools/rules_publish.js
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          MODE: build
+      - name: Test exactly those rules (Firebase emulator)
+        if: inputs.mode != 'rollback'
         run: |
           cd tests/rules && npm install --no-audit --no-fund --silent
-          npx firebase emulators:exec --only database --project demo-sv "node rules.test.mjs"
-      - run: npm install --no-audit --no-fund --no-save firebase-admin@12
-      - run: node tools/rules_publish.js
+          npx firebase emulators:exec --only database --project demo-sv "node next.test.mjs"
+      - name: Go
+        if: inputs.mode != 'check'
+        run: node tools/rules_publish.js
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           MODE: ${{ inputs.mode }}
-          LIVE_DOT: ${{ inputs.live_dot }}

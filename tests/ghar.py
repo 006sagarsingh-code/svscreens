@@ -10,7 +10,7 @@ tmp = OUT / "ghar_seed.json"; subprocess.run([sys.executable, str(HERE / "fixtur
 USERS.update({"gsales": {"uid": "u00", "email": "govind@demo.in", "emailVerified": True}, "ginst": {"uid": "u03", "email": "f_abhishek@demo.in", "emailVerified": True}, "gfac": {"uid": "u09", "email": "f_kamini@demo.in", "emailVerified": True}})
 bad = []; seen = 0
 CHECK = """()=>{const miss=[...new Set([...document.querySelectorAll('use')].map(u=>u.getAttribute('href')).filter(h=>h&&!document.querySelector(h)))];
-  const hero=!!document.querySelector('.gx-hero,.gx-mapt');return {miss,wide:document.documentElement.scrollWidth-innerWidth,hero,gh:document.documentElement.classList.contains('gh-on'),err:document.documentElement.classList.contains('gh-err'),cut:[...document.querySelectorAll('.gx-pick span,.gx-pk span,.gx-k>span')].filter(s=>s.clientWidth&&s.scrollWidth>s.clientWidth+1).map(s=>s.textContent.trim()).slice(0,4)}}"""
+  const hero=!!document.querySelector('.gx-hero,.gx-mapt');return {miss,wide:document.documentElement.scrollWidth-document.documentElement.clientWidth/* innerWidth grows with the page on a phone and hides the fault */,hero,over:[...document.querySelectorAll('.gx-fit,.gx-c,.gx-row,.gx-jb,.gx-ld')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2&&!/auto|scroll/.test(getComputedStyle(e).overflowX)).map(e=>e.className+' +'+(e.scrollWidth-e.clientWidth)+' '+e.textContent.trim().slice(0,40)).slice(0,3),gh:document.documentElement.classList.contains('gh-on'),err:document.documentElement.classList.contains('gh-err'),cut:[...document.querySelectorAll('.gx-pick span,.gx-pk span,.gx-k>span')].filter(s=>s.clientWidth&&s.scrollWidth>s.clientWidth+1).map(s=>s.textContent.trim()).slice(0,4)}}"""
 def look(pg, name, hero=True):
     global seen; seen += 1; r = pg.evaluate(CHECK)
     if r["miss"]: bad.append(f"{name}: icon missing {r['miss']}")
@@ -18,6 +18,7 @@ def look(pg, name, hero=True):
     if hero and not r["hero"]: bad.append(f"{name}: new screen did not open")
     if r["err"]: bad.append(f"{name}: screen failed, classic one was used")
     if r["cut"]: bad.append(f"{name}: words cut {r['cut']}")
+    if r["over"]: bad.append(f"{name}: wider than its card {r['over']}")
 def settle(pg, q=230, top=9000):
     """wait until the page stops changing (a slow CI machine needs longer than a fixed pause)"""
     last, t = None, 0
@@ -59,6 +60,10 @@ with sync_playwright() as p:
     try: pg.wait_for_function("()=>{const f=document.querySelector('iframe.gx-frame.on');return !!f&&!!f.contentDocument.querySelector('#sheetRoot #j_customer')&&f.contentDocument.querySelector('#sheetRoot #j_customer').value.toUpperCase()===window.__nm.toUpperCase()}", timeout=40000); print("JOB OPENS IN LEKHA: ok")
     except Exception: bad.append("field jobs: the Lekha order did not open")
     pg.evaluate("GH.go('ghar')"); settle(pg)
+    # a lead that is only a visit from WhatsApp: name, number and product come from the visit, nothing is saved until he taps "theek karo", then the record is complete
+    x = pg.evaluate("""(async()=>{view='leads';LEADTAB='open';render();for(let i=0;i<6&&document.querySelector('[data-gh=ln]');i++){document.querySelector('[data-gh=ln]').click();await new Promise(r=>setTimeout(r,120))}const T=[...document.querySelectorAll('.gx-ld')],c=T.find(t=>/98100 99922/.test(t.textContent)),raw=JSON.parse(localStorage.getItem('__fakedb')).private.leads.wa9810099922,L=P0.repairs().filter(r=>r.k==='lead');
+      const r={nameless:T.filter(t=>t.querySelector('.tx b').textContent.trim()==='Lead').length,card:!!c&&/Honeycomb/.test(c.textContent)&&!!c.querySelector('a[href="tel:+919810099922"]'),raw:Object.keys(raw).sort().join(),fix:L.length,pool:dpPool(addDays(TODAY,1)).filter(p=>/^wa98/.test(p.id)).length};await P0.applyRepairs();await new Promise(r=>setTimeout(r,700));const n=JSON.parse(localStorage.getItem('__fakedb')).private.leads.wa9810099922;r.after=[n.name&&n.name.slice(0,20),n.mob,n.product,n.status,n.exec,!!n.stopId,n.lastNote];r.left=P0.repairs().filter(r=>r.k==='lead').length;LEADTAB='due';return r})()"""); print("LEAD FROM VISIT:", x)
+    if x["nameless"] or not x["card"] or x["raw"] != "lastNote,updated" or x["fix"] != 2 or x["pool"] or x["left"] or x["after"][1:] != ["9810099922", "Honeycomb Partition", "visit", "govind", True, "✅ Call pe confirm"]: bad.append(f"lead from a visit: {x}")
     # attendance: every card agrees with the app's own month rows, its own mesh and the salary engine
     a = pg.evaluate("""(()=>{view='att';render();const P=CFG.execs.filter(E=>!isBoss(E.slug)),sum=L=>L.reduce((a,x)=>a+x,0),R=P.map(E=>attRows(E.slug,ATT_MONTH)),C=P.map(E=>salaryCalc(E.slug,ATT_MONTH)),came=R.map(r=>r.filter(x=>x.ai!=='rej').length),late=R.map(r=>r.filter(x=>x.late).length);
       const k=[...document.querySelectorAll('.gx [data-s=kpi] .gx-k b')].map(b=>b.textContent),bad=[];if(k[0]!==String(sum(came))||k[1]!==String(sum(late))||k[2]!==String(sum(C.map(c=>c.abs))))bad.push('kpi '+k);

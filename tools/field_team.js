@@ -58,7 +58,7 @@ function pubNext(slug){try{const T=tripToday(slug);if(!T.start||T.finish)return 
 function pubWho(slug){const C=(typeof CONF==="object"&&CONF)||{};if(!C.phones&&!C.roster)return null;const r=(C.roster||{})[slug]||{},E=execBy(slug)||{};
   return {n:String(r.name||E.name||""),k:KIND(slug),ph:String((C.phones||{})[slug]||"").replace(/\D/g,"").slice(-10),veh:r.veh||null,rv:(typeof BRAND==="object"&&BRAND&&BRAND.review)||""}}
 function pubDoc(x,t,s,nx){const T=t||{},e=(T.stops||{})[s.id]||{},at=v=>v&&v.at?{at:v.at}:0,off=!!(s.cancelled||s.movedTo||e.dep||s.done);
-  const d={d:x.date,e:x.exec,at:Date.now(),me:{id:s.id,time:s.time||"",ll:s.ll||null,name:String(s.name||"").split(" ")[0],addr:String(s.addr||"").slice(0,90),work:String(s.product||s.work||"").slice(0,60),mob:(m=>m.length===10?m.slice(0,2)+"xxxxx"+m.slice(7):"")(String(s.mob||"").replace(/\D/g,"").slice(-10)),ord:s.ord??99,cancelled:!!s.cancelled,movedTo:s.movedTo||""},
+  const d={d:x.date,e:x.exec,at:Date.now(),me:{id:s.id,time:s.time||"",ll:s.ll||null,name:String(s.name||"").split(" ")[0],addr:String(s.addr||"").slice(0,90),work:prodOf(s),mob:(m=>m.length===10?m.slice(0,2)+"xxxxx"+m.slice(7):"")(String(s.mob||"").replace(/\D/g,"").slice(-10)),ord:s.ord??99,cancelled:!!s.cancelled,movedTo:s.movedTo||""},
     others:null,tr:{start:T.start?1:0,finish:T.finish?1:0,nx:nx&&nx===s.id?1:0,stops:{[s.id]:{arr:at(e.arr),dep:at(e.dep)||(s.done?{at:s.done.at||1}:0)}}}};
   const w=pubWho(x.exec);if(w)d.x=w;if(off)d.lv=null;return d}
 /* the live dot goes only to the visit the team is heading to */
@@ -70,10 +70,10 @@ function pubSync(){try{if(typeof ROUTES!=="object"||!window.RDB)return;const me=
     for(const s of (x.stops||[]).filter(Boolean)){if(!s.id||/[.#$\[\]\/]/.test(s.id))continue;const d=pubDoc(x,TRIPS[k],s,nx);const sig=JSON.stringify({...d,at:0});if(PUB_LAST[s.id]===sig)continue;PUB_LAST[s.id]=sig;RDB.ref("pub/"+s.id).update(d).catch(()=>{delete PUB_LAST[s.id]})}}
   if(isOwner&&typeof PRIV==="object"&&PRIV&&PRIV.jobs){for(const id in PRIV.jobs){const j=PRIV.jobs[id];if(!j||!j.stopId||/[.#$\[\]\/]/.test(j.stopId))continue;const pay=j.dealer?{dealer:1}:(j.lkCol!=null?{col:Math.max(0,j.lkCol)}:null);if(!pay)continue;const sig=JSON.stringify(pay);if(PUB_LAST["$"+j.stopId]===sig)continue;PUB_LAST["$"+j.stopId]=sig;RDB.ref("pub/"+j.stopId+"/pay").set(pay).catch(()=>{delete PUB_LAST["$"+j.stopId]})}}}catch(e){console.warn("pub",e)}}
 /* older visits: their public copy gets the same small shape once (owner app, slowly in the background). Routes and trips themselves are not touched */
-let PUB_TRIM=0;async function pubTrim(){if(PUB_TRIM||!isOwner||!Object.keys(ROUTES).length)return;PUB_TRIM=1;try{const F=RDB.ref("private/pubSmall");if((await F.get()).val())return;
+let PUB_TRIM=0;async function pubTrim(){if(PUB_TRIM||!isOwner||!Object.keys(ROUTES).length)return;PUB_TRIM=1;try{const F=RDB.ref("private/pubSmall");if(((await F.get()).val()||{}).v===2)return;
   const from=new Date(Date.now()-864e5).toLocaleDateString("en-CA"),L=[];for(const k in ROUTES){const x=ROUTES[k];if(!x||!x.date||x.date>=from)continue;for(const s of (x.stops||[]).filter(Boolean))if(s.id&&!/[.#$\[\]\/]/.test(s.id))L.push([x,TRIPS[k],s])}
   let n=0;for(const [x,t,s] of L){const P=RDB.ref("pub/"+s.id),old=(await P.get()).val();if(!old)continue;await P.update(pubDoc(x,t,s,""));n++;if(n%10===0)await new Promise(r=>setTimeout(r,400))}
-  await F.set({at:Date.now(),n})}catch(e){PUB_TRIM=0;console.warn("pubTrim",e)}}
+  await F.set({at:Date.now(),n,v:2})}catch(e){PUB_TRIM=0;console.warn("pubTrim",e)}}
 setTimeout(()=>{if(typeof DATA_ON!=="undefined"&&DATA_ON&&typeof isOwner!=="undefined"&&isOwner)pubTrim()},45000);
 const PUB_ON=true;/* turns on together with the new Firebase rules */setInterval(()=>{if(PUB_ON&&typeof DATA_ON!=="undefined"&&DATA_ON)pubSync()},20000);
 /* ===== 🔗 ONE PLACE FOR ORDERS: Lekha is the master. Field app orders are a live view of Lekha + only the route/schedule part. =====
@@ -375,16 +375,31 @@ function callAsk(slug,date,id,kind){const r=ROUTES[date+"-"+slug],s=((r&&r.stops
 if(typeof bindJobCards==="function"){const _bjc=bindJobCards;bindJobCards=function(slug){_bjc.apply(this,arguments);document.querySelectorAll("[data-call]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [d,id,k]=b.dataset.call.split("|");callAsk(slug,d,id,k)})}}
 (function(){const c=document.createElement("style");c.textContent=`.callrow{margin:10px 0 4px;padding:10px;border-radius:14px;background:linear-gradient(180deg,#fffdf7,#f7f0df);border:1px solid #eadfc6}.callrow .cbs{display:grid;grid-template-columns:1fr 1.25fr .8fr;gap:6px;margin-top:6px}.callrow .cbs button{border:1px solid #e3d7bd;background:#fff;border-radius:11px;padding:9px 4px;font:700 12.5px inherit;cursor:pointer}.callrow.done{font-weight:700;font-size:13px}.callrow.done.ok{background:#ecfdf3;border-color:#bbf7d0;color:#166534}.callrow.done.resched{background:#fff8e6;border-color:#f5dfa0;color:#7a5a0a}.callrow.done.no{background:#fef2f2;border-color:#fecaca;color:#991b1b}`;document.head.appendChild(c)})();
 /* ---- owner: apply call outcomes to leads + routes (also runs in the 10-min server sync) ---- */
+/* A visit that was put straight on a route (WhatsApp booking) can point to a lead nobody ever filled in: the lead list then had a nameless "Lead" without a number,
+   and Auto plan could have booked the same customer twice. The list now takes name, number, address and product from that visit – on screen only. Saving them is the owner's tap ("Purana data theek karo"). */
+const LGH=new Map(),LGH_ON=new WeakSet();
+const leadProd=s=>({"Pleated Mosquito Mesh Door":"Pleated Mosquito Mesh","Honeycomb Partition Door":"Honeycomb Partition"})[prodOf(s)]||prodOf(s);
+function leadFill(){try{if(!Object.keys(ROUTES).length)return;/* visits not loaded yet */const L=(typeof PRIV==="object"&&PRIV&&PRIV.leads)||{},d10=x=>{const m=String(x||"").replace(/\D/g,"").slice(-10);return m.length===10?m:""};let ix=null;
+  for(const id in L){const l=L[id];if(!l)continue;if(LGH_ON.has(l))continue;if(l.name&&l.mob){LGH.delete(id);continue}
+    if(!ix){ix={};for(const k in ROUTES){const r=ROUTES[k];for(const s of (r&&r.stops)||[])if(s){const v={s,date:r.date,slug:r.exec},m=d10(s.mob),q=String(s.src||"");if(s.id)ix[s.id]=v;if(q.startsWith("lead:"))ix[q]=v;if(m&&(!ix["m"+m]||ix["m"+m].date<r.date))ix["m"+m]=v}}}
+    const m=(String(id).match(/(\d{10})$/)||[])[1]||"",v=ix[l.stopId]||ix["lead:"+id]||(m&&ix["m"+m])||null,s=(v&&v.s)||{};if(!v&&!m)continue;
+    LGH.set(id,v?{...v,was:{name:l.name||"",mob:l.mob||"",status:l.status||""}}:null);LGH_ON.add(l);
+    if(!l.mob)l.mob=d10(s.mob)||m;if(!l.name)l.name=String(s.name||"").trim()||("Customer "+l.mob.slice(0,5)+" "+l.mob.slice(5));if(!l.addr&&s.addr)l.addr=s.addr;if(v&&!l.product)l.product=leadProd(s);if(v&&!l.status)l.status="visit";if(v&&!l.visitDate)l.visitDate=v.date}}catch(e){console.warn("leadFill",e)}}
+/* what such a lead needs to be a complete record of its own */
+function leadBase(id,s,r){const l=((typeof PRIV==="object"&&PRIV&&PRIV.leads)||{})[id];if(!s||(l&&l.name&&l.mob&&!LGH.has(id)))return {};const x=l||{};
+  return {name:x.name||s.name||"",mob:x.mob||String(s.mob||"").replace(/\D/g,"").slice(-10),addr:x.addr||s.addr||"",product:x.product||leadProd(s),status:x.status||"visit",stopId:x.stopId||s.id,exec:x.exec||(r&&r.exec)||"",visitDate:x.visitDate||(r&&r.date)||"",created:x.created||Date.parse(((r&&r.date)||TODAY)+"T09:00:00")}}
+if(typeof renderLeads==="function"){const _rlF=renderLeads;renderLeads=function(){leadFill();return _rlF.apply(this,arguments)}}
+if(typeof dpPool==="function"){const _dpF=dpPool;dpPool=function(){leadFill();return _dpF.apply(this,arguments)}}
 let DP_BUSY=false;
 async function dpApply(){if(DP_BUSY||!isOwner||typeof PRIV_ON==="undefined"||!PRIV_ON)return;DP_BUSY=true;
   try{for(const k in TRIPS){const T=TRIPS[k];if(!T||!T.stops||!T.exec||!T.date)continue;
     for(const sid in T.stops){const c=(T.stops[sid]||{}).call;if(!c||c.done)continue;
       const r=ROUTES[k],st=((r&&r.stops)||[]);const s=st.find(x=>x&&safeId(x.id)===sid);const lid=s&&String(s.src||"").startsWith("lead:")?s.src.slice(5):Object.keys(PRIV.leads||{}).find(i=>(PRIV.leads[i]||{}).stopId===(s&&s.id));
       if(c.s==="resched"&&s){if(!P0.okDate(c.date)||c.date<TODAY){console.warn("resched: bad date",c.date);try{toast(`⚠️ ${s.name||"Customer"}: nayi date galat thi (${c.date||"khaali"}) – visit jahan thi wahin hai, date phir se daalo`)}catch(_){}await RDB.ref(`trips/${k}/stops/${sid}/call/done`).set(Date.now()).catch(()=>{});continue}if(lid)await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{movedTo:c.date,movedWhy:"Customer ne nayi date di · lead dispatch me"}):x)});else await P0.move(s.id,c.date,r.exec,"Customer ne call pe date badli",{time:c.time||""});
-        if(lid)await privUpd("leads/"+lid,{status:"resched",pd:c.date,pt:c.time||"",stopId:null,exec:null,next:c.date,lastNote:`📅 Customer ne ${niceDay(c.date)}${c.time?" "+c.time:""} diya${c.note?" · "+c.note:""}`,updated:Date.now()})}
+        if(lid)await privUpd("leads/"+lid,{...leadBase(lid,s,r),status:"resched",pd:c.date,pt:c.time||"",stopId:null,exec:null,next:c.date,lastNote:`📅 Customer ne ${niceDay(c.date)}${c.time?" "+c.time:""} diya${c.note?" · "+c.note:""}`,updated:Date.now()})}
       else if(c.s==="no"&&s){await db.doc("routes/"+k).update({stops:st.map(x=>x&&x.id===s.id?Object.assign({},x,{cancelled:true,cancelWhy:c.note||""}):x)});
-        if(lid)await privUpd("leads/"+lid,{status:"lost",lostWhy:c.note||"",lastNote:"❌ Call pe mana · "+(c.note||""),updated:Date.now()})}
-      else if(c.s==="ok"&&lid)await privUpd("leads/"+lid,{lastNote:"✅ Call pe confirm",updated:Date.now()});
+        if(lid)await privUpd("leads/"+lid,{...leadBase(lid,s,r),status:"lost",lostWhy:c.note||"",lastNote:"❌ Call pe mana · "+(c.note||""),updated:Date.now()})}
+      else if(c.s==="ok"&&lid&&(s||(PRIV.leads||{})[lid]))await privUpd("leads/"+lid,{...leadBase(lid,s,r),lastNote:"✅ Call pe confirm",updated:Date.now()});
       await RDB.ref(`trips/${k}/stops/${sid}/call/done`).set(Date.now()).catch(()=>{});c.done=Date.now()}}}
   catch(e){console.warn("dispatch apply",e)}finally{DP_BUSY=false}}
 setInterval(()=>{try{dpApply()}catch(_){}},30000);

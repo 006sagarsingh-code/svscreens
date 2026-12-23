@@ -47,7 +47,7 @@ window.svTheme=window.svTheme||(()=>{const n=G.theme()==="dark"?"light":"dark";G
 /* ---------- names, products, numbers ---------- */
 const DEAL=[[/^AEROVA HOME SYSTEMS?\s*[-–]?\s*(\(?\s*PUNJAB\s*\)?)?/i,m=>m[1]?"Aerova Punjab":"Aerova"],[/^NEXORA( HOME)?( INNOVATIONS)?/i,()=>"Nexora"],[/^LIVING WONDER/i,()=>"Living Wonder"]];
 const SM=/^(and|of|the|se|ke|ki|ka|wali|wala)$/i,KEEP=/^(DLF|GK|NRI|II|III|IV|SS|SV|GST|UP|NCR|CR|PVC|LLP|HNO|IP|RWA|BPTP|M3M|ATS|JP|CGHS|DDA|C\/O|S\/O|W\/O|PPF\+?|PP|PET|UPI|AU)$/i;
-const tc=s=>String(s||"").split(/(\s+|[-–/(),.]+)/).map(w=>!/[A-Z]{2}/.test(w)?w:KEEP.test(w)||/\d/.test(w)?w:SM.test(w)?w.toLowerCase():w[0]+w.slice(1).toLowerCase()).join("");
+const tc=s=>String(s||"").replace(/[{}]/g,"").split(/(\s+|[-–/(),.]+)/).map(w=>!/[A-Z]{2}/.test(w)?w:KEEP.test(w)||/\d/.test(w)?w:SM.test(w)?w.toLowerCase():w[0]+w.slice(1).toLowerCase()).join("");
 G.tc=tc;
 /* display name only: "AEROVA HOME SYSTEMS - (MR. RANJIT SINGH)" → {n:"Mr. Ranjit Singh", t:"Aerova"} */
 G.nm=function(raw,dealer){let s=String(raw||"").trim(),t="";for(const [rx,f] of DEAL){const m=s.match(rx);if(m){t=f(m);s=s.slice(m[0].length);break}}

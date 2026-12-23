@@ -121,7 +121,8 @@ function draw(){
     if(mh&&eta){mh.unbindTooltip();mh.bindTooltip(eta.replace(" min"," mins"),{permanent:true,direction:"top",offset:[0,-24],className:"etapill"}).openTooltip()}}
   if(s.ll&&(fitted!=="live"||!map.getBounds().pad(-.08).contains(p))){fitted="live";map.invalidateSize();const wide=innerWidth>=900;map.fitBounds([p,s.ll],{paddingTopLeft:[wide?500:56,96],paddingBottomRight:[56,wide?60:Math.round(innerHeight*.12)+40],maxZoom:16})}
 }
-firebase.auth().signInAnonymously().then(()=>{
+/* a phone or computer where one of us is signed in keeps that login (opening a customer's link used to end it); everybody else gets the nameless visitor login */
+new Promise(res=>{let un=null,done=0;const f=u=>{if(done)return;done=1;res(u);setTimeout(()=>un&&un(),0)};un=firebase.auth().onAuthStateChanged(f,()=>f(null));setTimeout(()=>f(null),6000)}).then(u=>u||firebase.auth().signInAnonymously()).then(()=>{
   if(!E||!S||!D){draw();return}
   let L0=null,asked=false;const newest=()=>{const a=(PUB||{}).lv||null;LV=a&&(!L0||(a.at||0)>=(L0.at||0))?a:L0};
   rdb.ref("pub/"+S).on("value",x=>{const p=x.val();if(!p){R={stops:[]};T=null;draw();return}PUB=p;R={stops:[p.me,...(p.others||[])]};T=p.tr||null;if(p.x){BR={review:p.x.rv||""}}else older();newest();draw()},()=>{R={stops:[]};draw()});

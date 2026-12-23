@@ -6,7 +6,10 @@
   const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(_){return []}};
   const save=L=>{try{localStorage.setItem(KEY,JSON.stringify(L));return true}catch(_){return false}};
   const pathOf=ref=>{try{return decodeURIComponent(new URL(ref.toString()).pathname.replace(/^\/+/,""))}catch(_){return ""}};
-  const mine=new Set();let seq=0,online=true;
+  /* Lekha opens inside the app, so two pages of one window can be saving at the same time: they share the list of what is being sent right now, and none re-sends what the other is still sending */
+  const own=new Set();let SH=null;try{const T=window.top;if(T.location.origin===location.origin)SH=T.__svSending=T.__svSending||new Set()}catch(_){}SH=SH||new Set();
+  const mine={has:id=>own.has(id)||SH.has(id),add(id){own.add(id);SH.add(id)},delete(id){own.delete(id);SH.delete(id)}};window.addEventListener("pagehide",()=>own.forEach(id=>SH.delete(id)));
+  let seq=0,online=true;
   const denied=e=>/permission/i.test(String(e&&(e.code||e.message)));
   function drop(id){save(load().filter(x=>x.id!==id));mine.delete(id);badge()}
   function track(ref,op,val,run){const p=pathOf(ref);if(!p||SKIP.test(p))return run();const id=Date.now().toString(36)+"_"+(seq++);

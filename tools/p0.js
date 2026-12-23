@@ -257,6 +257,8 @@ P0.repairs=function(){const out=[];const all=[];for(const r of Object.values(ROU
     L.filter(o=>o!==keep).forEach(o=>out.push({k:"dup",o,keep,txt:`🔁 ${o.s.name||""} – ${(execBy(o.slug)||{}).name||o.slug} ${nice(o.date)} wali copy hategi, ${(execBy(keep.slug)||{}).name||keep.slug} ${nice(keep.date)} wali rahegi`}))}
   /* 3) test entries */
   all.forEach(o=>{if(/^test\s*claude/i.test(String(o.s.name||""))&&!o.s.cancelled&&!o.s.movedTo)out.push({k:"test",o,txt:`🧪 ${o.s.name} (${o.s.mob||"-"}) – test visit, cancel hogi`})});
+  /* 4) lead jiska naam / number khali hai, par uski visit route pe hai */
+  try{leadFill();LGH.forEach((v,id)=>{if(!v||!((PRIV.leads||{})[id]))return;out.push({k:"lead",o:{s:v.s,date:v.date,slug:v.slug},id,was:v.was,txt:`👤 ${v.s.name||""} (${v.s.mob||"-"}) – lead me naam ya number khali hai, ${nice(v.date)} ki visit se bharenge`})})}catch(e){console.warn("p0 lead",e)}
   return out};
 P0.applyRepairs=async function(){const L=P0.repairs();let n=0;
   for(const x of L){const {s,date,slug}=x.o;try{
@@ -266,13 +268,14 @@ P0.applyRepairs=async function(){const L=P0.repairs();let n=0;
           await P0.routePatch(date,slug,s.id,{movedTo:d,movedWhy:"Customer ne date badli"})}}
       else await P0.routePatch(date,slug,s.id,{movedTo:null,movedWhy:null,fixNote:"Invalid date theek – backlog"})}
     else if(x.k==="dup")await P0.routePatch(date,slug,s.id,{movedTo:x.keep.date,movedWhy:"Merged (duplicate)"});
+    else if(x.k==="lead"){const b=leadBase(x.id,s,{exec:slug,date});if(!b.mob)continue;await privUpd("leads/"+x.id,{...b,status:x.was.status||"visit",updated:Date.now()});LGH.delete(x.id)}
     else if(x.k==="test")await P0.routePatch(date,slug,s.id,{cancelled:true,cancel:{reason:"Test entry (Claude audit)",at:Date.now(),by:"Owner"}});
     n++}catch(e){console.warn("repair",e)}}
   try{await privUpd("audit/"+Date.now().toString(36),{what:"p0-repair",n,at:Date.now()})}catch(_){}
   return n};
 P0.repairHTML=function(){const L=P0.repairs();if(!L.length)return "";
   return `<div class="card anim" style="border:2px solid #c7d2fe;background:linear-gradient(180deg,#eef2ff,#fff)"><h3 style="margin:0 0 6px">🧹 Purana data theek karo <span class="badge" style="background:#4f46e5">${L.length}</span></h3>
-  <div class="sub" style="margin-bottom:6px">Ek baar ka kaam. Kuch delete nahi hoga – sirf nishaan lagega (merged / cancelled / sahi date).</div>
+  <div class="sub" style="margin-bottom:6px">Ek baar ka kaam. Kuch delete nahi hoga – sirf nishaan lagega (merged / cancelled / sahi date) ya khali naam-number bharega.</div>
   ${L.map(x=>`<div class="sub" style="padding:5px 0;border-top:1px solid #e0e7ff;color:#1e1b4b">${esc(x.txt)}</div>`).join("")}
   <button class="obtn" data-p0fix style="width:100%;margin-top:8px;padding:12px">✓ Ye sab theek karo</button></div>`};
 document.addEventListener("click",async ev=>{const t=ev.target.closest&&ev.target.closest("[data-p0fix]");if(!t)return;ev.stopPropagation();
