@@ -38,7 +38,7 @@ with sync_playwright() as p:
     # ---- owner ----
     pg.evaluate("closeSheet()");as_user(pg,"owner");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(5000)
     v=pg.inner_text("#view");shot(pg,"gad_owner")
-    print("OVF:","aaj 7:30 PM tak fit nahi" in v,"| NO 1:30 AM:","1:30 AM" not in v and "4:30 AM" not in v)
+    print("OVF:","aaj 7:30 PM tak fit nahi" in v,"| NO 1:30 AM:",not __import__("re").search(r"(?<!\d)[14]:30 AM",v))  # "11:30 AM" is a normal time
     print("OWNER NOT LATE:","Owner – aapke apne visits" in v)
     print("PINCARD:","Site check" in v,"| MAT LATE:","din late" in v,"Aa gaya" in v)
     pg.click('[data-pin$="|ok"]');pg.wait_for_timeout(11500)
