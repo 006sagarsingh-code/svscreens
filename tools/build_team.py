@@ -167,7 +167,7 @@ MODES = '.filter(Boolean))];\n  const fy=jobFy(j);const n=j.ordNo||ordNoOf(j.id)
 t = one(t, MODES, '.filter(Boolean))];if(j._m&&Array.isArray(j._m.modes))modes.splice(0,modes.length,...j._m.modes);\n  const fy=jobFy(j);const n=j.ordNo||ordNoOf(j.id);', "wcFromJob modes")
 i = t.index(BOOT); k = t.index("\nfunction askWho", i)
 boot = (T / "team_boot.js").read_text(encoding="utf-8")
-boot += "\nfunction queueRender(){if(!sheetOpen)tmRender()}\n"
+boot += "\nfunction queueRender(){if(!sheetOpen&&!TM.qEdit&&!TM.xEdit)tmRender()}\n"
 t = t[:i] + boot + t[k:]
 t = re.sub(r"<title>.*?</title>", "<title>SV Screens · Team</title>", t, count=1, flags=re.S)
 CSS = """<style id="teamcss">
@@ -193,6 +193,10 @@ body{padding-bottom:30px!important}main.wrap{max-width:640px}
 .tmphoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:120px;border:2px dashed var(--line2);border-radius:14px;background:var(--bg);cursor:pointer;text-align:center;padding:8px;overflow:hidden}.tmphoto i{font-style:normal;font-size:30px}.tmphoto b{font-size:14px}.tmphoto span{font-size:12px;color:var(--muted)}.tmphoto img{width:100%;height:80px;object-fit:cover;border-radius:10px}
 .tmlab{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:8px}.tmpc .svloc .tmlab+select{margin-top:2px}
 .chips .chip{min-height:42px}.sfoot .btn{flex:1 1 40%;min-height:48px}
+.tmg2.one,html:not(.gh) .tmg2:has(>[data-tmr$="|op"]){grid-template-columns:1fr}.tmpb{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}.tmpb .linkbtn{min-height:40px;font-weight:700}
+.tmfold>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative;padding-right:30px;min-height:40px;justify-content:center}.tmfold>summary::-webkit-details-marker{display:none}.tmfold>summary b{font-size:16px}.tmfold>summary span{font-size:13px;color:var(--muted)}.tmfold>summary::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .2s}.tmfold[open]>summary::after{transform:translateY(-30%) rotate(225deg)}.tmfb{margin-top:12px}.tmfb>*+*{margin-top:14px}
+.tmfd{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;border:1px solid var(--line2);background:var(--goldsoft);border-radius:12px;padding:10px 12px;margin-top:8px;color:var(--fg);font:inherit}.tmfd b{display:block;font-size:15.5px}.tmfd small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}.tmfd em{flex:none;font-style:normal;font-weight:800;font-size:13.5px;color:var(--gold2)}.tmmd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 14px;font-size:14px;color:var(--muted)}.tmform .tmmd input{width:auto;min-height:44px}.tmdm{margin-bottom:10px;border-radius:12px}.tmdm button{min-height:46px;color:var(--fg)}.tmdm button[aria-pressed=true]{background:var(--fg)!important;color:var(--bg)!important}html[data-os=dark] .tmdm button[aria-pressed=true]{background:#29f0ff!important;color:#021016!important}.tmoff b,.tmoff span{color:var(--pos)}
+.tmdone{text-align:center;padding:8px 0 14px;display:flex;flex-direction:column;gap:4px}.tmdone span{color:var(--muted);font-weight:700}.tmdone b{font-size:19px}.tmdone strong{font-size:34px;line-height:1.1}.tmdone em{font-style:normal;color:var(--muted)}.tmnx{display:grid;gap:10px}.tmnx .btn{width:100%;min-height:52px;justify-content:center}
 @media (max-width:380px){.tmg3{grid-template-columns:1fr 1fr}}
 </style>
 </head>"""

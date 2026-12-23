@@ -89,7 +89,7 @@ with sync_playwright() as p:
     pg.fill("[data-tmq='visit']", "249"); pg.wait_for_timeout(300)
     print("calc:", pg.inner_text("#tmc0"), "||", pg.inner_text("#tmc1")); print("sum:", pg.inner_text("#tmsum").replace("\n", " | "))
     pg.locator("#tmsum").scroll_into_view_if_needed(); shot(pg, "05_q_sum")
-    pg.click("[data-tmqsave]"); pg.wait_for_timeout(1200); shot(pg, "06_q_pending")
+    pg.click("[data-tmqsave]"); pg.wait_for_timeout(1200); shot(pg, "06_q_pending"); pg.evaluate("(document.querySelector('#sheetRoot [data-close]')||{click(){}}).click()"); pg.wait_for_timeout(300)
     db = json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); q = db["lkt"]["qreq"]["uG"]; qid = list(q)[0]; print("qreq:", q[qid]["status"], q[qid]["d"]["rows"])
     # 4) owner approves in Lekha
     as_user(pg, "owner"); pg.goto(ORIGIN + "lekha/#qappr"); pg.reload(); pg.wait_for_timeout(6000); shot(pg, "07_owner_list")

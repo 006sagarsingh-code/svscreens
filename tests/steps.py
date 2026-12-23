@@ -47,7 +47,8 @@ def quote(pg, new, fr=None):
     nx(); pg.click("[data-tmch='inst|rule']"); pg.wait_for_timeout(300); pg.fill("[data-tmq='visit']", "249"); pg.wait_for_timeout(300)
     if new: shot(pg, "steps_total"); check("BAR AFTER CHARGES", pg.inner_text(".gx-qb .t b") == pg.evaluate("document.querySelector('#tmsum .tmtot b').textContent"), pg.inner_text(".gx-qb .t b")); pg.click("[data-qx]")
     else: pg.click("[data-tmqsave]")
-    pg.wait_for_timeout(1800); q = db(pg)["lkt"]["qreq"]["uG"]; R = [v for k, v in q.items() if k not in n0]
+    pg.wait_for_timeout(1800); check("NEXT STEPS SHOWN", pg.locator("[data-tdn='pdf']").count() == 1); pg.evaluate("(document.querySelector('#sheetRoot [data-close]')||{click(){}}).click()"); pg.wait_for_timeout(400)
+    q = db(pg)["lkt"]["qreq"]["uG"]; R = [v for k, v in q.items() if k not in n0]
     for r in R: r.pop("n", None); r.pop("no", None); r["d"].pop("no", None)
     return [norm(r) for r in R]
 with sync_playwright() as p:

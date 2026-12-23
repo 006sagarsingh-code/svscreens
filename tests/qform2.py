@@ -32,7 +32,7 @@ with sync_playwright() as p:
     piece(pg,4,"CRYSTAL FOLDING DOOR","BALCONY","2ND FLOOR","240","230");sel(pg,"4|op","C");sel(pg,"4|cNsel","FROSTED")
     pg.click("[data-tmqacc]");pg.wait_for_timeout(300);sel(pg,"5|accsel",'SUBFRAME 1.00" X 2.50"');res["accunit"]=pg.input_value("[data-tmr='5|u']");pg.fill("[data-tmr='5|q']","14");pg.fill("[data-tmr='5|r']","45")
     pg.click("[data-tmqacc]");pg.wait_for_timeout(300);sel(pg,"6|accsel","TILT & TURN LOCK");res["lockunit"]=pg.input_value("[data-tmr='6|u']");pg.fill("[data-tmr='6|q']","2");pg.fill("[data-tmr='6|r']","650")
-    pg.click("[data-tmqsave]");pg.wait_for_timeout(1500)
+    pg.click("[data-tmqsave]");pg.wait_for_timeout(1500);pg.evaluate("(document.querySelector('#sheetRoot [data-close]')||{click(){}}).click()");pg.wait_for_timeout(300)
     db=json.loads(pg.evaluate("localStorage.getItem('__fakedb')"));Q=db["lkt"]["qreq"]["uG"];q1=[v for v in Q.values() if v["d"]["customer"]=="FLOORWISE"]
     res["saved1"]=bool(q1)
     if q1:
@@ -42,9 +42,10 @@ with sync_playwright() as p:
     pg.goto(ORIGIN+"lekha/team.html#q");pg.wait_for_timeout(2500)
     cust(pg,"OPTIONS","9810011133");sel(pg,"0|prod","POLYESTER FIBRE PLEATED MESH DOOR");sel(pg,"0|locsel","__O");pg.fill("[data-tmr='0|loc']","MAIN DOOR");sel(pg,"0|op","LR");pg.fill("[data-tmr='0|uw']","100");pg.fill("[data-tmr='0|uh']","215")
     pg.click("[data-tmqadd]");pg.wait_for_timeout(300);sel(pg,"1|prod","HONEYCOMB PARTITION DOOR");sel(pg,"1|locsel","__O");pg.fill("[data-tmr='1|loc']","LIVING");sel(pg,"1|op","C");sel(pg,"1|cFsel","IVORY");pg.fill("[data-tmr='1|uw']","150");pg.fill("[data-tmr='1|uh']","240")
+    pg.click("details[data-tmfold='cmp']>summary");pg.wait_for_timeout(200)
     for k in ["poly","pet","ss"]:pg.click(f"[data-tmcmp='{k}']");pg.wait_for_timeout(250)
     res["sum"]=pg.inner_text("#tmsum").replace("\n"," | ")
-    pg.click("[data-tmqsave]");pg.wait_for_timeout(1500)
+    pg.click("[data-tmqsave]");pg.wait_for_timeout(1500);pg.evaluate("(document.querySelector('#sheetRoot [data-close]')||{click(){}}).click()");pg.wait_for_timeout(300)
     db=json.loads(pg.evaluate("localStorage.getItem('__fakedb')"));Q=db["lkt"]["qreq"]["uG"];q2=[(i,v) for i,v in Q.items() if v["d"]["customer"]=="OPTIONS"]
     res["saved2"]=bool(q2)
     if q2:

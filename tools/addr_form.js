@@ -8,6 +8,16 @@ function svPh10(v){let s=String(v||"").replace(/\D/g,"");if(s.length===12&&s.sta
 function svPhFmt(v){const s=svPh10(v);return s.length===10?`+91 ${s.slice(0,5)} ${s.slice(5)}`:String(v||"")}
 function svAddrCompose(d){const l1=[d.hno,d.street,d.area].map(x=>String(x||"").trim()).filter(Boolean).join(", ");const l2=[d.city,d.state].map(x=>String(x||"").trim()).filter(Boolean).join(", ")+(d.pin?" - "+String(d.pin).trim():"");return [l1,l2].filter(Boolean).join(", ").toUpperCase()}
 function svHasStruct(d){return ["hno","street","area","city","state","pin"].some(k=>String(d[k]||"").trim())}
+/* a written address → the form's own boxes. What is not certain stays where it was written, nothing is dropped. */
+const SV_CITY=[[/^(NEW DELHI|DELHI|(SOUTH|NORTH|EAST|WEST|CENTRAL|SOUTH WEST|NORTH WEST|SOUTH EAST|NORTH EAST) DELHI)$/,"NEW DELHI","DELHI"],[/^(GURUGRAM|GURGAON)$/,"GURUGRAM","HARYANA"],[/^FARIDABAD$/,"FARIDABAD","HARYANA"],[/^SONIPAT$/,"SONIPAT","HARYANA"],[/^BAHADURGARH$/,"BAHADURGARH","HARYANA"],[/^NOIDA$/,"NOIDA","UTTAR PRADESH"],[/^GREATER NOIDA$/,"GREATER NOIDA","UTTAR PRADESH"],[/^GHAZIABAD$/,"GHAZIABAD","UTTAR PRADESH"],[/^JHANSI$/,"JHANSI","UTTAR PRADESH"]];
+function svAddrSplit(a){const o={hno:"",street:"",area:"",city:"",state:"",pin:""};let t=String(a||"").replace(/[\r\n]+/g,", ").replace(/\s+/g," ").trim().toUpperCase();if(!t)return o;
+  const p=t.match(/(?:^|[^\d])([1-9]\d{5})(?!\d)/);if(p){o.pin=p[1];t=t.replace(p[1],"").replace(/\bPIN(?: ?CODE)?\b[ :.-]*/,"")}
+  const L=t.split(/\s*,\s*/).map(x=>x.replace(/^[\s\-–.]+|[\s\-–.]+$/g,"")).filter(Boolean);const last=()=>L[L.length-1]||"";
+  if(/^(INDIA|NCR|DELHI NCR)$/.test(last())&&L.length>1)L.pop();
+  if(/^(DELHI|HARYANA|UTTAR PRADESH|U\.?P|PUNJAB|RAJASTHAN|MADHYA PRADESH)$/.test(last())&&L.length>1&&(last()!=="DELHI"||SV_CITY.some(c=>c[0].test(L[L.length-2])))){o.state=last().replace(/^U\.?P$/,"UTTAR PRADESH");L.pop()}
+  if(L.length>1){const c=SV_CITY.find(c=>c[0].test(last()));if(c){o.city=c[1];o.state=o.state||c[2];L.pop()}}
+  if(L.length)o.area=L.pop();if(L.length)o.hno=L.shift();o.street=L.join(", ");return o}
+function svNameSplit(n){const m=String(n||"").trim().match(/^(MRS|MR|MS|DR|M\/S)\b\.?\s*(.+)$/i);return m?{title:m[1].toUpperCase()==="M/S"?"M/S":m[1].toUpperCase()+".",customer:m[2].toUpperCase().trim()}:{title:"",customer:String(n||"").toUpperCase().trim()}}
 /* attr: "data-rc" (owner) or "data-tmq" (team) */
 function svCustHTML(d,attr,o={}){const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const f=(k,label,input,cls)=>`<div class="svf ${cls||""}"><label>${label}</label><div class="svi"><span class="svic" aria-hidden="true">${SVIC[k]||""}</span>${input}</div></div>`;
