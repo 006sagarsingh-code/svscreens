@@ -11,7 +11,7 @@ var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"owner"!=="all")||/[?&]sy
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 <script id="svFresh">/* ===== The newest app by itself: the page looks at a tiny file (ver.json). When a newer version is live and nobody is in the middle of something, it opens again once.
    Never while a form, camera, drawer or quotation is open, never in the background, never twice for the same version within 20 minutes. ===== */
-(function(){const ME=window.SV_VER="d1f7c79e8b",U="ver.json",T0=Date.now();
+(function(){const ME=window.SV_VER="030bc87991",U="ver.json",T0=Date.now();
 if(window.__SVS_SERVER||window.top!==window||/[?&]sync=1/.test(location.search)||!/^https?:/.test(location.protocol))return;
 let nv="",act=0,hid=0,back=0;["pointerdown","keydown","input","touchmove","wheel"].forEach(t=>addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true}));
 const open=d=>!!d.querySelector("#mask.on,.mask.on,#sheetRoot>*,.gx-dw,[data-tmq],video,.camov,dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement||{}).tagName||"");
@@ -535,7 +535,7 @@ html[data-os=light] .os-arc{stroke:#d9b35c!important;filter:drop-shadow(0 0 6px 
 @media (max-width:360px){.os-ring{width:110px;height:110px}.os-st b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.os-spin{animation:none}}
 </style>
-<link id="ghCss" rel="stylesheet" href="ghar/ghar.css?v=cf119cf9" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="ghar/skin.css?v=40db7a6c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="ghar/rang.css?v=b141fe98" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="ghar/form.css?v=83bcd37c" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
+<link id="ghCss" rel="stylesheet" href="ghar/ghar.css?v=cf119cf9" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="ghar/skin.css?v=40db7a6c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="ghar/rang.css?v=b141fe98" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="ghar/form.css?v=b3a4aba6" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
 <script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>
 </head>
 <body>
@@ -2476,7 +2476,7 @@ async function lkSync(force){if(LKJ_BUSY||!isOwner||!PRIV_ON||!window.RDB)return
       /* no team in Lekha → best installation team for that day (least loaded, nearest to its other sites); only if not scheduled yet, never moves a manual choice */
       let autoTeam=false;if(!slug&&d&&d>=TODAY&&d<=win2&&!cur.stopId&&!["installed","cancelled"].includes(cur.status)){slug=instPick(d,cur);autoTeam=!!slug}
       if(slug&&d&&d>=TODAY&&d<=win2&&!["installed","cancelled"].includes(cur.status)&&!(cur.team===slug&&cur.date===d&&cur.stopId)&&(!autoTeam||!cur.stopId)){try{if(await lkSchedule(fid,slug,d,autoTeam?"Auto (2-day plan)":"Lekha plan"))auto.push(`${v.name} → ${(CONF.roster[slug]||{}).name||slug} · ${niceDay(d)}${autoTeam?" (auto)":""}`)}catch(e){console.warn("lk auto",e)}}}
-    if(auto.length){toast(`🗓 ${auto.length} site Lekha plan se route me: `+auto.slice(0,3).join(", "));try{window.SVN&&SVN.send(firebase.auth().currentUser.uid,{title:`🗓 ${auto.length} site route me daal di (Lekha plan)`,body:auto.slice(0,4).join(" · "),url:"./#v=jobs",kind:"job"})}catch(_){}}
+    if(auto.length){if(!(window.SVN&&SVN.send))toast(`🗓 ${auto.length} site Lekha plan se route me: `+auto.slice(0,3).join(", "));try{window.SVN&&SVN.send(firebase.auth().currentUser.uid,{title:`🗓 ${auto.length} site route me daal di (Lekha plan)`,body:auto.slice(0,4).join(" · "),url:"./#v=jobs",kind:"job"})}catch(_){}}
     if(view==="jobs"&&!$("mask").classList.contains("on"))render()}
   catch(e){console.warn("lk⇄field",e)}finally{LKJ_BUSY=false}}
 // field writes that touch an order → Lekha
@@ -3830,6 +3830,6 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
 }
 })();
 }/*gh-guard*/</script>
-<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=e7eed3c1" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=9f0e7ded" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=ae09ee47" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=e8af2b06" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
+<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=82ed9707" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=9f0e7ded" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=50e43c04" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=f7abf1d7" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
 </body>
 </html>

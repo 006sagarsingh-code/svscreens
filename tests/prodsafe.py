@@ -43,8 +43,15 @@ with sync_playwright() as p:
     # every piece, remark and note is on the paper; one sleek piece stays one
     t, f = pdf(["O5", "O3"]); check("NOTHING CUT", "AAKHRI BAAT" in t and "NOTE: HANDLE LEFT, PIPE AAGE HAI" in t and t.count("10 MM SLEEK BOTTOM") >= 2 and "!! 1 10 MM SLEEK BOTTOM" in t, t[:200]); os.replace(f, OUT / "prodsafe_5.pdf")
     check("SLEEK PIECE BY PIECE", pg.evaluate("LKX.icRows(LKX.jobs.get('O5')).map(r=>LKX.icRowFlags(r,LKX.jobs.get('O5')).sleek)") == [True, False] and pg.evaluate("LKX.icRows(LKX.jobs.get('O3')).map(r=>LKX.icRowFlags(r,{...LKX.jobs.get('O3'),details:'10 MM SLEEK'}).sleek)") == [True])
+    # the notes speak of a sleek bottom and no piece carries it: worth a look, never a stop
+    soft = lambda note: pg.evaluate("n=>{const j=LKX.jobs.get('O1');return LKX.icCheck({...j,note:n}).map(x=>x.k+(x.hard?' HARD':''))}", note)
+    check("NOTE WITHOUT A PIECE", any("10 mm sleek" in x for x in chk("O3", False)) and not any("sleek" in x for x in chk("O5", False)) and soft("EK DOOR FREEDOM TWO WAY") == ["note"] and soft("SLEEK NAHI CHAHIYE") == [] and soft("DOUBLE DOOR BEECH ME") == [], [chk("O3", False), chk("O5", False), soft("EK DOOR FREEDOM TWO WAY")])
     # print order 1 with the old mark: it must not come back by itself
     pg.evaluate("async()=>{const j=LKX.jobs.get('O1');await LKX.jobUp('O1',{prodPrintedAt:new Date().toISOString(),prodSig:LKX.icSig1(j),ssNo:'SS-1'})}"); check("OLD PRINT STAYS OK", state("O1") == "ok" and not pg.evaluate("LKX.icNeedPrint(LKX.jobs.get('O1'))"))
+    # printed with the old mark, later only the date moved and a material was ticked: still the printed pieces. A changed size is not.
+    pg.evaluate("async()=>{const j=LKX.jobs.get('O1');await LKX.jobUp('O1',{materials:[{n:'Subframe',ok:false},{n:'Silicone',ok:false}],dueDate:LKX.addDay(LKX.today(),2)});await LKX.jobUp('O1',{prodSig:LKX.icSig1(LKX.jobs.get('O1'))});await LKX.jobUp('O1',{materials:[{n:'Subframe',ok:true},{n:'Silicone',ok:false}],dueDate:LKX.addDay(LKX.today(),9)})}")
+    check("DATE AND TICKS: NO NEW PRINT", state("O1") == "ok", state("O1"))
+    pg.evaluate("async()=>{window.__d=LKX.jobs.get('O1').details||'';await LKX.jobUp('O1',{details:'ALAG'})}"); check("OTHER WORK: CHANGED", state("O1") == "changed", state("O1")); pg.evaluate("async()=>{await LKX.jobUp('O1',{details:window.__d})}")
     # the order's own receipt gets a new size and colour: sheet, state and paper follow
     save("A1", "d.rows[0].w='95.5';d.rows[1].col='BROWN / GREY'"); r1 = rows("O1"); check("SHEET FOLLOWS THE RECEIPT", r1[0].endswith("|95.5|210|WHITE / BLACK") and r1[1].endswith("BROWN / GREY") and dec(db(pg)["receipts"]["Q1"])["rows"][0]["w"] == "90", r1)
     check("ASKS FOR A NEW PRINT", state("O1") == "changed" and pg.evaluate("LKX.icNeedPrint(LKX.jobs.get('O1'))") and chk("O1") == [], [state("O1"), chk("O1")])

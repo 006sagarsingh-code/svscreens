@@ -17,7 +17,7 @@ S["config"]["app"]["phones"].update({"govind": "9811100000", "vicky": "981110000
 ST = {"id": "s1", "name": "Mrs. Anita Sharma", "mob": "9899988877", "addr": "B-4, Second floor, Saket, New Delhi 110017", "ll": [28.52, 77.21], "time": "11 AM – 12 PM", "product": "Honeycomb Partition Door", "work": "Site inspection + measurement"}
 S["routes"] = {today + "-govind": {"exec": "govind", "date": today, "start": "10:00", "stops": [ST]}}
 S["trips"] = {today + "-govind": {"exec": "govind", "date": today, "start": {"at": now - 3 * 36e5}, "stops": {"s1": {"arr": {"at": now - 2 * 36e5}}}}}
-S["private"] = {"leads": {"L1": {"name": "Mrs. Anita Sharma", "mob": "9899988877", "addr": ST["addr"], "product": ST["product"], "status": "visit", "visitDate": today, "exec": "govind", "stopId": "s1", "next": today, "created": now - 864e5}}}
+S["private"] = {"leads": {"L1": {"name": "Mrs. Anita Sharma", "mob": "9899988877", "addr": ST["addr"], "product": ST["product"], "status": "visit", "visitDate": today, "exec": "govind", "stopId": "s1", "next": today, "created": now - 864e5, "lastNote": "Ghar me kaam chal raha hai"}, "L2": {"name": "Mrs. Anita Sharma", "mob": "9899988877", "status": "won", "lastNote": "Purana order", "created": now - 90 * 864e5}}}
 S["lkt"] = {"qseq": {"next": 1700, "last": 1699}}
 S["config"]["app"]["simple"] = False
 
@@ -80,11 +80,18 @@ with sync_playwright() as p:
     pg.screenshot(path=str(SHOT / "qfull_money.png"))
     f.click("[data-qx]"); pg.wait_for_timeout(1800); R = recs(pg); q = R[-1]["d"]
     ck("saved as shown", len(R) == 1 and q["disc"] == "1780" and q["mBy"] == "VICKY" and q["exec"] == "VICKY" and q["advPct"] == 30 and q["notes"] == "FRAME WHITE" and [x.upper() for x in q["extras"]] == ["SILICONE"] and q["rows"][0]["nt"] == "pipe aage hai" and q["discM"] == "fa" and q["discV"] == "9500" and not [k for k in q if k.startswith("_") and k != "_stop"] and "discPct" not in R[0], {k: q.get(k) for k in ("disc", "mBy", "exec", "advPct", "notes", "extras", "discM", "discV")})
+    L = json.loads(pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('__fakedb')).private.leads)")); ck("the lead moves on by itself, the old talk stays, a finished one is left alone", L["L1"]["status"] == "quote" and re.match(r"Ghar me kaam chal raha hai · Quotation \S", L["L1"]["lastNote"]) and L["L1"]["next"] > today and L["L1"]["amt"] == 9500 and L["L2"]["status"] == "won" and L["L2"]["lastNote"] == "Purana order" and "follow-up" in f.inner_text(".tmdone").lower(), L)
     ck("next steps are offered", f.locator("[data-tdn='pdf']").count() == 1 and f.locator("[data-tdn='fin']").count() == 1 and "₹9,500" in f.inner_text(".tmdone")); pg.wait_for_timeout(300); pg.screenshot(path=str(SHOT / "qfull_done.png"))
     txt = f.evaluate("""async()=>{const q=Object.values(TMX.TM.q)[0];const d=JSON.parse(JSON.stringify(q.d));d.no=String(q.n);const u=await window.__svPdf.rcPdf(d);return u&&(u.length||u.byteLength||1)}"""); ck("PDF is made", bool(txt), txt)
     # opens again exactly as agreed
     f.evaluate("document.querySelector('#sheetRoot [data-close]').click()"); pg.wait_for_timeout(400); lst = f.inner_text("#main"); ck("list tells discount and who measured", "discount" in lst and "naap Vicky" in lst, lst[-500:])
-    f.click("[data-tmqed]"); pg.wait_for_timeout(700); d = f.evaluate(f"(d=>[d.discM,d.discV,d.disc,d.rows[0].nt])({D})"); ck("edit shows the same discount", d == ["fa", "9500", "1780", "pipe aage hai"], d)
+    f.click(".gx-qc .gx-mr>summary"); pg.wait_for_timeout(250); pg.screenshot(path=str(SHOT / "qfull_list.png")); f.click("[data-tmqed]"); pg.wait_for_timeout(700); d = f.evaluate(f"(d=>[d.discM,d.discV,d.disc,d.rows[0].nt])({D})"); ck("edit shows the same discount", d == ["fa", "9500", "1780", "pipe aage hai"], d)
+    f.evaluate("document.querySelector('[data-tmqcancel]').click()"); pg.wait_for_timeout(300)
+    # a copied message fills the pieces; a line in another unit is converted, a cm line stays exactly as written
+    T = f.evaluate("""()=>['Balcony 120 x 210 cm 2 pcs\\nKitchen 36 x 84 inch\\n9876543210',"3'6 x 7'",'36 x 84','1200 x 2100','Balcony door: 240 x 230 qty 2\\nBathroom window 20" x 30"','Bedroom 2 - 3 ft x 7 ft','call 98111 22233 rate 220'].map(t=>{const p=TMX.sizesOf(t);return [p.unit,p.rows.map(r=>[r.w,r.h,r.loc,r.q].join('|')).join(' ; '),p.phone]})""")
+    ck("sizes out of a message", T == [["cm", "120|210|BALCONY|2 ; 91.44|213.36|KITCHEN|1", "9876543210"], ["in", "42|84||1", ""], ["in", "36|84||1", ""], ["mm", "1200|2100||1", ""], ["cm", "240|230|BALCONY|2 ; 50.8|76.2|BATHROOM|1", ""], ["ft", "3|7|BEDROOM 2|1", ""], ["", "", "9811122233"]], T)
+    f.click("[data-tmqnew]"); pg.wait_for_timeout(500); customer(f); f.click("[data-qx]"); pg.wait_for_timeout(500); f.click("[data-tmpaste]"); pg.wait_for_timeout(300); f.fill("#tmPaste", "Balcony 120 x 210 cm 2 pcs\nKitchen 36 x 84 inch"); f.click("[data-tmpastego]"); pg.wait_for_timeout(500)
+    d = f.evaluate(f"(d=>[d._unit,d.rows.map(r=>[r.w,r.h,r.loc].join('|'))])({D})"); ck("pasted sizes become pieces, one line each", d == ["cm", ["120|210|BALCONY", "120|210|BALCONY", "91.44|213.36|KITCHEN"]], d)
     f.evaluate("document.querySelector('[data-tmqcancel]').click()"); pg.wait_for_timeout(300)
     # owner: order final → Lekha's own page, same total, factory note on the production sheet, not on the customer's paper
     f.click("[data-tmqfin]"); pg.wait_for_timeout(6000); L = [x for x in pg.frames if re.search(r"/lekha/($|\?|#|index)", x.url) and "team" not in x.url and "sync" not in x.url]

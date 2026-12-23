@@ -127,7 +127,7 @@ async function lkSync(force){if(LKJ_BUSY||!isOwner||!PRIV_ON||!window.RDB)return
       /* no team in Lekha → best installation team for that day (least loaded, nearest to its other sites); only if not scheduled yet, never moves a manual choice */
       let autoTeam=false;if(!slug&&d&&d>=TODAY&&d<=win2&&!cur.stopId&&!["installed","cancelled"].includes(cur.status)){slug=instPick(d,cur);autoTeam=!!slug}
       if(slug&&d&&d>=TODAY&&d<=win2&&!["installed","cancelled"].includes(cur.status)&&!(cur.team===slug&&cur.date===d&&cur.stopId)&&(!autoTeam||!cur.stopId)){try{if(await lkSchedule(fid,slug,d,autoTeam?"Auto (2-day plan)":"Lekha plan"))auto.push(`${v.name} → ${(CONF.roster[slug]||{}).name||slug} · ${niceDay(d)}${autoTeam?" (auto)":""}`)}catch(e){console.warn("lk auto",e)}}}
-    if(auto.length){toast(`🗓 ${auto.length} site Lekha plan se route me: `+auto.slice(0,3).join(", "));try{window.SVN&&SVN.send(firebase.auth().currentUser.uid,{title:`🗓 ${auto.length} site route me daal di (Lekha plan)`,body:auto.slice(0,4).join(" · "),url:"./#v=jobs",kind:"job"})}catch(_){}}
+    if(auto.length){if(!(window.SVN&&SVN.send))toast(`🗓 ${auto.length} site Lekha plan se route me: `+auto.slice(0,3).join(", "));try{window.SVN&&SVN.send(firebase.auth().currentUser.uid,{title:`🗓 ${auto.length} site route me daal di (Lekha plan)`,body:auto.slice(0,4).join(" · "),url:"./#v=jobs",kind:"job"})}catch(_){}}
     if(view==="jobs"&&!$("mask").classList.contains("on"))render()}
   catch(e){console.warn("lk⇄field",e)}finally{LKJ_BUSY=false}}
 // field writes that touch an order → Lekha

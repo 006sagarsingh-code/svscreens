@@ -9,7 +9,7 @@ function icSrcMap(){const n=typeof performance!=="undefined"?performance.now():D
   const put=(id,x,rank,t)=>{const o=m.get(id);if(!o||rank>o.rank||(rank===o.rank&&t>o.t))m.set(id,{x,rank,t})};
   for(const x of rcRecs.values()){if(!x||x.voided||!has(x))continue;const u=String(x.updatedAt||x.createdAt||"");if(x.jobId&&x.type==="order")put(x.jobId,x,3,u);else if(x.type==="quote"&&x.convertedJobId){const c=String(x.convertedAt||"");put(x.convertedJobId,x,2,c>u?c:u)}}
   _icS={at:n,m};return m}
-function icSrc(j){if(!j)return null;const o=icSrcMap().get(j.id);if(o)return o.x;const q=j.rcQuoteId&&rcRecs.get(j.rcQuoteId);return q&&!q.voided?q:null}
+function icSrc(j){if(!j)return null;if(j._rec)return j._rec;const o=icSrcMap().get(j.id);if(o)return o.x;const q=j.rcQuoteId&&rcRecs.get(j.rcQuoteId);return q&&!q.voided?q:null}
 /* mesh of a row: its own field or name, then the series of that same record, then what the order card says */
 function icMk(r,j){const a=svRowMesh(r,"");if(a)return a;const q=icSrc(j);return svMeshOf(q&&q.band)||svMeshOf(j&&j.details)||svMeshOf(j&&j.product)||""}
 function icRows(j){const r=icSrc(j);const rows=(r&&r.rows||[]).filter(x=>x.d||x.w||x.h);
@@ -38,16 +38,25 @@ function icCheck(j){const out=[];const add=(i,k,t,hard)=>out.push({i,k,t,hard:!!
     if(!(w>0&&h>0))add(i,"size","Size nahi likha",true);
     else if(w<20||h<20||w>800||h>500)add(i,"size",`Size ajeeb hai: ${r.w} x ${r.h} cm`,true);
     else if(["door","honey","duet"].includes(f.k)&&w<95&&h<100)add(i,"size",`Door sirf ${r.w} x ${r.h} cm ka hai: inch me to nahi likha?`,false);
+    else if(["door","honey","duet"].includes(f.k)&&h<150&&w>h)add(i,"size",`Door ki height sirf ${r.h} cm hai (${r.w} x ${r.h}): ulta to nahi likha?`,false);
     if(icOnlyMesh(r)){const m=icSplitCol(r.col,r,j)[1];if(unsure(m))add(i,"mesh",`Mesh ka colour ${unsure(m)}`,true)}
     else{if(unsure(C.p))add(i,"prof",`Profile ka colour ${unsure(C.p)}`,true);if(L.m&&unsure(C.m))add(i,"mesh",`Mesh ka colour ${unsure(C.m)}`,true);if(L.f&&unsure(C.f))add(i,"fab",`Fabric ka colour ${unsure(C.f)}`,true);if(L.n&&unsure(C.n))add(i,"pan",`Panel ka colour ${unsure(C.n)}`,true)}
     if(L.m&&!f.mk&&!f.out)add(i,"mk","Mesh kaunsi hai, nahi likha",true);
     if(f.p4&&!(/^[HM]$/.test(svU(r.p4s))&&/^[HM]$/.test(svU(r.p4m)))&&!/HONEY|MESH/.test(svU(r.d).replace(/^[^+(-]*PANEL/,"")))add(i,"p4","4-panel: side aur beech me mesh hai ya honeycomb, chuno",true);
     if(!f.out&&["door","window","honey","duet"].includes(f.k)&&!r.op&&!f.dbl&&!f.tw&&!f.p4&&!/single/i.test(r.d)&&w>=IC_WIDE)add(i,"op",`${r.w} cm chauda hai: single hai ya double, chuno`,true)});
+  /* a word in the notes that no piece carries: the factory reads the piece line first */
+  {const N=[q&&q.notes,j.note,j.details].filter(Boolean).join(" "),F=main.map(r=>icRowFlags(r,j));
+    if(F.some(f=>["door","honey","duet"].includes(f.k)&&!f.out)&&!/\b(no|not|without|bina)\s+(10\s*mm\s*)?(sleek|double|two)|(sleek|double\s*door|two\s*-?\s*way)\s*(nahi|nhi|no\b|cancel)/i.test(N)){
+      if(/sleek|low\s*bottom|10\s*mm\s*\)?\s*bottom|bottom\s*\(?\s*10\s*mm/i.test(N)&&!F.some(f=>f.sleek))add(-1,"note","Note me 10 mm sleek likha hai, par kisi piece pe nahi laga",false);
+      if(/double\s*(door|shutter)|cent(re|er)\s*open/i.test(N)&&!F.some(f=>f.dbl||f.p4))add(-1,"note","Note me double door likha hai, par kisi piece pe nahi",false);
+      if(/two\s*-?\s*way|freedom/i.test(N)&&!F.some(f=>f.tw||f.p4))add(-1,"note","Note me two-way likha hai, par kisi piece pe nahi",false)}}
   /* the order card keeps its own copy of the sizes: both must say the same */
   if(q&&Array.isArray(j.items)&&j.items.length){const A=(q.rows||[]).filter(x=>Number(x.w)>0&&Number(x.h)>0).map(x=>[n2(x.w),n2(x.h),Number(x.q)||1].join("x")).sort().join("|");const B=j.items.filter(x=>x.size).map(x=>{const m=String(x.size).match(/([\d.]+)\s*[x×]\s*([\d.]+)/);return m?[n2(m[1]),n2(m[2]),Number(x.qty)||1].join("x"):""}).filter(Boolean).sort().join("|");
     if(B&&A!==B)add(-1,"diff","Order card aur receipt ke size alag hain. Receipt kholkar dekho aur save karo",true)}
   return out}
 const icHard=j=>icCheck(j).filter(x=>x.hard);
+/* the paper that is open on screen, before it is saved: row number → what is not certain in it */
+function icDraft(d){const j=(d&&d.jobId&&jobs.get(d.jobId))||{},at=(d.rows||[]).map((r,n)=>r.d||r.w||r.h?n:-1).filter(n=>n>=0),m=new Map();for(const x of icCheck({...j,_rec:d,items:null}))if(x.i>=0){const k=at[x.i],L=m.get(k)||[];L.push(x);m.set(k,L)}return m}
 /* ---- what exactly was printed: kept on the order, so a second print can show what changed ---- */
 function icSnap(j){return {r:icSnapR(j),due:j.dueDate||"",rem:[j.note,(icSrc(j)||{}).notes].filter(Boolean).join(" · ").toUpperCase(),mat:(j.materials||[]).map(m=>String(m.n).toUpperCase())}}
 function icSnapR(j){return icRows(j).filter(r=>!icSvc(r)).map(r=>{const [p,m]=(r.acc||icAcc(r))?[r.col||"",""]:icSplitCol(r.col,r,j);const f=icRowFlags(r,j);return [icFixTxt(r.d).toUpperCase(),svU(r.loc),String(r.w||""),String(r.h||""),String(r.q||1)+(r.u&&r.acc?" "+svU(r.u):""),svU(p),svU(m).replace(/\n/g," "),(r.acc||icAcc(r))?"":icMeshType(r,j),f.p4?"4P "+f.P.s+f.P.m:f.dbl?"DOUBLE":f.tw?"TWO-WAY":"",f.sleek?"SLEEK":"",svU(r.fl),svU(r.nt)]})}

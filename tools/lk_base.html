@@ -3056,9 +3056,17 @@ const icHash=x=>String(JSON.stringify(x)).split("").reduce((a,c)=>(a*31+c.charCo
 /* what the factory reads: pieces exactly as printed, remarks, extra material. (Till 23 Dec 2026 the mark was made from the quotation the order started with.) */
 function icProdSig(j){const {due,...x}=icSnap(j);/* the date alone moves often and changes no piece: no second print for it */return "2:"+icHash(x)}
 function icProdSig1(j){const r=j.rcQuoteId&&rcRecs.get(j.rcQuoteId);return icHash([(r&&r.rows)||j.items||[],j.details||"",j.product||"",j.materials||[],j.dueDate||""])}
+/* the old mark also holds the date and the material ticks. Those move all the time and say nothing about the pieces: look for the date and ticks it was printed with.
+   If one fits, the pieces are still the printed ones and nobody is told to print again. */
+const _icOld=new Map();
+function icOldSame(j){const now=icProdSig1(j),key=j.id+"|"+j.prodSig+"|"+now;if(_icOld.has(key))return _icOld.get(key);const r=j.rcQuoteId&&rcRecs.get(j.rcQuoteId),M=j.materials||[],h=(a,t)=>{for(let i=0;i<t.length;i++)a=(a*31+t.charCodeAt(i))|0;return a};
+  const pre=h(7,JSON.stringify([(r&&r.rows)||j.items||[],j.details||"",j.product||""]).slice(0,-1)+","),day0=j.orderDate||String(j.prodPrintedAt||"").slice(0,10)||today(),D=[];for(let k=-10;k<=80;k++)D.push(addDay(day0,k));D.push("");
+  const n=M.length,C=[];if(n<=7)for(let m=0;m<(1<<n);m++)C.push(M.map((x,i)=>({...x,ok:!!(m>>i&1)})));else C.push(M,M.map(x=>({...x,ok:false})),M.map(x=>({...x,ok:true})));let ok=false;
+  for(const c of C){const a=h(pre,JSON.stringify(c)+",");if(D.some(d=>h(a,JSON.stringify(d)+"]").toString(36)===j.prodSig)){ok=true;break}}
+  if(_icOld.size>300)_icOld.clear();_icOld.set(key,ok);return ok}
 function icPrintState(j){if(!j.prodPrintedAt)return "new";if(/^2:/.test(j.prodSig||""))return j.prodSig===icProdSig(j)?"ok":"changed";
   /* printed with the old mark: fine while that mark still fits and the pieces are the same as in the order's own receipt */
-  if(j.prodSig!==icProdSig1(j))return "changed";const a=icSrc(j),b=j.rcQuoteId&&rcRecs.get(j.rcQuoteId);const k=x=>JSON.stringify((x&&x.rows||[]).filter(r=>r.d||r.w||r.h).map(r=>[r.d,r.loc,r.w,r.h,r.q,r.col,r.op,r.mt,r.var,r.p4s,r.p4m,r.fl].map(v=>String(v==null?"":v).trim())));return !a||!b||a===b||k(a)===k(b)?"ok":"changed"}
+  if(j.prodSig!==icProdSig1(j)&&!icOldSame(j))return "changed";const a=icSrc(j),b=j.rcQuoteId&&rcRecs.get(j.rcQuoteId);const k=x=>JSON.stringify((x&&x.rows||[]).filter(r=>r.d||r.w||r.h).map(r=>[r.d,r.loc,r.w,r.h,r.q,r.col,r.op,r.mt,r.var,r.p4s,r.p4m,r.fl].map(v=>String(v==null?"":v).trim())));return !a||!b||a===b||k(a)===k(b)?"ok":"changed"}
 let icPSel=null;/* null = auto (jo print nahi hue / badle) */
 function icPOpen(){return [...jobs.values()].filter(j=>j.kind==="order"&&j.status==="open")}
 async function icSetPin(j){const d={key:icOrdKey(j),ord:j.ordNo||0,label:`${billNo(j.id)||""}${icSsOf(j)?" · "+icSsOf(j):""}`,at:new Date().toISOString(),by:me()};try{await db.doc("config/prodpin").set(d);icPin=d}catch(_){}}
@@ -3173,9 +3181,9 @@ function icAskFirst(L,bad){const S=x=>icSsOf(x)||billNo(x.id)||"";openSheet({tit
   foot:`<button class="btn ghost" type="button" id="pcAll">Phir bhi sab print karo</button>${L.length>bad.length?`<button class="btn" type="button" id="pcOk">Sahi wale ${L.length-bad.length} print karo</button>`:""}`,onMount(r){
     r.querySelectorAll("[data-pcfix]").forEach(b=>b.onclick=()=>icFix(b.dataset.pcfix));r.querySelector("#pcAll").onclick=()=>{closeSheet();icProdPrint(L,true)};const k=r.querySelector("#pcOk");if(k)k.onclick=()=>{const no=new Set(bad.map(x=>x.j.id));closeSheet();icProdPrint(L.filter(j=>!no.has(j.id)),true)}}})}
 /* the record the factory works from opens, so the correction lands in the right place */
-function icFix(id){const j=jobs.get(id);if(!j)return;const q=icSrc(j);if(!q)return openJobForm("order",j);const w=icHard(j).find(x=>x.i>=0);openReceipt(q);if(!w)return;
+function icFix(id){const j=jobs.get(id);if(!j)return;const q=icSrc(j);if(!q)return openJobForm("order",j);const CK=icCheck(j),w=CK.find(x=>x.hard&&x.i>=0)||CK.find(x=>x.i>=0)||(CK.some(x=>x.k==="note")?{i:0}:null);openReceipt(q);if(!w)return;
   /* straight to the piece that is not certain */
-  const k=(q.rows||[]).map((r,n)=>[r,n]).filter(([x])=>x.d||x.w||x.h)[w.i];setTimeout(()=>{const e=k&&document.querySelector(`[data-rr="${k[1]}|d"]`),c=e&&e.closest(".rcrow");if(c){c.scrollIntoView({block:"center",behavior:"smooth"});c.classList.add("rcask");setTimeout(()=>c.classList.remove("rcask"),4200)}},380)}
+  const k=(q.rows||[]).map((r,n)=>[r,n]).filter(([x])=>x.d||x.w||x.h)[w.i];if(k&&window.GH&&GH.steps&&GH.steps.paperAt)GH.steps.paperAt(k[1]);setTimeout(()=>{const e=k&&document.querySelector(`[data-rr="${k[1]}|d"]`),c=e&&e.closest(".rcrow");if(c){c.scrollIntoView({block:c.offsetHeight>380?"start":"center",behavior:"smooth"});c.classList.add("rcask");setTimeout(()=>c.classList.remove("rcask"),4200)}},380)}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-icfix]");if(b)icFix(b.dataset.icfix)});
 async function icProdPrint(L,sure){if(!L.length)return toast("Print karne ko koi order nahi");if(!sure){const bad=L.map(j=>({j,c:icHard(j)})).filter(x=>x.c.length);if(bad.length)return icAskFirst(L,bad)}const dl=window.claude&&await window.claude.use("downloads");if(!dl)return toast("Is view me download available nahi",true);
   toast("🖨 Production sheet ban rahi hai…");if(!await icSsAssign(L))return;const ssN=j=>Number(String(j.ssNo||"").replace(/\D/g,""))||1e9;L=L.map(j=>jobs.get(j.id)||j).sort((a,b)=>ssN(a)-ssN(b));let blob;try{blob=await icProdPdf(L)}catch(e){console.warn(e);return toast("PDF nahi bana, net check karo",true)}
