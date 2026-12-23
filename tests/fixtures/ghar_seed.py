@@ -72,7 +72,7 @@ for n in range(1,N+1):
 # open quotations (pipeline)
 for q in range(26):
     d=TODAY-D.timedelta(days=R.randint(0,24)); prod,band,rate=R.choices(PROD,WT)[0]; ad,_=addr(); w,h=R.choice([90,120,180]),R.choice([205,215]); ft=round((w/30.48)*(h/30.48)*2)/2
-    recs[f"QO{q:02d}"]=enc({"type":"quote","no":str(1640+q),"fy":"26-27","fyL":"2026-27","date":ds(d),"customer":person(),"phone":"98100%05d"%R.randint(10000,99999),"addr":ad,"band":band,"rows":[{"d":prod.upper(),"loc":"BALCONY","col":"WHITE / BLACK","w":str(w),"h":str(h),"q":"1","r":str(rate)}],"totals":{"area":ft,"grand":int(ft*rate)*100},"updatedAt":iso(d,16),"exec":"Govind Choudhary","fu":{"on":ds(TODAY+D.timedelta(days=R.randint(-2,4)))}})
+    recs[f"QO{q:02d}"]=enc({"type":"quote","no":str(1640+q),"fy":"26-27","fyL":"2026-27","date":ds(d),"customer":person(),"phone":"98100%05d"%R.randint(10000,99999),"addr":ad,"band":band,"rows":[{"d":prod.upper(),"loc":"BALCONY","col":"WHITE / BLACK","w":str(w),"h":str(h),"q":"1","r":str(rate)}],"totals":{"area":ft,"grand":int(ft*rate)*100},"updatedAt":iso(d,16),"exec":"Govind Choudhary","fu":[],"fuNext":ds(TODAY+D.timedelta(days=R.randint(-2,4)))})
 # expenses / purchases / payments / transfers
 EX=[("Petrol","Bike petrol",300,900),("Porter","Porter bike",250,900),("Porter","Porter tata ace",900,2400),("Rickshaw kiraya","E-rickshaw",80,300),("Silicone","Silicone tube",300,1200),("Tools","Drill bit",200,1800),("Chai-pani / khana","Khana",200,800),("Ads / marketing","Meta ads",1500,4000),("Labour / karigar","Helper dihadi",700,1400),("Screw / rivet / fastener","Rivet",150,700),("Phone / internet","Recharge",299,799),("Ghar / personal (nikasi)","",1000,6000)]
 k=0

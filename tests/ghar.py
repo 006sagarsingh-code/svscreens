@@ -46,6 +46,18 @@ with sync_playwright() as p:
     c = ctxn(); pg = start(c, "owner"); boot(pg, ORIGIN + "index.html")
     for v in ["owner", "leads", "team", "map", "att", "perf", "access", "jobs", "updates", "coll", "quote", "more"]:
         pg.evaluate("v=>{view=v;render();window.scrollTo(0,0)}", v); settle(pg); look(pg, "owner/" + v)
+    # field jobs: every open order is one card, money and material exactly as the job says
+    x = pg.evaluate("""(async()=>{view='jobs';JOBTAB='inst';JOBF='active';render();for(let i=0;i<9&&document.querySelector('[data-gh=jn]');i++){document.querySelector('[data-gh=jn]').click();await new Promise(r=>setTimeout(r,80))}
+      const J=Object.values(PRIV.jobs).filter(j=>!['installed','cancelled'].includes(j.status)),C=[...document.querySelectorAll('.gx-fj')],bad=[],id=c=>c.querySelector('[data-gh^="jedit:"]').dataset.gh.slice(6);
+      for(const c of C){const j=PRIV.jobs[id(c)],got=(j.adv||0)+(j.collected||0),bal=Math.max(0,(j.total||0)-(j.adv||0)-(j.pend||0)-(j.collected||0)),t=c.querySelector('.gx-jp p').textContent;if(!t.includes(rup(got)+' mila, '+rup(j.total||0)+' me se')||(!j.dealer&&bal&&!t.includes(rup(bal)+' lena hai')))bad.push(j.name+': '+t);if(c.querySelectorAll('.gx-mtl [aria-pressed=true]').length!==MAT.filter(([k])=>(j.mat||{})[k]).length)bad.push(j.name+' material')}
+      return {n:J.length,cards:C.length,bad:bad.slice(0,3)}})()"""); print("FIELD JOBS:", x)
+    if x["bad"] or x["n"] != x["cards"] or not x["n"]: bad.append(f"field jobs differ {x}")
+    look(pg, "owner/jobs-all"); pg.evaluate("GH.on.jtab('comp')"); settle(pg); look(pg, "owner/jobs-comp"); pg.evaluate("GH.on.jtab('svc')"); settle(pg); look(pg, "owner/jobs-svc"); pg.evaluate("GH.on.jtab('inst')")
+    # an order that lives in Lekha is edited and ticked there: its form opens inside the same app
+    pg.evaluate("(()=>{const i=Object.keys(PRIV.jobs).find(k=>PRIV.jobs[k].lkId&&!['installed','cancelled'].includes(PRIV.jobs[k].status));window.__nm=PRIV.jobs[i].name;GH.on.jmat(i+'|mesh')})()")
+    try: pg.wait_for_function("()=>{const f=document.querySelector('iframe.gx-frame.on');return !!f&&!!f.contentDocument.querySelector('#sheetRoot #j_customer')&&f.contentDocument.querySelector('#sheetRoot #j_customer').value.toUpperCase()===window.__nm.toUpperCase()}", timeout=40000); print("JOB OPENS IN LEKHA: ok")
+    except Exception: bad.append("field jobs: the Lekha order did not open")
+    pg.evaluate("GH.go('ghar')"); settle(pg)
     # attendance: every card agrees with the app's own month rows, its own mesh and the salary engine
     a = pg.evaluate("""(()=>{view='att';render();const P=CFG.execs.filter(E=>!isBoss(E.slug)),sum=L=>L.reduce((a,x)=>a+x,0),R=P.map(E=>attRows(E.slug,ATT_MONTH)),C=P.map(E=>salaryCalc(E.slug,ATT_MONTH)),came=R.map(r=>r.filter(x=>x.ai!=='rej').length),late=R.map(r=>r.filter(x=>x.late).length);
       const k=[...document.querySelectorAll('.gx [data-s=kpi] .gx-k b')].map(b=>b.textContent),bad=[];if(k[0]!==String(sum(came))||k[1]!==String(sum(late))||k[2]!==String(sum(C.map(c=>c.abs))))bad.push('kpi '+k);
@@ -65,12 +77,24 @@ with sync_playwright() as p:
     if pg.locator(".gx-tm.op .gx-st").count() < 1: bad.append("home: team card did not open")
     # every drawer row on the home leads somewhere
     n = pg.locator('[data-s="attn"] .gx-row').count(); print("ATTN ROWS:", n)
+    ST = "const k=Object.keys(ROUTES).find(x=>x.startsWith(TODAY)&&(ROUTES[x].stops||[]).length>2),id=ROUTES[k].stops[1].id;"
+    for name, js in [("schedule", "openSchedule('job',Object.keys(PRIV.jobs)[0])"), ("postpone", ST + "openResch(id)"), ("cancel", ST + "openCancel(id)"), ("edit", ST + "openEdit(id)"), ("pins", "openPins()"), ("rates", "openRates()"), ("payrules", "openPayRules()"), ("factory", "openFactory()"), ("slip", "openSlip(CFG.execs.find(e=>!isBoss(e.slug)).slug,TODAY.slice(0,7))"), ("crew", "openCrew(CFG.execs.find(e=>e.kind==='install').slug)"), ("complaint", "openComplaint()"), ("order", "_openJobLk()")]:
+        pg.evaluate("()=>{" + js + "}"); settle(pg); look(pg, "form/" + name)
+        if not pg.locator("#sheet h2 .gx-fi .gi").count(): bad.append(f"form {name}: head was not dressed")
+        pg.evaluate("GH.closeAll();try{closeSheet()}catch(e){}"); settle(pg)
+    # a lead written in the dressed form reaches the database exactly as typed, with the product picked by picture
+    pg.evaluate("openLead()"); settle(pg); pg.fill("#ln", "Test Lead"); pg.fill("#lm", "9810012345"); q = pg.locator("#sheet .gx-pk"); q.nth(2).click(); want = pg.evaluate("document.getElementById('lp').value"); txt = q.nth(2).inner_text(); pg.click("#sheet .sbtn"); pg.wait_for_timeout(900); settle(pg)
+    g = pg.evaluate("(()=>{const l=Object.values(PRIV.leads).find(l=>l.mob==='9810012345');return l&&[l.name,l.product]})()"); print("LEAD SAVED:", g, "| picture:", txt.replace("\n", " "))
+    if not g or g[0] != "Test Lead" or g[1] != want or not want: bad.append(f"lead form: saved {g}, picked {want}")
+    pg.evaluate("try{closeSheet()}catch(e){}"); settle(pg)
     pg.evaluate("openAdd()"); settle(pg); look(pg, "form/add"); print("NAV HIDES:", pg.evaluate("document.documentElement.classList.contains('gh-nonav')")); pg.evaluate("closeSheet()")
     c.close()
     # ---- Lekha: classic numbers first, then the new screens on the same data
     c = ctxn(); pg = start(c, "owner"); boot(pg, ORIGIN + "lekha/index.html?ui=classic")
     old = pg.evaluate("[...document.querySelectorAll('.hstat .v')].map(x=>x.textContent)"); print("CLASSIC:", old, "| gh:", pg.evaluate("document.documentElement.classList.contains('gh')"))
     pg.evaluate("LKX.setView('register')"); settle(pg); old_reg = pg.inner_text("#rcount")
+    RUP = "(()=>{const w=document.createTreeWalker(document.getElementById('main'),4),T=[];let n;while(n=w.nextNode())T.push(n.nodeValue);return [...new Set((T.join(' | ').match(/[−-]?₹\\s?[\\d,]+(\\.\\d+)?/g)||[]).map(x=>x.replace(/[₹,\\s]/g,'')))]})()"
+    pg.evaluate("LKX.repTab='rep';LKX.setView('report')"); settle(pg); rep_old = pg.evaluate(RUP)
     stm = "(()=>{const T=[...document.querySelectorAll('#sheetRoot .ledt,#sheetRoot .tbl table')].filter(t=>!t.closest('.owise')).pop();return {sum:[...document.querySelectorAll('#sheetRoot .stsum .v')].map(x=>x.textContent.replace(/[^0-9]/g,'')),ids:[...T.querySelectorAll('tbody tr[data-edet]')].map(r=>r.dataset.edet),amt:[...T.querySelectorAll('tbody tr[data-edet]')].map(r=>[...r.querySelectorAll('td.amt')].slice(0,-1).map(c=>c.textContent.replace(/[^0-9]/g,'')).filter(Boolean).join('+'))}})()"
     old_st = {}
     for k, js in [("client", "LKX.khataTab='clients';LKX.setView('khata');document.querySelector('[data-clst=\"'+LKX.clients.list.map(c=>[LKX.clientLedger(c,'2026-01-01','2027-12-31').lines.length,c.id]).sort((a,b)=>b[0]-a[0])[0][1]+'\"]').click()"), ("customer", "LKX.khataTab='cust';LKX.setView('khata');document.querySelector('[data-stmt^=cust]').click()"), ("wallet", "LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt=\"wallet|Sagar|Cash\"]').click()")]:
@@ -86,6 +110,9 @@ with sync_playwright() as p:
         pg.evaluate("v=>{LKX.setView(v)}", v); settle(pg); look(pg, "lekha/" + v)
     for t in ["dash", "rep"]:
         pg.evaluate("t=>{LKX.repTab=t;LKX.setView('report')}", t); settle(pg); look(pg, "lekha/report-" + t)
+        if t == "rep":  # the full report: every amount of the classic report is here and nothing else
+            pg.evaluate("document.querySelector('[data-gh=rall]').click()"); settle(pg); x = pg.evaluate(RUP); m1, m2 = [v for v in rep_old if v not in x and v != "0"], [v for v in x if v not in rep_old]; print("REPORT: classic", len(rep_old), "new", len(x), "missing", m1[:6], "extra", m2[:6])
+            if m1 or m2 or len(x) < 40: bad.append(f"report differs: missing {m1[:8]}, extra {m2[:8]}")
     for t in ["clients", "cust", "supp", "cash", "site", "head", "acc"]:
         pg.evaluate("t=>{LKX.khataTab=t;LKX.setView('khata')}", t); settle(pg); look(pg, "khata/" + t)
         if t in ("cust", "supp"):
@@ -95,7 +122,8 @@ with sync_playwright() as p:
         pg.evaluate("t=>{LKX.kaamTab=t;LKX.setView('kaam')}", t); settle(pg); look(pg, "kaam/" + t)
     j = pg.evaluate("(()=>{LKX.kaamTab='order';LKX.setView('kaam');const c=document.querySelector('.gx-jb');const j=LKX.jobs.get(c.id.slice(4));const m=LKX.jobMoney(j);return [LKX.fmt(m.got),LKX.fmt(Math.max(m.gross-m.kata-m.got,0)),c.querySelector('.gx-jp p')?c.querySelector('.gx-jp p').textContent:'']})()"); print("JOB MONEY:", j)
     if digits(j[0]) + digits(j[1]) != digits(j[2]): bad.append(f"kaam: order money differs {j}")
-    for name, js in [("picker", "GH.on.plus()"), ("expense", "LKX.openEntry({type:'expense'})"), ("receipt", "LKX.openEntry({type:'receipt'})"), ("order", "LKX.openJobForm('order')"), ("settings", "LKX.openSettings()"), ("search", "LKX.openSearch()"), ("client", "LKX.khataTab='clients';LKX.setView('khata');(document.querySelector('[data-clst]')||{click(){}}).click()"), ("customer", "LKX.closeSheet();LKX.khataTab='cust';LKX.setView('khata');document.querySelector('.gx-pt[data-stmt^=cust]').click()"), ("wallet", "LKX.closeSheet();LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt^=wallet]').click()")]:
+    pg.evaluate("window.BTN=k=>{const b=document.createElement('button');b.dataset[k]='1';document.getElementById('main').append(b);b.click();b.remove()}")
+    for name, js in [("picker", "GH.on.plus()"), ("expense", "LKX.openEntry({type:'expense'})"), ("receipt", "LKX.openEntry({type:'receipt'})"), ("order", "LKX.openJobForm('order')"), ("settings", "LKX.openSettings()"), ("ratecard", "LKX.openRateCard()"), ("papers", "BTN('rclist')"), ("dayclose", "BTN('dayclose')"), ("clients", "BTN('cliset')"), ("backup", "BTN('backup')"), ("search", "LKX.openSearch()"), ("client", "LKX.khataTab='clients';LKX.setView('khata');(document.querySelector('[data-clst]')||{click(){}}).click()"), ("customer", "LKX.closeSheet();LKX.khataTab='cust';LKX.setView('khata');document.querySelector('.gx-pt[data-stmt^=cust]').click()"), ("wallet", "LKX.closeSheet();LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt^=wallet]').click()")]:
         pg.evaluate(js); settle(pg); look(pg, "sheet/" + name); pg.evaluate("LKX.closeSheet()")
     # register totals and statements: same numbers, same lines, same order as the classic screens
     pg.evaluate("LKX.closeSheet();LKX.setView('register')"); settle(pg); new_reg = pg.evaluate("[document.querySelector('.gx-ttl p').textContent,...[...document.querySelectorAll('[data-s=sum] b')].map(b=>b.textContent)]")
@@ -108,6 +136,11 @@ with sync_playwright() as p:
         pg.evaluate("LKX.closeSheet()"); settle(pg)
     print("NO WRITE:", before == pg.evaluate(snap)); 
     if before != pg.evaluate(snap): bad.append("lekha: opening screens changed orders or entries")
+    # an expense written in the dressed form: amount in words, one-line summary, and saved by Lekha exactly as typed
+    pg.evaluate("LKX.setView('home');LKX.openEntry({type:'expense'})"); settle(pg); pg.fill("#d_amount", "1234"); pg.locator('#sheetRoot [data-set="category"]').first.click(); settle(pg); cat = pg.evaluate("document.querySelector('#sheetRoot [data-set=\"category\"][aria-pressed=\"true\"]').dataset.v"); w = pg.inner_text("#sheetRoot .gx-wd"); s1 = pg.inner_text("#sheetRoot .gx-par")
+    n0 = pg.evaluate("LKX.entries.size"); pg.evaluate("[...document.querySelectorAll('#sheetRoot .sfoot .btn')].filter(b=>!b.classList.contains('ghost')).pop().click()"); pg.wait_for_timeout(1200); settle(pg)
+    e = pg.evaluate("(()=>{const L=[...LKX.entries.values()].filter(e=>e.type==='expense'&&e.amount===123400);const e=L[L.length-1];return e&&[e.amount,e.category,e.type,e.status||'active']})()"); print("EXPENSE:", w, "|", s1.replace("\n", " "), "| saved", e, n0, pg.evaluate("LKX.entries.size"))
+    if not e or e[1] != cat or "1 hazaar 234" not in w or "1,234" not in s1: bad.append(f"expense form: {e} / {cat} / {w} / {s1}")
     c.close()
     # ---- quotation page
     c = ctxn(); pg = start(c, "owner"); boot(pg, ORIGIN + "lekha/team.html#q"); look(pg, "quote/list"); pg.click("[data-tmqnew]"); settle(pg); look(pg, "quote/form")
@@ -141,7 +174,7 @@ with sync_playwright() as p:
     try: pg.wait_for_function("()=>!document.querySelector('.gx-net')", timeout=45000)
     except Exception: pass
     if "Internet nahi hai" not in t or pg.locator(".gx-net").count(): bad.append(f"offline strip: {t!r}")
-    for f in ("ghar.css", "skin.css", "ghar.js", "field.js"):
+    for f in ("ghar.css", "skin.css", "rang.css", "form.css", "ghar.js", "field.js", "form.js"):
         pg.evaluate("sessionStorage.removeItem('ghX')"); h = lambda r: r.abort(); pg.route(f"**/ghar/{f}*", h); pg.reload(); boot(pg)
         x = pg.evaluate("[document.documentElement.classList.contains('gh'),document.getElementById('view').innerText.length>200]"); pg.unroute(f"**/ghar/{f}*", h)
         if x != [False, True]: bad.append(f"{f} missing: {x}")

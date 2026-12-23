@@ -18,8 +18,8 @@ const EMB=(()=>{try{return window.parent!==window&&window.parent.GH&&window.pare
 if(EMB)H.classList.add("gh-embed");
 /* ---------- icons ---------- */
 function sprite(){if(document.getElementById("ghSprite")||!document.body)return;document.body.insertAdjacentHTML("afterbegin",window.GH_SPRITE||"")}
-const ic=G.ic=(n,c)=>`<svg class="gi${c?" "+c:""}" aria-hidden="true"><use href="#g-${n}"/></svg>`;
-const du=G.du=(n,c)=>`<svg class="gi${c?" "+c:""}" aria-hidden="true"><use href="#d-${n}"/></svg>`;
+const ic=G.ic=(n,c)=>`<svg class="gi i-${n}${c?" "+c:""}" aria-hidden="true"><use href="#g-${n}"/></svg>`;
+const du=G.du=(n,c)=>`<svg class="gi i-${n}${c?" "+c:""}" aria-hidden="true"><use href="#d-${n}"/></svg>`;
 /* every emoji on screen becomes a line icon; the character itself stays in the DOM (font-size 0) so copy, tests and code that reads text keep working */
 const EMO=window.GH_EMO||{},DOT=window.GH_DOT||{};const keys=[...Object.keys(EMO),...Object.keys(DOT)].sort((a,b)=>b.length-a.length);
 const RX=keys.length?new RegExp("("+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")\\uFE0F?","g"):null;const QT=/[\u2190-\u2BFF\u{1F000}-\u{1FAFF}]/u;
@@ -59,7 +59,7 @@ G.pn=t=>String(t||"").replace(/pleated mosquito mesh/i,"Pleated Mesh").replace(/
 G.img=(t,c)=>`<span class="gx-th ${c||""}"><img src="${BASE}img/p-${G.prod(t)}.webp" alt="" loading="lazy" decoding="async"></span>`;
 G.L=r=>{r=Math.round(r);const a=Math.abs(r);return (r<0?"−":"")+"₹"+(a>=1e7?(a/1e7).toFixed(2).replace(/\.?0+$/,"")+" Cr":a>=1e5?(a/1e5).toFixed(2).replace(/\.?0+$/,"")+" L":a.toLocaleString("en-IN"))};
 G.inr=r=>(r<0?"−":"")+"₹"+Math.abs(Math.round(r)).toLocaleString("en-IN");
-G.hue=s=>{let h=0;for(const c of String(s||""))h=(h*31+c.charCodeAt(0))>>>0;return ["#7a5a34","#54684c","#2f5a78","#94553e","#28594b","#6a4f77","#8a6a1f","#44606b","#7d4452","#4e5a2f"][h%10]};
+G.base=BASE;G.hue=s=>{let h=0;for(const c of String(s||""))h=(h*31+c.charCodeAt(0))>>>0;return ["#7a5a34","#54684c","#2f5a78","#94553e","#28594b","#6a4f77","#8a6a1f","#44606b","#7d4452","#4e5a2f"][h%10]};
 G.ini=s=>{const w=String(s||"?").replace(/^(mr|mrs|ms|dr|m\/s|team)\.?\s+/i,"").trim();return (w[0]||"?").toUpperCase()};
 G.hi=()=>{const h=new Date().getHours();return h<5?"Shubh ratri":h<12?"Suprabhat":h<17?"Namaste":h<21?"Shubh sandhya":"Shubh ratri"};
 G.day=d=>{d=d||new Date();return ["Ravivar","Somvar","Mangalvar","Budhvar","Guruvar","Shukravar","Shanivar"][d.getDay()]+", "+d.getDate()+" "+["January","February","March","April","May","June","July","August","September","October","November","December"][d.getMonth()]};
