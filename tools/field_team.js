@@ -693,11 +693,11 @@ function saaNext(slug){const E=execBy(slug);if(!E)return null;const T=tripToday(
   if(i<0)return list.length?{k:"done",t:"Saare kaam ho gaye 🎉 Wapas pahunch kar 'Check out' dabaiye.",s:"सारे काम हो गए। वापस पहुँच कर चेक आउट दबाइए।",go:"tOut",b:"🏁 Check out"}:{k:"none",t:"Abhi koi kaam nahi. Naya kaam aate hi main bataunga.",s:"अभी कोई काम नहीं है। नया काम आते ही मैं बताऊँगा।"};
   const s=list[i],x=ev[s.id]||{};const nm=s.name||"customer";
   if(x.arr){const m=(Date.now()-x.arr.at)/60000;
-    if(inst)return m>150?{k:"long"+s.id,t:`${nm} par ${Math.round(m)} min ho gaye. Kaam khatam karke photo lijiye aur 'Done' dabaiye.`,s:`${Math.round(m)} मिनट हो गए। काम ख़त्म करके फ़ोटो लीजिए और डन दबाइए।`,open:s.id,b:"✅ Done karo"}
-      :{k:"onsite"+s.id,t:`Kaam chalu hai – ${nm}. Khatam hote hi pehle customer ko demo dijiye, photo lijiye, phir 'Done' dabaiye.`,s:"काम चालू है। ख़त्म होते ही कस्टमर को डेमो दीजिए, फ़ोटो लीजिए, फिर डन दबाइए।",open:s.id,b:"Job kholo"};
-    return {k:"onsite"+s.id,t:`Aap ${nm} ke yahan hain. Samples dikhaiye, size lijiye, quotation dijiye – phir result chun kar 'Done' dabaiye.`,s:"सैंपल दिखाइए, साइज़ लीजिए, कोटेशन दीजिए, फिर रिज़ल्ट चुनकर डन दबाइए।",open:s.id,b:"Job kholo"}}
+    if(inst)return m>150?{k:"long"+s.id,t:`${nm} par ${Math.round(m)} min ho gaye. Kaam khatam karke photo lijiye aur 'Complete job' dabaiye.`,s:`${Math.round(m)} मिनट हो गए। काम ख़त्म करके फ़ोटो लीजिए और कम्प्लीट जॉब दबाइए।`,open:s.id,b:"Job kholo"}
+      :{k:"onsite"+s.id,t:`Kaam chalu hai – ${nm}. Khatam hote hi pehle customer ko demo dijiye, photo lijiye, phir 'Complete job' dabaiye.`,s:"काम चालू है। ख़त्म होते ही कस्टमर को डेमो दीजिए, फ़ोटो लीजिए, फिर कम्प्लीट जॉब दबाइए।",open:s.id,b:"Job kholo"};
+    return {k:"onsite"+s.id,t:`Aap ${nm} ke yahan hain. Samples dikhaiye, size lijiye, quotation dijiye – phir 'Complete visit' dabaiye aur result chuniye.`,s:"सैंपल दिखाइए, साइज़ लीजिए, कोटेशन दीजिए, फिर कम्प्लीट विज़िट दबाकर रिज़ल्ट चुनिए।",open:s.id,b:"Job kholo"}}
   const near=lv&&s.ll&&gDist([lv.lat,lv.lng],s.ll)<0.25;
-  if(near)return {k:"near"+s.id,t:`Aap ${nm} ke paas pahunch gaye 📍 'Reached' dabaiye.`,s:"आप कस्टमर के पास पहुँच गए। रीच्ड दबाइए।",open:s.id,b:"📍 Reached"};
+  if(near)return {k:"near"+s.id,t:`Aap ${nm} ke paas pahunch gaye 📍 Job kholiye aur 'I have reached' dabaiye.`,s:"आप कस्टमर के पास पहुँच गए। जॉब खोलिए और आई हैव रीच्ड दबाइए।",open:s.id,b:"Job kholo"};
   const nav="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(s.ll?s.ll.join(","):s.addr||"");
   return {k:"go"+s.id,t:`Agla kaam: ${nm}${s.addr?" – "+s.addr:""}${s.time?" ("+s.time+")":""}. Navigation kholiye aur nikaliye. Customer ko call karke bata dijiye.`,s:`अगला काम ${nm}। नेविगेशन खोलिए और निकलिए। कस्टमर को कॉल करके बता दीजिए।`,url:nav,b:"🧭 Navigation",tel:s.tel}}
 function saaCard(slug){if(!saaOn())return `<button class="saaoff" id="saaOn">🤖 SV AI guide chalu karo</button>`;const n=saaNext(slug);if(!n)return "";

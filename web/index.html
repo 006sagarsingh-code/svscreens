@@ -11,7 +11,7 @@ var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"all"!=="all")||/[?&]sync
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 <script id="svFresh">/* ===== The newest app by itself: the page looks at a tiny file (ver.json). When a newer version is live and nobody is in the middle of something, it opens again once.
    Never while a form, camera, drawer or quotation is open, never in the background, never twice for the same version within 20 minutes. ===== */
-(function(){const ME=window.SV_VER="1e186583d3",U="ver.json",T0=Date.now();
+(function(){const ME=window.SV_VER="efb7328a12",U="ver.json",T0=Date.now();
 if(window.__SVS_SERVER||window.top!==window||/[?&]sync=1/.test(location.search)||!/^https?:/.test(location.protocol))return;
 let nv="",act=0,hid=0,back=0;["pointerdown","keydown","input","touchmove","wheel"].forEach(t=>addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true}));
 const open=d=>!!d.querySelector("#mask.on,.mask.on,#sheetRoot>*,.gx-dw,[data-tmq],video,.camov,dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement||{}).tagName||"");
@@ -3042,11 +3042,11 @@ function saaNext(slug){const E=execBy(slug);if(!E)return null;const T=tripToday(
   if(i<0)return list.length?{k:"done",t:"Saare kaam ho gaye 🎉 Wapas pahunch kar 'Check out' dabaiye.",s:"सारे काम हो गए। वापस पहुँच कर चेक आउट दबाइए।",go:"tOut",b:"🏁 Check out"}:{k:"none",t:"Abhi koi kaam nahi. Naya kaam aate hi main bataunga.",s:"अभी कोई काम नहीं है। नया काम आते ही मैं बताऊँगा।"};
   const s=list[i],x=ev[s.id]||{};const nm=s.name||"customer";
   if(x.arr){const m=(Date.now()-x.arr.at)/60000;
-    if(inst)return m>150?{k:"long"+s.id,t:`${nm} par ${Math.round(m)} min ho gaye. Kaam khatam karke photo lijiye aur 'Done' dabaiye.`,s:`${Math.round(m)} मिनट हो गए। काम ख़त्म करके फ़ोटो लीजिए और डन दबाइए।`,open:s.id,b:"✅ Done karo"}
-      :{k:"onsite"+s.id,t:`Kaam chalu hai – ${nm}. Khatam hote hi pehle customer ko demo dijiye, photo lijiye, phir 'Done' dabaiye.`,s:"काम चालू है। ख़त्म होते ही कस्टमर को डेमो दीजिए, फ़ोटो लीजिए, फिर डन दबाइए।",open:s.id,b:"Job kholo"};
-    return {k:"onsite"+s.id,t:`Aap ${nm} ke yahan hain. Samples dikhaiye, size lijiye, quotation dijiye – phir result chun kar 'Done' dabaiye.`,s:"सैंपल दिखाइए, साइज़ लीजिए, कोटेशन दीजिए, फिर रिज़ल्ट चुनकर डन दबाइए।",open:s.id,b:"Job kholo"}}
+    if(inst)return m>150?{k:"long"+s.id,t:`${nm} par ${Math.round(m)} min ho gaye. Kaam khatam karke photo lijiye aur 'Complete job' dabaiye.`,s:`${Math.round(m)} मिनट हो गए। काम ख़त्म करके फ़ोटो लीजिए और कम्प्लीट जॉब दबाइए।`,open:s.id,b:"Job kholo"}
+      :{k:"onsite"+s.id,t:`Kaam chalu hai – ${nm}. Khatam hote hi pehle customer ko demo dijiye, photo lijiye, phir 'Complete job' dabaiye.`,s:"काम चालू है। ख़त्म होते ही कस्टमर को डेमो दीजिए, फ़ोटो लीजिए, फिर कम्प्लीट जॉब दबाइए।",open:s.id,b:"Job kholo"};
+    return {k:"onsite"+s.id,t:`Aap ${nm} ke yahan hain. Samples dikhaiye, size lijiye, quotation dijiye – phir 'Complete visit' dabaiye aur result chuniye.`,s:"सैंपल दिखाइए, साइज़ लीजिए, कोटेशन दीजिए, फिर कम्प्लीट विज़िट दबाकर रिज़ल्ट चुनिए।",open:s.id,b:"Job kholo"}}
   const near=lv&&s.ll&&gDist([lv.lat,lv.lng],s.ll)<0.25;
-  if(near)return {k:"near"+s.id,t:`Aap ${nm} ke paas pahunch gaye 📍 'Reached' dabaiye.`,s:"आप कस्टमर के पास पहुँच गए। रीच्ड दबाइए।",open:s.id,b:"📍 Reached"};
+  if(near)return {k:"near"+s.id,t:`Aap ${nm} ke paas pahunch gaye 📍 Job kholiye aur 'I have reached' dabaiye.`,s:"आप कस्टमर के पास पहुँच गए। जॉब खोलिए और आई हैव रीच्ड दबाइए।",open:s.id,b:"Job kholo"};
   const nav="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(s.ll?s.ll.join(","):s.addr||"");
   return {k:"go"+s.id,t:`Agla kaam: ${nm}${s.addr?" – "+s.addr:""}${s.time?" ("+s.time+")":""}. Navigation kholiye aur nikaliye. Customer ko call karke bata dijiye.`,s:`अगला काम ${nm}। नेविगेशन खोलिए और निकलिए। कस्टमर को कॉल करके बता दीजिए।`,url:nav,b:"🧭 Navigation",tel:s.tel}}
 function saaCard(slug){if(!saaOn())return `<button class="saaoff" id="saaOn">🤖 SV AI guide chalu karo</button>`;const n=saaNext(slug);if(!n)return "";
@@ -3832,6 +3832,6 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
 }
 })();
 }/*gh-guard*/</script>
-<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=3f3c5563" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=9f0e7ded" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=061273ec" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=4072d65c" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
+<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=3f3c5563" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=9f0e7ded" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=6587be6e" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=4072d65c" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
 </body>
 </html>
