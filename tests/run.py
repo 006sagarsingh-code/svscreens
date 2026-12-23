@@ -22,7 +22,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "gps.py": ["NATIVE: [('PUT', 'live/kuldeep.json', True)", "securetoken.googleapis.com/v1/token", "FALLBACK live lat: 28.52"],
   "p1.py": ["MONEY: 30000 3000 1000 26000", "PLEATED DOOR", "SUBFRAME 1.00\" X 1.00\" · 1 LENGTH · 314 CM · BLACK", "Factory Incharge", "late:kuldeep:", "LATE CUT: 45 -> 0", "ROLE SWITCH: Factory Staff -> Factory Incharge"],
   "p2.py": ["EDIT BTNS: 1 CSV: True", "ADJ: 1 AUDIT: 1", "Owner edited your attendance", "LATE AFTER WAIVE: 0", "ROWS AFTER DELETE: 0", "ROWS AFTER UNDO: 1", "MY SAL BTN: True", "Payable till today"],
-  "p3.py": ["FQ: {'J3': ('AK GUPTA', 2, False)}", "FQ MONEY LEAK: False", "QUEUE: 1", "SHORT: ['short'] OWNER NOTIF: ['🔴 Material short", "OWNER ALERT: True", "AFTER ORDERED: ['ordered']"],
+  "p3.py": ["FQ: {'J3': ('AK GUPTA', 2, False)}", "FQ MONEY LEAK: False", "QUEUE: 1", "FAC HINT: [True, True, True, True]", "SHORT: ['short'] OWNER NOTIF: ['🔴 Material short", "OWNER ALERT: True", "AFTER ORDERED: ['ordered']"],
   "vh.py": ["FOCUS: ", "SKIPS: {'"],
   "porter.py": ["DL-03-SGA-1728", "Team on the way to your site", "₹12,500", "ROAD: 5 PILL: 7 mins", "98xxxxx877"],
   "dispatch.py": ["Near GGN>pawan", "Near VK>govind", "CALLBTNS: 9", "Reschedule: ", "L1: resched", "MOVED: ['20", "POOL: ['Near VK']"],

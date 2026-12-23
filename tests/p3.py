@@ -13,6 +13,8 @@ with sync_playwright() as p:
     print("FQ MONEY LEAK:",any(("val" in json.dumps(v)) or ("amount" in json.dumps(v)) for v in fq.values()))
     as_user(pg,"kamini");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(6000)
     print("QUEUE:",pg.evaluate("document.querySelectorAll('.fqcard').length"))
+    # the hint card counts the open orders and leads to the list on this page (there is no Jobs tab for the factory)
+    print("FAC HINT:",pg.evaluate("(()=>{const K=TODAY+'-f_kamini',old=TRIPS[K];TRIPS[K]={start:{at:Date.now()-36e5,time:'9:30 AM',ai:'ok'},stops:{}};render();const n=saaNext('f_kamini')||{},c=document.querySelector('.gx-nxt,.saa'),q=document.querySelectorAll('.fqcard').length,r=[n.k==='fac'+q,!/Jobs/.test(n.t||''),!c||/material/i.test(c.innerText),typeof n.fn==='function'];if(old)TRIPS[K]=old;else delete TRIPS[K];render();return r})()"))
     pg.evaluate("document.querySelector('[data-fqt]').click()");pg.wait_for_timeout(1200)
     pg.evaluate("document.querySelector('[data-fqs]').click()");pg.wait_for_timeout(500)
     pg.evaluate("$('fsN').value='Brown profile 2 lengths short';$('fsQ').value='2';$('fsS').click()");pg.wait_for_timeout(1500)

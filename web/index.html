@@ -11,7 +11,7 @@ var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"all"!=="all")||/[?&]sync
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 <script id="svFresh">/* ===== The newest app by itself: the page looks at a tiny file (ver.json). When a newer version is live and nobody is in the middle of something, it opens again once.
    Never while a form, camera, drawer or quotation is open, never in the background, never twice for the same version within 20 minutes. ===== */
-(function(){const ME=window.SV_VER="1d612b5b15",U="ver.json",T0=Date.now();
+(function(){const ME=window.SV_VER="1e186583d3",U="ver.json",T0=Date.now();
 if(window.__SVS_SERVER||window.top!==window||/[?&]sync=1/.test(location.search)||!/^https?:/.test(location.protocol))return;
 let nv="",act=0,hid=0,back=0;["pointerdown","keydown","input","touchmove","wheel"].forEach(t=>addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true}));
 const open=d=>!!d.querySelector("#mask.on,.mask.on,#sheetRoot>*,.gx-dw,[data-tmq],video,.camov,dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement||{}).tagName||"");
@@ -535,7 +535,7 @@ html[data-os=light] .os-arc{stroke:#d9b35c!important;filter:drop-shadow(0 0 6px 
 @media (max-width:360px){.os-ring{width:110px;height:110px}.os-st b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.os-spin{animation:none}}
 </style>
-<link id="ghCss" rel="stylesheet" href="ghar/ghar.css?v=e8341f4e" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="ghar/skin.css?v=49ed140c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="ghar/rang.css?v=b7742091" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="ghar/form.css?v=90e3cbf0" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
+<link id="ghCss" rel="stylesheet" href="ghar/ghar.css?v=e8341f4e" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="ghar/skin.css?v=49ed140c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="ghar/rang.css?v=b7742091" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="ghar/form.css?v=6bdc65e9" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
 <script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>
 </head>
 <body>
@@ -3033,7 +3033,9 @@ function saaNext(slug){const E=execBy(slug);if(!E)return null;const T=tripToday(
   if(T.finish)return {k:"fin",t:"Shabaash! Aaj ka kaam poora. Kal milte hain 👋",s:"शाबाश! आज का काम पूरा हुआ। कल मिलते हैं।"};
   if(!T.start)return fac?{k:"in",t:"Good morning! Pehla kaam: neeche 'Check in' dabaiye aur selfie lijiye.",s:"गुड मॉर्निंग! सबसे पहले चेक इन दबाइए और सेल्फी लीजिए।",go:"tIn",b:"✅ Check in"}
     :{k:"in"+list.length,t:list.length?`Aaj ${list.length} kaam hain. Pehle 'Check in' dabaiye – usi se live tracking chalu hogi.`:"Aaj abhi koi kaam assign nahi hai. Check in kar lijiye, naya kaam aate hi yahan dikhega.",s:list.length?`आज ${list.length} काम हैं। पहले चेक इन दबाइए, उसी से लाइव ट्रैकिंग चालू होगी।`:"अभी कोई काम नहीं है। चेक इन कर लीजिए।",go:"tIn",b:"✅ Check in"};
-  if(fac)return {k:"fac",t:"Aaj ke material ki list 'Jobs' tab me hai. Har job ka material ready karke tick kijiye – installation team ko turant pata chalega.",s:"आज के मटीरियल की लिस्ट जॉब्स टैब में है। हर जॉब का मटीरियल तैयार करके टिक कीजिए।"};
+  if(fac){let n=0;try{n=facQueue().filter(o=>!facReady(o.id)).length}catch(_){}
+    return n?{k:"fac"+n,t:`${n} order ka material ready karna hai. List neeche hai: jo saman ready ho use tick kijiye, installation team ko turant pata chalega.`,s:`${n} ऑर्डर का मटीरियल तैयार करना है। लिस्ट नीचे है। जो सामान तैयार हो उसे टिक कीजिए।`,fn:()=>{const e=document.querySelector(".fqq");e&&e.scrollIntoView({behavior:"smooth",block:"start"})},b:"📦 Material ki list"}
+      :{k:"fac0",t:"Agle 2 din ka saara material ready hai. Naya order aate hi yahan dikhega.",s:"अगले दो दिन का सारा मटीरियल तैयार है। नया ऑर्डर आते ही यहाँ दिखेगा।"}}
   const lv=LIVE[slug];const gpsOk=GPS.state==="on"||(lv&&Date.now()-Math.max(lv.at||0,lv.hb||0)<5*60000);
   if(!gpsOk)return {k:"gps",t:"Location band lag rahi hai! Phone ki location ON kijiye aur 'Allow all the time' chuniye – warna owner ko aap offline dikhenge.",s:"लोकेशन बंद लग रही है। फ़ोन की लोकेशन ऑन कीजिए, वरना आप ऑफ़लाइन दिखेंगे।",fn:()=>{try{gpsSettings()}catch(_){}},b:"📍 Location settings"};
   const i=list.findIndex(s=>!(ev[s.id]&&ev[s.id].dep));
@@ -3830,6 +3832,6 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
 }
 })();
 }/*gh-guard*/</script>
-<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=3f3c5563" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=9f0e7ded" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=061273ec" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=369a070d" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
+<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=3f3c5563" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=9f0e7ded" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=061273ec" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=4072d65c" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
 </body>
 </html>

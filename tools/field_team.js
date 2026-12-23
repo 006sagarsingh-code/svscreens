@@ -684,7 +684,9 @@ function saaNext(slug){const E=execBy(slug);if(!E)return null;const T=tripToday(
   if(T.finish)return {k:"fin",t:"Shabaash! Aaj ka kaam poora. Kal milte hain 👋",s:"शाबाश! आज का काम पूरा हुआ। कल मिलते हैं।"};
   if(!T.start)return fac?{k:"in",t:"Good morning! Pehla kaam: neeche 'Check in' dabaiye aur selfie lijiye.",s:"गुड मॉर्निंग! सबसे पहले चेक इन दबाइए और सेल्फी लीजिए।",go:"tIn",b:"✅ Check in"}
     :{k:"in"+list.length,t:list.length?`Aaj ${list.length} kaam hain. Pehle 'Check in' dabaiye – usi se live tracking chalu hogi.`:"Aaj abhi koi kaam assign nahi hai. Check in kar lijiye, naya kaam aate hi yahan dikhega.",s:list.length?`आज ${list.length} काम हैं। पहले चेक इन दबाइए, उसी से लाइव ट्रैकिंग चालू होगी।`:"अभी कोई काम नहीं है। चेक इन कर लीजिए।",go:"tIn",b:"✅ Check in"};
-  if(fac)return {k:"fac",t:"Aaj ke material ki list 'Jobs' tab me hai. Har job ka material ready karke tick kijiye – installation team ko turant pata chalega.",s:"आज के मटीरियल की लिस्ट जॉब्स टैब में है। हर जॉब का मटीरियल तैयार करके टिक कीजिए।"};
+  if(fac){let n=0;try{n=facQueue().filter(o=>!facReady(o.id)).length}catch(_){}
+    return n?{k:"fac"+n,t:`${n} order ka material ready karna hai. List neeche hai: jo saman ready ho use tick kijiye, installation team ko turant pata chalega.`,s:`${n} ऑर्डर का मटीरियल तैयार करना है। लिस्ट नीचे है। जो सामान तैयार हो उसे टिक कीजिए।`,fn:()=>{const e=document.querySelector(".fqq");e&&e.scrollIntoView({behavior:"smooth",block:"start"})},b:"📦 Material ki list"}
+      :{k:"fac0",t:"Agle 2 din ka saara material ready hai. Naya order aate hi yahan dikhega.",s:"अगले दो दिन का सारा मटीरियल तैयार है। नया ऑर्डर आते ही यहाँ दिखेगा।"}}
   const lv=LIVE[slug];const gpsOk=GPS.state==="on"||(lv&&Date.now()-Math.max(lv.at||0,lv.hb||0)<5*60000);
   if(!gpsOk)return {k:"gps",t:"Location band lag rahi hai! Phone ki location ON kijiye aur 'Allow all the time' chuniye – warna owner ko aap offline dikhenge.",s:"लोकेशन बंद लग रही है। फ़ोन की लोकेशन ऑन कीजिए, वरना आप ऑफ़लाइन दिखेंगे।",fn:()=>{try{gpsSettings()}catch(_){}},b:"📍 Location settings"};
   const i=list.findIndex(s=>!(ev[s.id]&&ev[s.id].dep));
