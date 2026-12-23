@@ -32,7 +32,8 @@ jobs:
           SV_FIX: ${{ github.workspace }}/tests/fixtures
           SV_OUT: /tmp/shots
           SV_VERBOSE: "1"
-        run: python3 tests/run.py || (echo "retry once"; python3 tests/run.py)
+          SV_JOBS: "3"
+        run: python3 tests/run.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

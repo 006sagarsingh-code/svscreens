@@ -67,8 +67,9 @@ EXPECT = {  # test file -> strings that must appear in its output
 IGNORE = ("Failed to load resource", "favicon", "vibrate", "net::ERR")
 def run(name):
     t = time.time()
-    p = subprocess.run([sys.executable, str(HERE / name)], cwd=str(HERE), capture_output=True, text=True, timeout=900)
-    out = p.stdout + p.stderr; bad = []
+    if not (HERE / name).exists(): print("❌ " + name + " (no such test)"); return False
+    try: p = subprocess.run([sys.executable, str(HERE / name)], cwd=str(HERE), capture_output=True, text=True, timeout=900); out = p.stdout + p.stderr; bad = []
+    except subprocess.TimeoutExpired as e: out = (e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or ""); bad = ["took more than 15 minutes"]
     if "Traceback" in out: bad.append("crash: " + out[out.find("Traceback"):][-600:])
     for s in EXPECT.get(name, []):
         if s not in out: bad.append("missing: " + s)
@@ -82,5 +83,13 @@ def run(name):
     if bad and os.environ.get("SV_VERBOSE"): print(out[-3000:])
     return not bad
 names = sys.argv[1:] or list(EXPECT)
-ok = [run(n) for n in names]
-print(f"\n{sum(ok)}/{len(ok)} passed"); sys.exit(0 if all(ok) else 1)
+# SV_JOBS tests side by side (each one has its own browser and files), the long ones first; a test that fails gets one more try, alone
+N = max(1, int(os.environ.get("SV_JOBS") or 1)); names.sort(key=lambda n: ["ghar.py", "e2e5.py", "steps.py", "live3d.py"].index(n) if n in ("ghar.py", "e2e5.py", "steps.py", "live3d.py") else 9)
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(N) as ex: ok = dict(zip(names, ex.map(run, names)))
+again = [n for n in names if not ok[n]]
+if again and len(again) <= 8:
+    print("once more, one at a time: " + ", ".join(again), flush=True)
+    for n in again: ok[n] = run(n)
+bad = [n for n in names if not ok[n]]
+print(f"\n{len(ok)-len(bad)}/{len(ok)} passed" + (" · FAILED: " + ", ".join(bad) if bad else "")); sys.exit(1 if bad else 0)
