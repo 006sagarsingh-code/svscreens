@@ -13,6 +13,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "qsnap.py": ["QSNAP OK"],
   "rulesguard.py": ["RULES OK", "AREAS: [11, 11, 11, 21, 21, 60] | DISC: 0", "VALID30: True"],
   "piilog.py": ["PIILOG OK", "LEAKS: []"],
+  "planwhy.py": ["PLANWHY OK"],
   "paydup.py": ["PAYDUP OK", "SERVER AFTER: 1 [(2000, 'pending')] | outbox 0"],
   "mail.py": ["('pending', None, 118000)"],
   "appr.py": ["BANK SMS / E-MAIL SE APNE AAP (2)", "(30000, 'cancelled', 0)"],
