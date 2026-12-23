@@ -24,6 +24,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('svUI','ghar')"); as_user(pg, "owner"); pg.goto(ORIGIN + "lekha/index.html"); pg.wait_for_function("window.LKX&&LKX.jobsReady&&LKX.jobs.size>1", timeout=60000); pg.wait_for_timeout(2500)
     old = pg.evaluate(ALL); before = db(pg); c0 = conf(pg)
     check("OLD TEXTS BY DEFAULT", old and all("Namaste" in t for _, t in old), len(old))
+    pg.click("[data-gh=menu]"); pg.wait_for_timeout(800); pg.click(".gx-dw [data-watexts]"); pg.wait_for_timeout(900); check("FROM THE MENU", pg.locator("#waSw").count() == 1); pg.evaluate("LKX.closeSheet()"); pg.wait_for_timeout(500)
     pg.evaluate("LKX.openSettings()"); pg.wait_for_timeout(700); pg.click("[data-watexts]"); pg.wait_for_timeout(700)
     n = pg.locator(".watx").count(); S = pg.evaluate("LKX.wa.waSamples()"); check("SCREEN SHOWS EVERY TEXT", n == len(S) == 21, n); shot(pg, "wa_texts")
     check("READING SAVES NOTHING", db(pg)["lk"] == before["lk"])

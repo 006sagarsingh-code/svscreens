@@ -9,7 +9,7 @@ var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"owner"!=="all")||/[?&]sy
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 <script id="svFresh">/* ===== The newest app by itself: the page looks at a tiny file (ver.json). When a newer version is live and nobody is in the middle of something, it opens again once.
    Never while a form, camera, drawer or quotation is open, never in the background, never twice for the same version within 20 minutes. ===== */
-(function(){const ME=window.SV_VER="15f3adbd1a",U="../ver.json",T0=Date.now();
+(function(){const ME=window.SV_VER="3de6ccc01b",U="../ver.json",T0=Date.now();
 if(window.__SVS_SERVER||window.top!==window||/[?&]sync=1/.test(location.search)||!/^https?:/.test(location.protocol))return;
 let nv="",act=0,hid=0,back=0;["pointerdown","keydown","input","touchmove","wheel"].forEach(t=>addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true}));
 const open=d=>!!d.querySelector("#mask.on,.mask.on,#sheetRoot>*,.gx-dw,[data-tmq],video,.camov,dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement||{}).tagName||"");
@@ -1340,13 +1340,13 @@ tr[data-edet] td{cursor:pointer}tr[data-edet]:hover td{background:var(--goldsoft
   let replaying=false;
   async function replay(){if(replaying)return;replaying=true;let sent=0;
     try{for(const x of load()){if(mine.has(x.id))continue;const ref=firebase.database().ref(x.p);
-        try{await (x.op==="update"?oUpd.call(ref,x.v):oSet.call(ref,x.v));sent++;drop(x.id)}
+        try{const late=Date.now()-x.at>45000;await (x.op==="update"?oUpd.call(ref,x.v):oSet.call(ref,x.v));if(late)sent++;drop(x.id)}
         catch(e){if(denied(e)||x.n+1>=MAX){console.warn("outbox drop",x.p,e&&e.code);drop(x.id)}else{const L=load();const y=L.find(z=>z.id===x.id);if(y){y.n++;save(L)}}}}}
-    finally{replaying=false}if(sent)note(`✓ ${sent} entry jo pehle net ke bina hui thi, ab save ho gayi`);badge()}
+    finally{replaying=false}/* only what really had to wait for the network is worth a word; a page closed a second too early is not */if(sent)note(`✓ ${sent} entry jo pehle net ke bina hui thi, ab save ho gayi`);badge()}
   let bd=null;function badge(){const L=load().filter(x=>Date.now()-x.at>3000);if(!L.length){if(bd){bd.remove();bd=null}return}
     if(!bd){bd=document.createElement("div");bd.id="svOutbox";bd.style.cssText="position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483600;background:#7a4b00;color:#fff;font:700 12.5px -apple-system,Segoe UI,sans-serif;padding:7px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92vw;text-align:center";(document.body||document.documentElement).appendChild(bd)}
     bd.textContent=`⏳ ${L.length} entry phone me safe hai · ${online?"bhej raha hoon…":"net aate hi apne aap jayegi"}`}
-  function note(t){try{if(window.toast)return window.toast(t)}catch(_){}const n=document.createElement("div");n.textContent=t;n.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483600;background:#0e0d0b;color:#e8cf8a;font:700 13px sans-serif;padding:10px 16px;border-radius:999px";document.body.appendChild(n);setTimeout(()=>n.remove(),3500)}
+  function note(t){try{const f=window.toast||(window.LKX&&window.LKX.toast);if(f)return f(t)}catch(_){}const n=document.createElement("div");n.textContent=t;n.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483600;background:#0e0d0b;color:#e8cf8a;font:700 13px sans-serif;padding:10px 16px;border-radius:999px";document.body.appendChild(n);setTimeout(()=>n.remove(),3500)}
   function start(){try{firebase.database().ref(".info/connected").on("value",s=>{const v=s&&s.val();online=v!==false;if(v===true)setTimeout(replay,1500);badge()})}catch(_){}
     try{firebase.auth().onAuthStateChanged(u=>{if(u)setTimeout(replay,2500)})}catch(_){}setInterval(()=>{if(load().length)replay()},45000);setTimeout(badge,1500)}
   window.SVOutbox={pending:()=>load().length,replay};
@@ -8679,5 +8679,5 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
 }
 })();
 }/*gh-guard*/</script>
-<!--ghar--><script src="../ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="../ghar/ghar.js?v=e7eed3c1" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="../ghar/kaam.js?v=a45f2f6a" onerror="window.ghFail&&ghFail('kaam.js')"></script><script src="../ghar/baaki.js?v=bc7a023b" onerror="window.ghFail&&ghFail('baaki.js')"></script><script src="../ghar/lekha.js?v=c99cf1e7" onerror="window.ghFail&&ghFail('lekha.js')"></script><script src="../ghar/form.js?v=d44511b6" onerror="window.ghFail&&ghFail('form.js')"></script><script src="../ghar/steps.js?v=53548ede" onerror="window.ghFail&&ghFail('steps.js')"></script><!--/ghar-->
+<!--ghar--><script src="../ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="../ghar/ghar.js?v=e7eed3c1" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="../ghar/kaam.js?v=a45f2f6a" onerror="window.ghFail&&ghFail('kaam.js')"></script><script src="../ghar/baaki.js?v=bc7a023b" onerror="window.ghFail&&ghFail('baaki.js')"></script><script src="../ghar/lekha.js?v=5ccdbecc" onerror="window.ghFail&&ghFail('lekha.js')"></script><script src="../ghar/form.js?v=d44511b6" onerror="window.ghFail&&ghFail('form.js')"></script><script src="../ghar/steps.js?v=53548ede" onerror="window.ghFail&&ghFail('steps.js')"></script><!--/ghar-->
 </body></html>

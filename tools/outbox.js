@@ -23,13 +23,13 @@
   let replaying=false;
   async function replay(){if(replaying)return;replaying=true;let sent=0;
     try{for(const x of load()){if(mine.has(x.id))continue;const ref=firebase.database().ref(x.p);
-        try{await (x.op==="update"?oUpd.call(ref,x.v):oSet.call(ref,x.v));sent++;drop(x.id)}
+        try{const late=Date.now()-x.at>45000;await (x.op==="update"?oUpd.call(ref,x.v):oSet.call(ref,x.v));if(late)sent++;drop(x.id)}
         catch(e){if(denied(e)||x.n+1>=MAX){console.warn("outbox drop",x.p,e&&e.code);drop(x.id)}else{const L=load();const y=L.find(z=>z.id===x.id);if(y){y.n++;save(L)}}}}}
-    finally{replaying=false}if(sent)note(`✓ ${sent} entry jo pehle net ke bina hui thi, ab save ho gayi`);badge()}
+    finally{replaying=false}/* only what really had to wait for the network is worth a word; a page closed a second too early is not */if(sent)note(`✓ ${sent} entry jo pehle net ke bina hui thi, ab save ho gayi`);badge()}
   let bd=null;function badge(){const L=load().filter(x=>Date.now()-x.at>3000);if(!L.length){if(bd){bd.remove();bd=null}return}
     if(!bd){bd=document.createElement("div");bd.id="svOutbox";bd.style.cssText="position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483600;background:#7a4b00;color:#fff;font:700 12.5px -apple-system,Segoe UI,sans-serif;padding:7px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92vw;text-align:center";(document.body||document.documentElement).appendChild(bd)}
     bd.textContent=`⏳ ${L.length} entry phone me safe hai · ${online?"bhej raha hoon…":"net aate hi apne aap jayegi"}`}
-  function note(t){try{if(window.toast)return window.toast(t)}catch(_){}const n=document.createElement("div");n.textContent=t;n.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483600;background:#0e0d0b;color:#e8cf8a;font:700 13px sans-serif;padding:10px 16px;border-radius:999px";document.body.appendChild(n);setTimeout(()=>n.remove(),3500)}
+  function note(t){try{const f=window.toast||(window.LKX&&window.LKX.toast);if(f)return f(t)}catch(_){}const n=document.createElement("div");n.textContent=t;n.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483600;background:#0e0d0b;color:#e8cf8a;font:700 13px sans-serif;padding:10px 16px;border-radius:999px";document.body.appendChild(n);setTimeout(()=>n.remove(),3500)}
   function start(){try{firebase.database().ref(".info/connected").on("value",s=>{const v=s&&s.val();online=v!==false;if(v===true)setTimeout(replay,1500);badge()})}catch(_){}
     try{firebase.auth().onAuthStateChanged(u=>{if(u)setTimeout(replay,2500)})}catch(_){}setInterval(()=>{if(load().length)replay()},45000);setTimeout(badge,1500)}
   window.SVOutbox={pending:()=>load().length,replay};
