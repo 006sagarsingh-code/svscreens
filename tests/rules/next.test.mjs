@@ -1,6 +1,6 @@
 // The exact rule text that is about to go live (tools/rules_publish.js builds it from the live rules): everybody who works must still get in, everybody else must not.
 import {initializeTestEnvironment,assertSucceeds,assertFails} from "@firebase/rules-unit-testing";
-import {ref,get,set,update,query,orderByChild,equalTo} from "firebase/database";
+import {ref,get,set,update,query,orderByChild,equalTo,onValue} from "firebase/database";
 import fs from "fs";
 const rules=fs.readFileSync(process.env.NEXT_FILE||"/tmp/next.rules.json","utf8"),dot=process.env.PART==="config+live";
 const env=await initializeTestEnvironment({projectId:"demo-sv",database:{rules,host:"127.0.0.1",port:9000}});const D="2026-12-10";
@@ -9,7 +9,7 @@ await env.withSecurityRulesDisabled(async c=>set(ref(c.database()),{users:{uO:{s
   config:{app:{phones:{govind:"9800000001"},roster:{govind:{name:"Govind"}}},rates:[{p:"x",r:1}],brand:{review:"x"}},pub:{s1:{me:{id:"s1"},x:{n:"Govind"},lv:{lat:1}}},private:{salary:{kuldeep:1}},lk:{jobs:{J1:{j:"{}"}}},lkt:{jobs:{J1:{j:"{}"}},mj:{kuldeep:{jobs:{J1:{j:"{}"}}}}}}));
 const as=(u,t)=>env.authenticatedContext(u,t).database();
 const owner=as("uO",{email:"006sagarsingh@gmail.com",email_verified:true}),kul=as("uK",{email:"k@x.com",email_verified:true}),pend=as("uP",{email:"p@x.com",email_verified:true}),gone=as("uR",{email:"r@x.com",email_verified:true}),anon=as("a1",{firebase:{sign_in_provider:"anonymous"}}),out=env.unauthenticatedContext().database();
-let n=0,bad=0;const t=async(name,p)=>{n++;try{await p;console.log("✅",name)}catch(e){bad++;console.log("❌",name)}},q=(db,c,s)=>get(query(ref(db,c),orderByChild("exec"),equalTo(s))),Y=assertSucceeds,N=assertFails;
+let n=0,bad=0;const t=async(name,p)=>{n++;try{await p;console.log("✅",name)}catch(e){bad++;console.log("❌",name)}},q=(db,c,s)=>new Promise((y,x)=>{const f=onValue(query(ref(db,c),orderByChild("exec"),equalTo(s)),v=>{y(v);setTimeout(()=>f(),0)},x)})/* the app listens, it does not ask once */,Y=assertSucceeds,N=assertFails;
 await t("owner: config, routes, trips, live, private, Lekha",Y(Promise.all(["config","routes","trips","live","private","lk","users"].map(p=>get(ref(owner,p))))));
 await t("owner: saves settings",Y(update(ref(owner,"config/app"),{x:1})));
 await t("team: config",Y(get(ref(kul,"config/app"))));await t("team: brand, rates",Y(Promise.all([get(ref(kul,"config/brand")),get(ref(kul,"config/rates"))])));
