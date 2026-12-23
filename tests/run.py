@@ -2,6 +2,7 @@
 Usage: python3 tests/run.py [name ...]"""
 import subprocess, sys, os, ast, pathlib, time
 HERE = pathlib.Path(__file__).resolve().parent
+os.environ["TZ"] = "Asia/Kolkata"  # the shop's own clock: a build machine runs on UTC, and test data made there would put every shift five and a half hours off
 EXPECT = {  # test file -> strings that must appear in its output
   "e2e5.py": ["saved SVS/26-27/1600", "PDF ok right after save", "RECEIPT PDF saved", "pay after: [('pay', 'approved')", "bankOk: [True]"],
   "e2e6.py": ["AFTER AUTO:", "VOUCHER: [('V-0001'"],
