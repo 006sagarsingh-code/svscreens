@@ -122,3 +122,34 @@ html.gh .sbody table select{--fp:0 6px;--fs:14px;--fh:40px;--fr:10px;--fb:0 soli
 html.gh :is(.sfoot,.sbody,.sheet) a:is(.btn,.sbtn,.abtn,.obtn,.gx-b){text-decoration:none!important}
 html.gh .mask #sheet .sub a{display:inline-block;padding:10px 6px;margin:-10px -4px}html.gh .chips:not(.gx-pick) .chip>span{white-space:normal}
 html.gh .gx-pick.big{grid-template-columns:repeat(3,1fr)}html.gh .gx-pks.big .gx-pk{flex-basis:114px}
+/* ---------- long forms in short steps (steps.js) ---------- */
+.gx-wzb{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:0 6px;padding:0 var(--pad) 12px;flex:none;background:var(--paper)}
+.gx-wzb button{display:flex;flex-direction:column;gap:7px;min-height:44px;justify-content:flex-end;align-items:flex-start;padding:0;border:0;background:none;color:var(--ink2);font:560 13.5px/1.2 var(--font);cursor:pointer;min-width:0;text-align:left}
+/* one length of mesh per step: folded while waiting, drawn across when done */
+.gx-wzb i{display:block;width:100%;height:8px;border-radius:3px;background:var(--sunk);box-shadow:inset 0 0 0 1px rgb(var(--shade)/.08);position:relative;overflow:hidden}
+.gx-wzb i::after{content:"";position:absolute;inset:0;width:0;border-radius:3px;background:repeating-linear-gradient(90deg,rgb(255 255 255/.32) 0 1px,transparent 1px 4px),linear-gradient(var(--btn),var(--pn2));transition:width .5s var(--soft)}
+.gx-wzb .ok i::after{width:100%}.gx-wzb .on i::after{width:46%;background:repeating-linear-gradient(90deg,rgb(255 255 255/.4) 0 1px,transparent 1px 4px),linear-gradient(#d6a950,#a87a31)}.gx-wzb .on.ok i::after{width:100%}
+.gx-wzb span{white-space:nowrap}.gx-wzb .on{color:var(--ink);font-weight:640}
+html.gh .gx-wz[data-wzn="0"] [data-wz]:not([data-wz="0"]),html.gh .gx-wz[data-wzn="1"] [data-wz]:not([data-wz="1"]),html.gh .gx-wz[data-wzn="2"] [data-wz]:not([data-wz="2"]),html.gh .gx-wz[data-wzn="3"] [data-wz]:not([data-wz="3"]){display:none!important}
+.gx-wzf{display:flex;gap:10px;flex:1 1 auto;min-width:0}.gx-wzf .gx-sq{width:52px;height:52px;border-radius:15px;flex:none}.gx-wzf.first .gx-sq,.gx-wzf.last .gx-wzx{display:none}.gx-wzf.last{flex:0 0 auto}html.gh .sfoot .gx-wzx{flex:1}
+@keyframes gxstf{from{opacity:0;transform:translateX(26px)}}@keyframes gxstb{from{opacity:0;transform:translateX(-26px)}}
+.sbody.gx-in1>.fgrid{animation:gxstf .34s var(--soft)}.sbody.gx-in2>.fgrid{animation:gxstb .34s var(--soft)}
+@keyframes gxneed{0%,100%{transform:none}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+html.gh .gx-need{animation:gxneed .42s;box-shadow:inset 3px 0 0 var(--bad),inset 0 0 0 1.5px var(--bad)!important;border-radius:10px}
+.gx-kept{display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:11px 8px 11px 12px;border-radius:16px;background:var(--surface);box-shadow:var(--e1)}.gx-kept>div{flex:1;min-width:0}.gx-kept b{display:block;font-weight:590;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gx-kept span{font-size:13px;color:var(--ink2);line-height:1.3}.gx-kept .gx-ibx{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--cab);color:var(--ca);font-size:19px;flex:none}.gx-kept .gx-b{min-height:42px;padding:0 13px;font-size:14px;flex:none}.gx-kept .gx-ib{background:none;box-shadow:none;flex:none}
+/* quotation: a finished piece is one line, the open one is the form */
+#main .gx-wzb{padding:6px 0 14px;background:none}
+html.gh .tmpc>.tmrow>b,html.gh .gx-tmq .tmpc.gx-shut>.tmrow .gx-th{display:none}.gx-pcs{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;color:var(--ink);padding:0;min-height:48px;cursor:pointer;font:450 14px/1.32 var(--font)}
+.gx-pcs .a{flex:1;min-width:0}.gx-pcs .a b{display:block;font:590 15.5px/1.25 var(--font);letter-spacing:-.008em}.gx-pcs small{display:block;font-size:13px;color:var(--ink2);margin-top:2px}.gx-pcs .b{flex:none;text-align:right}.gx-pcs .b b{font:600 16px/1.2 var(--font);letter-spacing:-.01em}.gx-pcs em{font:560 12.5px/1 var(--font);font-style:normal;color:var(--warn);background:var(--cab);border-radius:8px;padding:6px 9px;white-space:nowrap}
+html.gh .gx-tmq .tmpc.gx-shut{padding:9px 8px 9px 14px!important}html.gh .gx-tmq .tmpc.gx-shut>:not(.tmrow){display:none!important}html.gh .gx-tmq .tmpc.gx-shut>.tmrow{padding:0!important;margin:0!important;border:0!important}html.gh .gx-tmq .tmpc{scroll-margin-top:76px}
+html.gh .gx-tmq.gx-wz{padding-bottom:calc(96px + var(--safe))!important}html.gh .gx-tmq.gx-wz>[data-tmqsave]{display:none!important}
+.gx-qb{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;gap:10px;padding:11px var(--pad) calc(12px + var(--safe));background:linear-gradient(155deg,var(--pn1),var(--pn2));color:#fff;box-shadow:0 -14px 30px -18px rgb(20 14 6/.6);border-radius:20px 20px 0 0}
+.gx-qb .t{flex:1;min-width:0}.gx-qb .t b{display:block;font:620 22px/1.1 var(--font);font-stretch:110%;letter-spacing:-.02em}.gx-qb .t span{font-size:13px;color:rgb(255 255 255/.9)}.gx-qb .gx-b{min-height:50px;border-radius:14px;flex:none}.gx-qb .gx-b.p{background:linear-gradient(#e9c983,#c3933f);color:#2a1c07;padding:0 18px;font-size:15.5px;box-shadow:0 8px 18px -10px rgb(0 0 0/.7)}.gx-qb .gx-sq{width:50px;background:rgb(255 255 255/.16);color:#fff}.gx-qb.busy{opacity:.7;pointer-events:none}
+@media (min-width:760px){.gx-qb{left:50%;right:auto;width:min(720px,100%);transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.sbody.gx-in1>.fgrid,.sbody.gx-in2>.fgrid,html.gh .gx-need{animation:none}.gx-wzb i::after{transition:none}}
+/* the drawer keeps one height on every step, so the head line does not jump; the figure leads the money step */
+@media (max-width:759px){html.gh #sheetRoot .sheet.gx-wz{height:94dvh!important}}html.gh #sheetRoot .gx-wz .sbody{flex:1}
+html.gh .gx-wz .fgrid>.costbox{order:6}html.gh .gx-wz .fgrid>[data-wz="3"]:has(#j_note){order:7}
+/* a changed choice redraws the page: the cards must not rise again each time, only a new step slides in */
+html.gh #main.gx-wz>*{animation:none!important}html.gh #main.gx-wz.gx-in1>[data-wz]{animation:gxstf .34s var(--soft)!important}html.gh #main.gx-wz.gx-in2>[data-wz]{animation:gxstb .34s var(--soft)!important}
+@media (prefers-reduced-motion:reduce){html.gh #main.gx-wz>[data-wz]{animation:none!important}}

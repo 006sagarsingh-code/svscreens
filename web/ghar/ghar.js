@@ -44,7 +44,7 @@ G.applyTheme();setInterval(()=>{if(G.mode()==="auto")G.applyTheme()},60000);wind
 window.svTheme=window.svTheme||(()=>{const n=G.theme()==="dark"?"light":"dark";G.setMode(n);return n});
 /* ---------- names, products, numbers ---------- */
 const DEAL=[[/^AEROVA HOME SYSTEMS?\s*[-–]?\s*(\(?\s*PUNJAB\s*\)?)?/i,m=>m[1]?"Aerova Punjab":"Aerova"],[/^NEXORA( HOME)?( INNOVATIONS)?/i,()=>"Nexora"],[/^LIVING WONDER/i,()=>"Living Wonder"]];
-const SM=/^(and|of|the|se|ke|ki|ka|wali|wala)$/i,KEEP=/^(DLF|GK|NRI|II|III|IV|SS|SV|GST|UP|NCR|CR|PVC|LLP|HNO|IP|RWA|BPTP|M3M|ATS|JP|CGHS|DDA|C\/O|S\/O|W\/O|PPF\+?|PET|UPI|AU)$/i;
+const SM=/^(and|of|the|se|ke|ki|ka|wali|wala)$/i,KEEP=/^(DLF|GK|NRI|II|III|IV|SS|SV|GST|UP|NCR|CR|PVC|LLP|HNO|IP|RWA|BPTP|M3M|ATS|JP|CGHS|DDA|C\/O|S\/O|W\/O|PPF\+?|PP|PET|UPI|AU)$/i;
 const tc=s=>String(s||"").split(/(\s+|[-–/(),.]+)/).map(w=>!/[A-Z]{2}/.test(w)?w:KEEP.test(w)||/\d/.test(w)?w:SM.test(w)?w.toLowerCase():w[0]+w.slice(1).toLowerCase()).join("");
 G.tc=tc;
 /* display name only: "AEROVA HOME SYSTEMS - (MR. RANJIT SINGH)" → {n:"Mr. Ranjit Singh", t:"Aerova"} */
@@ -98,7 +98,7 @@ G.closeAll=()=>{while(dst.length)G.close()};
 G.refresh=()=>dst.forEach(d=>{if(d._re)try{d._re()}catch(e){}});
 function drag(d){const p=d.querySelector(".gx-dwp"),h=d.querySelectorAll(".gx-dwh,.gx-dwp>header");let y0=null,dy=0;h.forEach(x=>{x.addEventListener("touchstart",e=>{y0=e.touches[0].clientY;p.style.transition="none"},{passive:true});x.addEventListener("touchmove",e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);p.style.transform=`translateY(${dy}px)`},{passive:true});x.addEventListener("touchend",()=>{p.style.transition="";p.style.transform="";if(dy>110)G.close(d);y0=null;dy=0})})}
 /* hide the bottom bar while any sheet or form is open */
-G.sheets=function(){const m=document.getElementById("mask"),s=document.getElementById("sheetRoot");const own=dst.length>0||!!(m&&m.classList.contains("on"))||!!(s&&s.childElementCount)||!!document.querySelector("#saiPop.on,#svnPanel,.svn-open");H.classList.toggle("gh-nonav",own||(!EMB&&!!G._childSheet));document.body.classList.toggle("gh-lock",own);if(EMB)EMB.childSheet(own)};
+G.sheets=function(){const m=document.getElementById("mask"),s=document.getElementById("sheetRoot");const own=dst.length>0||!!(m&&m.classList.contains("on"))||!!(s&&s.childElementCount)||!!document.querySelector("#saiPop.on,#svnPanel,.svn-open");const bar=!!document.querySelector(".gx-qb");/* the quotation total sits where the department bar is */H.classList.toggle("gh-nonav",own||bar||(!EMB&&!!G._childSheet));document.body.classList.toggle("gh-lock",own);if(EMB)EMB.childSheet(own||bar)};
 /* ---------- navigation ---------- */
 const NAVS=[["ghar","house-line","Ghar"],["sales","storefront","Sales"],["kaam","wrench","Kaam"],["team","users-three","Team"],["lekha","notebook","Lekha"]];G.NAVS=NAVS;G.counts={};
 G.nav=function(cur){if(EMB)return;let n=document.getElementById("ghNav");if(!n){n=document.createElement("nav");n.id="ghNav";n.className="gx-nav";n.setAttribute("aria-label","Departments");document.body.appendChild(n);

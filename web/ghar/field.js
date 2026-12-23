@@ -27,7 +27,7 @@ G.lekha=function(what,nav){if(nat()){location.href="lekha/#"+({lekha:"",approve:
 G.quote=function(h){if(nat()){location.href="lekha/team.html#"+(h||"q");return}CUR="sales";const f=frame("quote","lekha/team.html#"+(h||"q"),w=>{if(w.location.hash!=="#"+(h||"q"))w.location.replace("#"+(h||"q"))});showFrame("quote");G.nav("sales");G.closeAll();G.push()};
 const VW={ghar:"owner",sales:"leads",team:"team"};
 G.go=function(k,sub){G.closeAll();try{closeSheet()}catch(e){}if(k==="kaam"||k==="lekha"){if(CUR===k&&FON==="lekha"){FR.lekha._ok&&FR.lekha.contentWindow.GHL.open(k)}G.lekha(sub||k,k);return}hideFrames();CUR=k;view=VW[k]||k;if(k==="team"&&sub)TT=sub;render();window.scrollTo(0,0);G.nav(k);if(k!=="ghar")G.push()};
-G.onBack=()=>{if(FON==="lekha"){const w=FR.lekha.contentWindow;try{if(w.GHL&&w.GHL.back())return true}catch(e){}G.go("ghar");return true}if(FON){G.go(FON==="quote"?"sales":"ghar");return true}if(isOwner&&view!=="owner"){G.go(PAR[view]||"ghar");return true}return false};
+G.onBack=()=>{if(FON==="lekha"){const w=FR.lekha.contentWindow;try{if(w.GHL&&w.GHL.back())return true}catch(e){}G.go("ghar");return true}if(FON){try{const w=FR[FON]&&FR[FON].contentWindow;if(w&&w.GHL&&w.GHL.back())return true}catch(e){}G.go(FON==="quote"?"sales":"ghar");return true}if(isOwner&&view!=="owner"){G.go(PAR[view]||"ghar");return true}return false};
 const PAR={map:"team",att:"team",perf:"team",access:"team",jobs:"ghar",updates:"ghar",coll:"ghar",quote:"sales",more:"ghar"};
 
 /* ================= OWNER · GHAR ================= */
