@@ -160,7 +160,7 @@ async function tmQPdf(id,btn){const q=TM.q[id];if(!q||!q.n)return;if(tmDiscHold(
   catch(e){if(!(e&&e.name==="AbortError"))toast("PDF error: "+(e&&e.message||e),true)}finally{btn.disabled=false;btn.textContent=t}}
 function tmQWa(id){const q=TM.q[id];if(!q||!q.n)return;if(tmDiscHold(q))return;const d=tmQDoc(q);const C=rcCalc(d);const nm=String(d.customer).replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase());
   const O=svOpts(d);const tot=O?`${O.length} mesh options: ${fmt(Math.min(...O.map(o=>o.C.grand)))} to ${fmt(Math.max(...O.map(o=>o.C.grand)))}`:`Total: ${fmt(C.grand)}`;
-  const txt=`Hello ${nm}, your SV Screens quotation is ready.\nQuotation no: ${q.no}\n${tot} · valid till ${rcDate(addDay(d.date,30))}\nPDF attached – ${O?"choose your option and reply here":"reply here to book your installation slot"}.`;
+  const txt=waOn()?WA2.quote({n:nm,no:q.no,tot:O?tot:"Total "+fmt(C.grand),till:waTill(addDay(d.date,30)),opt:!!O}):`Hello ${nm}, your SV Screens quotation is ready.\nQuotation no: ${q.no}\n${tot} · valid till ${rcDate(addDay(d.date,30))}\nPDF attached – ${O?"choose your option and reply here":"reply here to book your installation slot"}.`;
   window.open(`https://wa.me/${waNum(d.waSame===false&&d.wa?d.wa:d.phone)}?text=${encodeURIComponent(txt)}`,"_blank")}
 /* same sizes, one PDF per mesh option (A / B / C / D) — quotation number stays, option letter added */
 async function tmQPdfEach(id,btn){const q=TM.q[id];if(!q||!q.n)return;if(tmDiscHold(q))return;const d=tmQDoc(q);const O=svOpts(d);if(!O)return;const t=btn.textContent;btn.disabled=true;

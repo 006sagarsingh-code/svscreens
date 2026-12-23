@@ -52,6 +52,8 @@ get photo(){return photo},set photo(x){photo=x},
 get dupArmed(){return dupArmed},set dupArmed(x){dupArmed=x},
 get view(){return view},set view(x){view=x},
 get icSel(){return icSel},set icSel(x){icSel=x}};
+/* the WhatsApp texts, for the settings screen and the test */
+LKX.wa={openWaTexts,waSamples,waTemplates,IC_MSG,clientWaText,wcWaText,qMsg,svcMsg,leadMsg,on:waOn};
 {const on=()=>window.GHL&&document.documentElement.classList.contains("gh");
 const swap={renderHome:0,renderKaam:0,renderKhata:0,renderTxn:0,renderRegister:0,renderReport:0,renderTeam:0,renderManual:0};
 const O=LKX.old={renderHome,renderKaam,renderKhata,renderTxn,renderRegister,renderReport,renderTeam,renderManual,jobCard,renderTypePicker,renderNav,renderRegList};
