@@ -216,3 +216,5 @@ html.gh #sheetRoot input:not([type=checkbox]):not([type=radio]):not([type=range]
 html.gh .gx-flg .svflags{margin:0 14px 12px!important}
 
 html.gh .qrow select{padding-left:11px!important;padding-right:22px!important;font-size:15px!important;min-width:66px}html.gh .qrow{gap:7px!important}
+/* last line on purpose: a file that arrives cut off has no mark, then the classic design opens (ghar.js) */
+html.gh{--okB:1}

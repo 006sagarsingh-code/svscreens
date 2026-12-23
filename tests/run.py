@@ -28,7 +28,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "dispatch.py": ["Near GGN>pawan", "Near VK>govind", "CALLBTNS: 9", "Reschedule: ", "L1: resched", "MOVED: ['20", "POOL: ['Near VK']"],
   "live3d.py": ["\"on\":true,\"ready\":true", "1 live right now", "Moving 1", "To Rohan Mehta", "On duty", "SEL: govind", "KILLED: True"],
   "brief.py": ["GPS me gadbad", "3.3 km door", "No Call", "\"ord\": 1", "CRON2: []", "Aaj ka brief"],
-  "twoday.py": ["('FAR FIVE', (None, None))", "('NEAR ONE', ('kuldeep', '", "('NEAR TWO', ('kuldeep', '", "-kuldeep'", "NEAR ONE,NEAR TWO | LATER: 1", "AGLE 2 DIN"],
+  "twoday.py": ["('FAR FIVE', (None, None))", "('NEAR ONE', ('kuldeep', '", "('NEAR TWO', ('kuldeep', '", "-kuldeep'", "NEAR ONE,NEAR TWO | LATER: 1", "(3) | Sirf wahi orders jinki installation agle 2 din me hai"],
   "super6.py": ["Abhi kya ho raha hai", "Govind nikla · Anita Sharma · ✅ Order · ₹5,000 liya", "C360: 🔍 Customer 360 | Anita Sharma", "Ye number pehle se hai", "LOST: lost Rate zyada", "Haarne ke kaaran: Rate zyada 1", "ISTEP: 2 MATNO: 1", "Discount 18%", "PDF BLOCKED: True", "DISC: 1"],
   "qform.py": ["QFORM OK"],
   "luxpdf.py": ["PDF quote grand", "PDF final grand", "PAGES quote 9", "PAGES order 7"],
@@ -64,6 +64,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "prodsafe.py": ["PRODSAFE OK"],
   "qfull.py": ["QFULL OK"],
   "paper.py": ["PAPER OK"],
+  "sil.py": ["SIL OK"],
   "desk.py": ["DESK OK"],
   "gadbad.py": ["BANNER: True","FAR BLOCK: True | saved: False","PINREQ: 1 True","DEP BLOCK: True","NEAR OK: True","NEWPIN: [28.53, 77.19]","OVF: True | NO 1:30 AM: True","OWNER NOT LATE: True","PINCARD: True | MAT LATE: True True","PIN FIXED: True","PIN HEALED: [28.53, 77.19]","MAT RECEIVED: received","SHIFTED: True | left today: 0"],
   "simple.py": ["INST NO JOBS TAB: True | HISAAB: True | NO JOB LIST: True","OT LIVE: ⏱ Overtime chal raha hai: 37m","SAID OUT: True","SALES JOBS TAB: True | SAID IN5: True","OF BTN: True | none for installer: True","OWNER BANNER: True","OWNER SAVED: True 1 True"],
@@ -72,10 +73,13 @@ EXPECT = {  # test file -> strings that must appear in its output
   "native.py": [],
 }
 IGNORE = ("Failed to load resource", "favicon", "vibrate", "net::ERR")
-def run(name):
-    t = time.time()
+# the same tests once more with every team member in the new design (that is what their phones show; the first run is the classic design, which old phones and the owner's switch still use)
+TEAM = ["checkio.py", "gadbad.py", "simple.py", "offline.py", "gps.py", "saathi.py", "paydup.py", "lock.py", "dispatch.py", "super6.py", "p2.py", "p3.py", "twoday.py", "notif.py", "native.py", "p0.py", "e2e5.py"]
+def run(full):
+    t = time.time(); name, _, how = full.partition("@"); env = {**os.environ, "SV_UI": how} if how else dict(os.environ)
+    if how: env["SV_OUT"] = os.path.join(os.environ.get("SV_OUT") or "/tmp/rt_shots", how); os.makedirs(env["SV_OUT"], exist_ok=True)
     if not (HERE / name).exists(): print("❌ " + name + " (no such test)"); return False
-    try: p = subprocess.run([sys.executable, str(HERE / name)], cwd=str(HERE), capture_output=True, text=True, timeout=900); out = p.stdout + p.stderr; bad = []
+    try: p = subprocess.run([sys.executable, str(HERE / name)], cwd=str(HERE), capture_output=True, text=True, timeout=900, env=env); out = p.stdout + p.stderr; bad = []
     except subprocess.TimeoutExpired as e: out = (e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or ""); bad = ["took more than 15 minutes"]
     if "Traceback" in out: bad.append("crash: " + out[out.find("Traceback"):][-600:])
     for s in EXPECT.get(name, []):
@@ -86,12 +90,12 @@ def run(name):
             except Exception: errs = [line]
             errs = [e for e in errs if not any(i in e for i in IGNORE)]
             if errs: bad.append("page errors: " + "; ".join(e[:200] for e in errs[:5]))
-    print(f"{'✅' if not bad else '❌'} {name} ({time.time()-t:.0f}s)" + ("".join("\n    " + b for b in bad) if bad else ""), flush=True)
+    print(f"{'✅' if not bad else '❌'} {full} ({time.time()-t:.0f}s)" + ("".join("\n    " + b for b in bad) if bad else ""), flush=True)
     if bad and os.environ.get("SV_VERBOSE"): print(out[-3000:])
     return not bad
-names = sys.argv[1:] or list(EXPECT)
+names = sys.argv[1:] or [*EXPECT, *(n + "@team" for n in TEAM)]
 # SV_JOBS tests side by side (each one has its own browser and files), the long ones first; a test that fails gets one more try, alone
-N = max(1, int(os.environ.get("SV_JOBS") or 1)); names.sort(key=lambda n: ["ghar.py", "e2e5.py", "steps.py", "live3d.py"].index(n) if n in ("ghar.py", "e2e5.py", "steps.py", "live3d.py") else 9)
+N = max(1, int(os.environ.get("SV_JOBS") or 1)); LONG = ["ghar.py", "e2e5.py", "e2e5.py@team", "pinreset.py", "p0.py", "p0.py@team", "steps.py", "live3d.py"]; names.sort(key=lambda n: LONG.index(n) if n in LONG else 99)
 from concurrent.futures import ThreadPoolExecutor
 with ThreadPoolExecutor(N) as ex: ok = dict(zip(names, ex.map(run, names)))
 again = [n for n in names if not ok[n]]

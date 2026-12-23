@@ -24,7 +24,7 @@ with sync_playwright() as p:
     print("SAID OUT:",pg.evaluate("SAID.length===1&&SAID[0].includes('overtime')"))
     pg.evaluate("resetNow()");as_user(pg,"govind");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(3500)
     pg.evaluate(SETNOW);pg.evaluate("window.SAID=[];remSay=t=>SAID.push(t);REM.said={};setNowMin(shIn('govind')-5);remTick();resetNow()")
-    print("SALES JOBS TAB:","Jobs" in pg.inner_text("#navwrap"),"| SAID IN5:",pg.evaluate("SAID.length===1&&SAID[0].includes('Paanch')"))
+    print("SALES JOBS TAB:",any(w in pg.inner_text("#navwrap") for w in ("Jobs","Kaam")),"| SAID IN5:",pg.evaluate("SAID.length===1&&SAID[0].includes('Paanch')"))
     # owner fills govind's result
     as_user(pg,"owner");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(5000)
     n=pg.locator('[data-of^="govind|"]').count();print("OF BTN:",n>0,"| none for installer:",pg.locator('[data-of^="kuldeep|"]').count()==0)

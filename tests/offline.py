@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.click("[data-tmxc='Silicone']");pg.fill("[data-tmx='amount']","240");pg.fill("[data-tmx='note']","offline test")
     pg.set_input_files("[data-tmxph='bill']",str(FIX/"upi_qr.png"));pg.wait_for_timeout(800)
     pg.click("[data-tmxsave]");pg.wait_for_timeout(12000);shot(pg,"off_1")
-    print("SCREEN MOVED:", "Add kharcha" in pg.inner_text("main"), "|", pg.inner_text("main")[:160].replace("\n"," "), "| BADGE:", pg.evaluate("(document.getElementById('svOutbox')||{}).textContent||''"))
+    print("SCREEN MOVED:", any(w in pg.inner_text("main") for w in ("Add kharcha","Kharcha ya saman jodo")), "|", pg.inner_text("main")[:160].replace("\n"," "), "| BADGE:", pg.evaluate("(document.getElementById('svOutbox')||{}).textContent||''"))
     db=json.loads(pg.evaluate("localStorage.getItem('__fakedb')"));print("SERVER BEFORE:",len(((db.get("lkt") or {}).get("exp") or {}).get("uK") or {}),"| OUTBOX:",pg.evaluate("SVOutbox.pending()"))
     pg.reload();pg.wait_for_timeout(4000);print("AFTER CLOSE+OPEN OFFLINE:",pg.evaluate("SVOutbox.pending()"),"|",pg.evaluate("(document.getElementById('svOutbox')||{}).textContent||''"))
     pg.evaluate("localStorage.removeItem('__fakeoffline')");pg.reload();pg.wait_for_timeout(9000);shot(pg,"off_2")

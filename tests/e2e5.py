@@ -35,12 +35,12 @@ def route(r):
         if p.endswith("/"): p += "index.html"
         f = WEB / p
         if f.is_file():
-            ct = "text/html" if p.endswith(".html") else "application/pdf" if p.endswith(".pdf") else "image/png" if p.endswith(".png") else "font/otf" if p.endswith(".otf") else "application/javascript" if p.endswith(".js") else "application/json"
+            ct = "text/html" if p.endswith(".html") else "application/pdf" if p.endswith(".pdf") else "image/png" if p.endswith(".png") else "font/otf" if p.endswith(".otf") else "application/javascript" if p.endswith(".js") else "text/css" if p.endswith(".css") else "image/webp" if p.endswith(".webp") else "font/woff2" if p.endswith(".woff2") else "application/json"
             return r.fulfill(body=f.read_bytes(), content_type=ct)
         return r.fulfill(status=404, body=b"")
     return r.abort()
 def mk(ctx):
-    pg = ctx.new_page(); pg.route("**/*", route); pg.add_init_script("try{localStorage.setItem('svUI','classic')}catch(e){}")
+    pg = ctx.new_page(); pg.route("**/*", route); pg.add_init_script("try{const u=JSON.parse(localStorage.getItem('__fakeuser')||'null');localStorage.setItem('svUI','%s'==='team'&&u&&!/^(uO|owner)$/.test(u.uid)?'ghar':'classic')}catch(e){}" % os.environ.get("SV_UI", ""))
     pg.on("pageerror", lambda e: errors.append(str(e)+" @ "+str(getattr(e,"stack",""))[:300]))
     pg.on("console", lambda m: errors.append("console: " + m.text) if m.type == "error" else None)
     return pg
@@ -76,16 +76,20 @@ with sync_playwright() as p:
     as_user(pg, "govind")
     pg.evaluate("sessionStorage.setItem('svs-tpref',JSON.stringify({mode:'q',name:'Anita Sharma',mob:'9899988877',addr:'B-4, Vasant Kunj, New Delhi',stop:'s1'}))")
     pg.goto(ORIGIN + "lekha/team.html#q"); pg.reload(); pg.wait_for_timeout(2500)
-    pg.fill("[data-tmr='0|uw']", "36"); pg.fill("[data-tmr='0|uh']", "84")
-    pg.select_option("[data-tmr='0|locsel']", "BALCONY"); pg.click("[data-tmqadd]"); pg.fill("[data-tmr='1|uw']", "20"); pg.fill("[data-tmr='1|uh']", "30"); pg.select_option("[data-tmr='1|locsel']", "KITCHEN"); pg.select_option("[data-tmr='0|op']", "LR"); pg.select_option("[data-tmr='1|op']", "RL")
+    # the new design asks in steps ("Aage"), the classic page shows everything at once
+    nx = lambda: (pg.click("[data-qx]"), pg.wait_for_timeout(500)) if pg.locator("[data-qx]").count() else None
+    save = lambda: nx() if pg.locator("[data-qx]").count() else pg.click("[data-tmqsave]")
+    def piece(i, w, h, loc, op):
+        pg.fill(f"[data-tmr='{i}|uw']", w); pg.fill(f"[data-tmr='{i}|uh']", h); pg.select_option(f"[data-tmr='{i}|locsel']", loc); pg.wait_for_timeout(200); pg.select_option(f"[data-tmr='{i}|op']", op); pg.wait_for_timeout(200)
+    nx(); piece(0, "36", "84", "BALCONY", "LR"); pg.click("[data-tmqadd]"); pg.wait_for_timeout(400); piece(1, "20", "30", "KITCHEN", "RL"); nx()
     pg.fill("[data-tmq='visit']", "249"); pg.wait_for_timeout(300)
-    pg.click("[data-tmqsave]"); pg.wait_for_timeout(1500); shot(pg, "10_q_saved"); pg.evaluate("(document.querySelector('#sheetRoot [data-close]')||{click(){}}).click()"); pg.wait_for_timeout(300)
+    save(); pg.wait_for_timeout(1500); shot(pg, "10_q_saved"); pg.evaluate("(document.querySelector('#sheetRoot [data-close]')||{click(){}}).click()"); pg.wait_for_timeout(300)
     db = json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); q = db["lkt"]["qreq"]["uG"]; qid = list(q)[0]; print("saved:", q[qid]["status"], q[qid]["no"], "qseq:", db["lkt"].get("qseq"))
     with pg.expect_download(timeout=60000) as dl:
         pg.click(f"[data-tmqpdf='{qid}']")
     dl.value.save_as(str(OUT / "quotation_now.pdf")); print("PDF ok right after save")
     # second quotation gets next number
-    pg.click("[data-tmqnew]"); pg.fill("[data-tmq='customer']","Second Cust"); pg.fill("[data-tmq='phone']","9811111111"); pg.fill("[data-tmq='area']","SAKET"); pg.fill("[data-tmr='0|uw']","30"); pg.fill("[data-tmr='0|uh']","60"); pg.select_option("[data-tmr='0|locsel']", "WINDOW"); pg.select_option("[data-tmr='0|op']", "LR"); pg.click("[data-tmqsave]"); pg.wait_for_timeout(1200); pg.evaluate("(document.querySelector('#sheetRoot [data-close]')||{click(){}}).click()"); pg.wait_for_timeout(300)
+    pg.click("[data-tmqnew]"); pg.fill("[data-tmq='customer']","Second Cust"); pg.fill("[data-tmq='phone']","9811111111"); pg.fill("[data-tmq='area']","SAKET"); pg.wait_for_timeout(200); nx(); piece(0, "30", "60", "WINDOW", "LR"); nx(); save(); pg.wait_for_timeout(1200); pg.evaluate("(document.querySelector('#sheetRoot [data-close]')||{click(){}}).click()"); pg.wait_for_timeout(300)
     db = json.loads(pg.evaluate("localStorage.getItem('__fakedb')")); print("numbers:", sorted(x["no"] for x in db["lkt"]["qreq"]["uG"].values()))
     # order final
     pg.click(f"[data-tmqfin='{qid}']"); pg.wait_for_timeout(600); pg.fill("#tfA","3000"); pg.click("#tfGo"); pg.wait_for_timeout(1200); shot(pg, "11_q_final")

@@ -423,6 +423,8 @@ main.addEventListener("change",async e=>{const t=e.target;
   if(TM.kind==="factory"){main.innerHTML=`<div class="card"><h3>Not available</h3><p class="sub">These tools are for the installation and sales teams.</p><a class="btn" href="../">Back to app</a></div>`;return}
   {const full=String((TM.prof&&TM.prof.name)||TM.name).toUpperCase();const f1=key(full.replace(/^TEAM\s+/,"")).split(" ")[0];TM.mb=MB_DEFAULT.find(n=>key(n).split(" ")[0]===f1)||full}
   try{TM.pref=JSON.parse(sessionStorage.getItem("svs-tpref")||"null")}catch(_){}
+  /* details kept from an earlier visit must not open that form when another page was asked for (a notification, a link) */
+  {const hh=(location.hash.match(/#(wc|q|exp|pay)/)||[])[1];if(TM.pref&&TM.pref.mode&&hh&&TM.pref.mode!==hh){TM.pref=null;try{sessionStorage.removeItem("svs-tpref")}catch(_){}}}
   const want=(location.hash.match(/#(wc|q|exp|pay)/)||[])[1]||(TM.pref&&TM.pref.mode);TM.tab=want==="q"&&tmCanQ()?"q":want==="wc"&&tmCanWc()?"wc":want==="exp"?"exp":want==="pay"?"pay":tmCanWc()?"wc":"q";
   tmSubscribe();tmRender();if(tmCanQ())tmLoadPeople();
   if(TM.pref&&TM.pref.mode==="q"&&tmCanQ())tmQOpen("",TM.pref);

@@ -4,12 +4,12 @@
 if(/[?&]ui=/.test(q))try{history.replaceState(null,"",location.pathname+q.replace(/([?&])ui=[a-z]*&?/,"$1").replace(/[?&]$/,"")+location.hash)}catch(e){}
 /* a design file that does not arrive (weak network) must never leave a half-drawn page: the classic design, which needs no extra file, opens for the next 10 minutes */
 window.ghFail=function(f){if(!h.classList.contains("gh"))return;try{S.setItem("ghX",Date.now());(window.__svErr||[]).push("ghar file: "+f)}catch(e){}location.reload()};
-var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"owner"!=="all")||/[?&]sync=1/.test(q)||Date.now()-(+S.getItem("ghX")||0)<6e5)return;if(!(window.CSS&&CSS.supports&&CSS.supports("selector(:has(a))")&&CSS.supports("color","color-mix(in srgb,red,blue)")))return;/* an old browser cannot draw this design: classic stays */h.classList.add("gh");try{if(window.top===window&&!S.getItem("ghS"))h.classList.add("gh-sp")}catch(e){}h.dataset.room="sales";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
+var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"all"!=="all")||/[?&]sync=1/.test(q)||Date.now()-(+S.getItem("ghX")||0)<6e5)return;if(!(window.CSS&&CSS.supports&&CSS.supports("selector(:has(a))")&&CSS.supports("color","color-mix(in srgb,red,blue)")))return;/* an old browser cannot draw this design: classic stays */h.classList.add("gh");try{if(window.top===window&&!S.getItem("ghS"))h.classList.add("gh-sp")}catch(e){}h.dataset.room="sales";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
 /* safety net: if the new design cannot start in 9 seconds, the classic one opens by itself */
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 <script id="svFresh">/* ===== The newest app by itself: the page looks at a tiny file (ver.json). When a newer version is live and nobody is in the middle of something, it opens again once.
    Never while a form, camera, drawer or quotation is open, never in the background, never twice for the same version within 20 minutes. ===== */
-(function(){const ME=window.SV_VER="a2412b6300",U="../ver.json",T0=Date.now();
+(function(){const ME=window.SV_VER="1d612b5b15",U="../ver.json",T0=Date.now();
 if(window.__SVS_SERVER||window.top!==window||/[?&]sync=1/.test(location.search)||!/^https?:/.test(location.protocol))return;
 let nv="",act=0,hid=0,back=0;["pointerdown","keydown","input","touchmove","wheel"].forEach(t=>addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true}));
 const open=d=>!!d.querySelector("#mask.on,.mask.on,#sheetRoot>*,.gx-dw,[data-tmq],video,.camov,dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement||{}).tagName||"");
@@ -351,7 +351,7 @@ html[data-os=light] .os-arc{stroke:#d9b35c!important;filter:drop-shadow(0 0 6px 
 @media (max-width:360px){.os-ring{width:110px;height:110px}.os-st b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.os-spin{animation:none}}
 </style>
-<link id="ghCss" rel="stylesheet" href="../ghar/ghar.css?v=cf119cf9" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="../ghar/skin.css?v=40db7a6c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="../ghar/rang.css?v=b141fe98" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="../ghar/form.css?v=4375656d" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
+<link id="ghCss" rel="stylesheet" href="../ghar/ghar.css?v=e8341f4e" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="../ghar/skin.css?v=49ed140c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="../ghar/rang.css?v=b7742091" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="../ghar/form.css?v=90e3cbf0" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
 <script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>
 </head><body>
 <!--ghsp--><div id="ghSplash" class="no-ic"><i class="m l"></i><i class="m r"></i><div class="c"><img src="../ghar/img/emblem.webp" width="116" height="108" alt="SV Screens"><b>SV SCREENS</b><span>Luxury crafted protection</span></div></div><!--/ghsp-->
@@ -5721,8 +5721,8 @@ function rcOpenForJob(j,type){type=type||(j.status==="done"?"final":"order");con
 function rcFromJob(j,type){const d=rcNew0(type||(j.status==="done"?"final":"order"),LS.get("rcExec",{n:"",p:""}));const mo=j.kind==="order"?jobMoney(j):{got:0};
   const vAdj=j.kind==="order"?visitAdjOf(j.id):0;
   Object.assign(d,{customer:j.customer,phone:j.phone||"",addr:j.address||"",iDate:j.dueDate||"",mDate:j.orderDate||today(),notes:j.details||"",jobId:j.id,recv:mo.got-vAdj?plain(mo.got-vAdj).replace(/\.00$/,""):"",visit:vAdj?plain(vAdj).replace(/\.00$/,""):""});rcSetSeries(d);
-  const qs=icSrc(j),qq=qs&&qs.type==="quote"&&qs.convertedJobId===j.id?qs:[...rcRecs.values()].find(x=>x.convertedJobId===j.id&&x.type==="quote");const adv=d.type==="final"?rcForJob(j,"order"):null;const q0=adv||qq;if(q0){const keep={...d};Object.assign(d,JSON.parse(JSON.stringify({band:q0.band,rows:q0.rows,mBy:q0.mBy,mDate:q0.mDate,notes:q0.notes,inst:q0.inst,trans:q0.trans,extras:q0.extras,addr:q0.addr||keep.addr,phone:q0.phone||keep.phone})));if(qq)d.qRef={no:rcLabel(qq),date:qq.date};
-    const s=j.saleId?entries.get(j.saleId):null;const val=(s?s.amount:(j.value||0))-vAdj;const C=rcCalc({...d,disc:""});const bf=C.goods+C.inst+C.trans-C.visit;d.disc=val&&bf>val?plain(bf-val).replace(/\.00$/,""):"";[d.rem1,d.rem2]=rcAutoRem(d);return d}
+  const qs=icSrc(j),qq=qs&&qs.type==="quote"&&qs.convertedJobId===j.id?qs:[...rcRecs.values()].find(x=>x.convertedJobId===j.id&&x.type==="quote");const adv=d.type==="final"?rcForJob(j,"order"):null;const q0=adv||qq;if(q0){const keep={...d};Object.assign(d,JSON.parse(JSON.stringify({band:q0.band,rows:q0.rows,mBy:q0.mBy,mDate:q0.mDate,notes:q0.notes,inst:q0.inst,trans:q0.trans,sil:q0.sil,extras:q0.extras,addr:q0.addr||keep.addr,phone:q0.phone||keep.phone})));if(qq)d.qRef={no:rcLabel(qq),date:qq.date};
+    const s=j.saleId?entries.get(j.saleId):null;const val=(s?s.amount:(j.value||0))-vAdj;const C=rcCalc({...d,disc:""});const bf=C.goods+C.inst+C.trans+(C.sil||0)-C.visit;d.disc=val&&bf>val?plain(bf-val).replace(/\.00$/,""):"";[d.rem1,d.rem2]=rcAutoRem(d);return d}
   const rows=(j.items||[]).map(x=>{const m=String(x.size||"").match(/([\d.]+)\s*[x×*]\s*([\d.]+)\s*(cm|mm|in|inch|ft|")?/i);let w="",h="";if(m){let a=+m[1],b=+m[2];const u=(m[3]||"cm").toLowerCase();const f=u==="mm"?0.1:u.startsWith("in")||u==='"'?2.54:u==="ft"?30.48:1;w=String(Math.round(a*f*10)/10);h=String(Math.round(b*f*10)/10)}
     return {d:String(x.desc||"").toUpperCase(),loc:"",col:"WHITE / BLACK",w,h,q:String(x.qty||1),r:x.rate!=null?plain(x.rate).replace(/\.00$/,""):""}});
   if(rows.length)d.rows=rows;const s=j.saleId?entries.get(j.saleId):null;const val=s?s.amount:(j.value||0);
@@ -5807,7 +5807,7 @@ function renderRc(){
       const a=ev.target.dataset.rc,rr=ev.target.dataset.rr;
       if(a){rc[a]=ev.target.value;if(a==="rem1"||a==="rem2")rc.remEdited=true;else upd();return}
       if(rr){const [i,f]=rr.split("|");rc.rows[+i][f]=ev.target.value;if(f==="d"){rc.rows[+i].min=undefined}const l=document.getElementById("rcl_"+i);if(l)l.innerHTML=rcLine(rc.rows[+i]);if(f!=="a"){const ai=document.querySelector(`[data-rr="${i}|a"]`);const c=rcRowCalc(rc.rows[+i]);if(ai)ai.placeholder=c.auto?c.auto.toFixed(2):"auto"}upd();return}
-      if(ev.target.id==="rc_final"){const v=toPaise(ev.target.value);if(v>0){const C=rcCalc({...rc,disc:""});const dd=C.goods+C.inst+C.trans-C.visit-Math.round(v/(1+(C.gstPct||0)/100));rc.disc=dd>0?plain(dd).replace(/\.00$/,""):"";const di=sb.querySelector('[data-rc="disc"]');if(di)di.value=rc.disc;upd()}}});
+      if(ev.target.id==="rc_final"){const v=toPaise(ev.target.value);if(v>0){const C=rcCalc({...rc,disc:""});const dd=C.goods+C.inst+C.trans+(C.sil||0)-C.visit-Math.round(v/(1+(C.gstPct||0)/100));rc.disc=dd>0?plain(dd).replace(/\.00$/,""):"";const di=sb.querySelector('[data-rc="disc"]');if(di)di.value=rc.disc;upd()}}});
     sb.addEventListener("change",ev=>{if(ev.target.id==="rc_stamp")rc.stamp=ev.target.checked;
       if(ev.target.dataset.rc==="date"){if(rc.os&&!(rc.jobId&&jobs.get(rc.jobId))&&!rc.id&&fyOf(rc.date)!==rc.fyL){rc.os=0;rcSetSeries(rc)}if(rc.type==="quote"&&/^QUOTATION VALID/.test(rc.rem1||""))[rc.rem1,rc.rem2]=rcAutoRem(rc);rer()}
       if(ev.target.dataset.rc==="recv"||ev.target.dataset.rc==="visit"){rer();return}
@@ -5879,7 +5879,7 @@ async function rcPreview(){const el=document.getElementById("rcPrev");if(!el)ret
 /* receipt / quotation edit -> linked order (job) bhi update ho */
 
 /* quotation badli -> uska order receipt bhi wahi items/rate le (number, advance, date order wale hi rahenge) */
-const RC_COPY=["extras","storm","gstPct","bank","customer","phone","addr","gstin","band","rows","notes","inst","trans","visit","disc","mBy","exec","execPhone","iDate","mDate","stamp"];
+const RC_COPY=["extras","storm","gstPct","bank","customer","phone","addr","gstin","band","rows","notes","inst","trans","sil","visit","disc","mBy","exec","execPhone","iDate","mDate","stamp"];
 async function rcCopyToOrderRc(q,orc){const u={};for(const f of RC_COPY)if(q[f]!==undefined&&JSON.stringify(q[f])!==JSON.stringify(orc[f]))u[f]=JSON.parse(JSON.stringify(q[f]));
   if(!Object.keys(u).length)return orc;const n={...orc,...u};if(!n.remEdited)[n.rem1,n.rem2]=rcAutoRem(n);const C=rcCalc(n);n.totals={goods:C.goods,grand:C.grand,recv:C.recv,due:C.due,area:C.area};n.updatedAt=new Date().toISOString();
   const doc={...n};delete doc.id;await db.collection("receipts").doc(orc.id).set(doc);rcRecs.set(orc.id,n);return n}
@@ -6345,7 +6345,7 @@ function openConvert(rid){
   const mapMode=(m,h)=>{m=m||"Cash";if(m==="Cash")return "Cash";const B=bankList(h);if(B.length){const want=rcBank(q)==="cur"?/yes/i:/au\b|au bank/i;return B.find(b=>want.test(b))||B[0]}return m==="Cheque"?"Bank":m};
   const autoAdv=C0.recv>0;
   const st={chq:!!q0.chq,value:plain(C0.grand).replace(/\.00$/,""),adv:C0.recv?plain(C0.recv).replace(/\.00$/,""):"",mode:mapMode((q.modes||[])[0],qHok),holder:qHok,autoAdv,split:null,payDate:q.payDate||today(),ref:q.ref||"",iDate:q.iDate&&q.iDate>=today()?q.iDate:addDay(today(),7),account:rcGuessAccount(q),source:rcGuessDealer(q)?"Dealer":"Direct",dealer:(rcGuessDealer(q)||{}).dealer||"",makeRc:!isOrderRc};
-  const gm=1+(C0.gstPct||0)/100;const body=()=>{const v=toPaise(st.value)||0,a=toPaise(st.adv)||0,fullEx=C0.goods+C0.inst+C0.trans-C0.visit,full=Math.round(fullEx*gm),cl=clientOf({account:st.account,partyKey:key(st.source==="Dealer"?st.dealer:q.customer)});
+  const gm=1+(C0.gstPct||0)/100;const body=()=>{const v=toPaise(st.value)||0,a=toPaise(st.adv)||0,fullEx=C0.goods+C0.inst+C0.trans+(C0.sil||0)-C0.visit,full=Math.round(fullEx*gm),cl=clientOf({account:st.account,partyKey:key(st.source==="Dealer"?st.dealer:q.customer)});
     return `<div class="cvhead"><div><span class="billno">${q.type==="quote"?"Quotation":"Receipt"} ${esc(rcLabel(q))}</span><div style="margin-top:6px"><b>${esc(q.customer)}</b></div><div class="sub">${C0.rows.length} item · ${C0.area.toFixed(2)} sq.ft · ${rcDate(q.date)}</div></div><div class="clamt">${fmt(C0.grand)}<span class="sub">quotation total</span></div></div>
     ${(()=>{const ex=q.type==="quote"&&openOrderFor(q);if(!ex)return `<div class="infobox" style="margin:10px 0">Customer ne kuch badlav bola hai? Pehle <button type="button" class="linkbtn" data-cvedit="1">✎ quotation edit karo</button>, phir convert karo.</div>`;const mo=jobMoney(ex);
       return `<div class="warnbox" style="margin:10px 0"><b>⚠ Is customer ka order pehle se chal raha hai:</b> ${esc(billNo(ex.id))} · ${esc(ex.customer)} · ${fmt(mo.gross||ex.value||0)}${mo.got?` · advance ${fmt(mo.got)} mila`:""}.<br>Agar ye usi order ka badlav hai (size / item / rate badla) to <b>naya order mat banao</b>, purana hi update karo. Advance aur order number wahi rahenge.
@@ -6380,7 +6380,7 @@ function openConvert(rid){
     });
     if(q.type==="quote"&&openOrderFor(q)){const g=r.querySelector("#cvGo");g.textContent="➕ Phir bhi naya order banao";g.classList.add("ghost")}
     r.querySelector("#cvGo").onclick=async()=>{
-      const v=toPaise(st.value),a=toPaise(st.adv)||0,full=Math.round((C0.goods+C0.inst+C0.trans-C0.visit)*gm);
+      const v=toPaise(st.value),a=toPaise(st.adv)||0,full=Math.round((C0.goods+C0.inst+C0.trans+(C0.sil||0)-C0.visit)*gm);
       if(!(v>0))return toast("Final order value daalo",true);if(v>full)return toast("Value quotation se zyada hai. Pehle quotation edit karo.",true);
       if(a>v)return toast("Advance order value se zyada nahi ho sakta",true);if(st.chq&&a)return toast("Cancelled cheque chuna hai, to advance khaali rakho",true);if(!st.iDate)return toast("Installation date chuno",true);
       if(st.source==="Dealer"&&!st.dealer.trim())return toast("Dealer ka naam daalo",true);
@@ -6404,7 +6404,7 @@ function openConvert(rid){
         if(isOrderRc){await db.collection("receipts").doc(q0.id).update({jobId:ref.id,status:"converted",convertedJobId:ref.id,convertedAt:now});rcRecs.set(q0.id,{...q0,jobId:ref.id,status:"converted",convertedJobId:ref.id,convertedAt:now})}
         else{
           if(st.makeRc){nr=JSON.parse(JSON.stringify(q0));delete nr.id;delete nr.status;delete nr.convertedJobId;Object.assign(nr,{type:"order",os:1,fyL:ofy,no:String(doc.ordNo),qRef:{no:rcLabel(q0),date:q0.date},date:today(),chq:!!st.chq,recv:a?plain(a).replace(/\.00$/,""):"",modes:[...new Set((parts||[{mode:st.mode}]).map(p=>p.mode))].filter(()=>a>0),ref:st.ref,payDate:a?od:"",iDate:st.iDate,term:"",remEdited:false,jobId:ref.id,quoteRef:q0.id,stamp:true});
-            const base=rcCalc({...nr,disc:""});const bf=base.goods+base.inst+base.trans-base.visit,vEx=Math.round(v/gm);nr.disc=bf-vEx>0?plain(bf-vEx).replace(/\.00$/,""):"";[nr.rem1,nr.rem2]=rcAutoRem(nr);
+            const base=rcCalc({...nr,disc:""});const bf=base.goods+base.inst+base.trans+(base.sil||0)-base.visit,vEx=Math.round(v/gm);nr.disc=bf-vEx>0?plain(bf-vEx).replace(/\.00$/,""):"";[nr.rem1,nr.rem2]=rcAutoRem(nr);
             const C=rcCalc(nr);const rd={...nr,totals:{goods:C.goods,grand:C.grand,recv:C.recv,due:C.due,area:C.area},createdAt:now,updatedAt:now,byId:myId||""};const rr=db.collection("receipts").doc();await rr.set(rd);nr.id=rr.id;rcRecs.set(rr.id,{...rd,id:rr.id});
             }
           await db.collection("receipts").doc(q0.id).update({status:"converted",convertedJobId:ref.id,convertedAt:now,convertedRcId:nr?nr.id:""});rcRecs.set(q0.id,{...q0,status:"converted",convertedJobId:ref.id,convertedAt:now,convertedRcId:nr?nr.id:""});
@@ -8976,6 +8976,8 @@ main.addEventListener("change",async e=>{const t=e.target;
   if(TM.kind==="factory"){main.innerHTML=`<div class="card"><h3>Not available</h3><p class="sub">These tools are for the installation and sales teams.</p><a class="btn" href="../">Back to app</a></div>`;return}
   {const full=String((TM.prof&&TM.prof.name)||TM.name).toUpperCase();const f1=key(full.replace(/^TEAM\s+/,"")).split(" ")[0];TM.mb=MB_DEFAULT.find(n=>key(n).split(" ")[0]===f1)||full}
   try{TM.pref=JSON.parse(sessionStorage.getItem("svs-tpref")||"null")}catch(_){}
+  /* details kept from an earlier visit must not open that form when another page was asked for (a notification, a link) */
+  {const hh=(location.hash.match(/#(wc|q|exp|pay)/)||[])[1];if(TM.pref&&TM.pref.mode&&hh&&TM.pref.mode!==hh){TM.pref=null;try{sessionStorage.removeItem("svs-tpref")}catch(_){}}}
   const want=(location.hash.match(/#(wc|q|exp|pay)/)||[])[1]||(TM.pref&&TM.pref.mode);TM.tab=want==="q"&&tmCanQ()?"q":want==="wc"&&tmCanWc()?"wc":want==="exp"?"exp":want==="pay"?"pay":tmCanWc()?"wc":"q";
   tmSubscribe();tmRender();if(tmCanQ())tmLoadPeople();
   if(TM.pref&&TM.pref.mode==="q"&&tmCanQ())tmQOpen("",TM.pref);
@@ -9205,5 +9207,5 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
 }
 })();
 }/*gh-guard*/</script>
-<!--ghar--><script src="../ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="../ghar/ghar.js?v=82ed9707" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="../ghar/kaam.js?v=362a952c" onerror="window.ghFail&&ghFail('kaam.js')"></script><script src="../ghar/baaki.js?v=bc7a023b" onerror="window.ghFail&&ghFail('baaki.js')"></script><script src="../ghar/lekha.js?v=8a56a673" onerror="window.ghFail&&ghFail('lekha.js')"></script><script src="../ghar/form.js?v=369a070d" onerror="window.ghFail&&ghFail('form.js')"></script><script src="../ghar/steps.js?v=d2e315f7" onerror="window.ghFail&&ghFail('steps.js')"></script><!--/ghar-->
+<!--ghar--><script src="../ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="../ghar/ghar.js?v=3f3c5563" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="../ghar/kaam.js?v=362a952c" onerror="window.ghFail&&ghFail('kaam.js')"></script><script src="../ghar/baaki.js?v=bc7a023b" onerror="window.ghFail&&ghFail('baaki.js')"></script><script src="../ghar/lekha.js?v=8a56a673" onerror="window.ghFail&&ghFail('lekha.js')"></script><script src="../ghar/form.js?v=369a070d" onerror="window.ghFail&&ghFail('form.js')"></script><script src="../ghar/steps.js?v=d2e315f7" onerror="window.ghFail&&ghFail('steps.js')"></script><!--/ghar-->
 </body></html>

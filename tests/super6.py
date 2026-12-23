@@ -32,7 +32,7 @@ with sync_playwright() as p:
     print("ISTEP:",pg.locator(".istep").count(),"MATNO:",pg.locator(".matno").count(),pg.inner_text(".istepl") if pg.locator(".istepl").count() else "");shot(pg,"s6_install")
     # discount approval in team.html (owner)
     pg.evaluate("localStorage.removeItem('__fakeuser')");as_user(pg,"govind");pg.goto(ORIGIN+"lekha/team.html#q");pg.reload();pg.wait_for_timeout(3500)
-    print("GOVIND PILL:",pg.inner_text(".tmpill").strip() if pg.locator(".tmpill").count() else "none")
+    print("GOVIND PILL:",pg.locator(".tmpill,.gx-qc .gx-p").first.inner_text().strip() if pg.locator(".tmpill,.gx-qc .gx-p").count() else "none")
     pg.click("[data-tmqpdf]");pg.wait_for_timeout(600);print("PDF BLOCKED:",pg.evaluate("document.body.innerText.includes('owner approval ke baad')"))
     as_user(pg,"owner");pg.goto(ORIGIN+"lekha/team.html#q");pg.reload();pg.wait_for_timeout(3500)
     print("OWNER BTN:",pg.locator("[data-tmqdisc]").count())

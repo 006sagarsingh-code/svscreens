@@ -92,3 +92,5 @@ html.gh .gx-mapv .gx-mtb{margin-bottom:12px}
 html.gh .gx-row.st{font-size:inherit;font-weight:430;border-radius:0;padding:13px 14px;background:var(--surface);color:var(--ink)}
 /* narrow phone or large system text: the name takes two lines, never slides under the buttons */
 html.gh .gx-mark b{white-space:normal;min-width:0;max-width:max-content}
+/* last line on purpose: a file that arrives cut off has no mark, then the classic design opens (ghar.js) */
+html.gh{--okC:1}

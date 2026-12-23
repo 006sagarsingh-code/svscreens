@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.evaluate("window.__L.backButton({canGoBack:false})");pg.wait_for_timeout(500);print("after back JOPEN:",pg.evaluate("JOPEN"),"exit:",pg.evaluate("window.__exit"))
     pg.evaluate("window.__L.backButton({canGoBack:false})");pg.wait_for_timeout(300);print("1st root back exit:",pg.evaluate("window.__exit"),"toast:",pg.evaluate("[...document.querySelectorAll('div')].some(d=>/phir se back/.test(d.textContent))"))
     pg.evaluate("window.__L.backButton({canGoBack:false})");pg.wait_for_timeout(300);print("2nd root back exit:",pg.evaluate("window.__exit"))
-    pg.evaluate("document.querySelector('[data-tt=me]').click()");pg.wait_for_timeout(500);print("lock toggle:",pg.evaluate("!!document.getElementById('lkTg')&&document.getElementById('lkTg').textContent"));shot(pg,"60_profile_lock")
+    pg.evaluate("(document.querySelector('[data-tt=me]')||document.querySelector('[data-gh=\"ttab:me\"]')).click()");pg.wait_for_timeout(500);print("lock toggle:",pg.evaluate("!!document.getElementById('lkTg')&&document.getElementById('lkTg').textContent"));shot(pg,"60_profile_lock")
     # pause >60s simulation
     pg.evaluate("window.__L.appStateChange({isActive:false})");print("ss:",pg.evaluate("JSON.stringify(sessionStorage)"));pg.evaluate("sessionStorage.setItem('svs-paused',String(Date.now()-120000));window.__L.appStateChange({isActive:true})");pg.wait_for_timeout(400);print("relock after 2 min:",pg.evaluate("!!document.getElementById('svLock')"),pg.evaluate("JSON.stringify(sessionStorage)"))
     pg.wait_for_timeout(1500)

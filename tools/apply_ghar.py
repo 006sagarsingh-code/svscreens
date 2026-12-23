@@ -4,7 +4,7 @@ import re, pathlib, hashlib
 T = pathlib.Path(__file__).resolve().parent; W = T.parent / "web"; G = W / "ghar"
 # who gets the new design without choosing it: "owner" = nobody is switched by surprise, the owner finds a picture card on his classic home; "all" = everyone.
 # A choice made on a phone (localStorage svUI, ?ui=ghar / ?ui=classic) always wins.
-ROLLOUT = "owner"
+ROLLOUT = "all"
 def v(*names): return hashlib.sha1(b"".join((G / n).read_bytes() for n in names)).hexdigest()[:8]
 
 EARLY = '''<script id="ghEarly">(function(){try{var h=document.documentElement,q=location.search,L=localStorage,S=sessionStorage;if(/[?&]ui=classic/.test(q))L.setItem("svUI","classic");if(/[?&]ui=ghar/.test(q)){L.setItem("svUI","ghar");S.removeItem("ghX")}

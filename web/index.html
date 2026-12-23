@@ -6,12 +6,12 @@
 if(/[?&]ui=/.test(q))try{history.replaceState(null,"",location.pathname+q.replace(/([?&])ui=[a-z]*&?/,"$1").replace(/[?&]$/,"")+location.hash)}catch(e){}
 /* a design file that does not arrive (weak network) must never leave a half-drawn page: the classic design, which needs no extra file, opens for the next 10 minutes */
 window.ghFail=function(f){if(!h.classList.contains("gh"))return;try{S.setItem("ghX",Date.now());(window.__svErr||[]).push("ghar file: "+f)}catch(e){}location.reload()};
-var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"owner"!=="all")||/[?&]sync=1/.test(q)||Date.now()-(+S.getItem("ghX")||0)<6e5)return;if(!(window.CSS&&CSS.supports&&CSS.supports("selector(:has(a))")&&CSS.supports("color","color-mix(in srgb,red,blue)")))return;/* an old browser cannot draw this design: classic stays */h.classList.add("gh");try{if(window.top===window&&!S.getItem("ghS"))h.classList.add("gh-sp")}catch(e){}h.dataset.room="ghar";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
+var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"all"!=="all")||/[?&]sync=1/.test(q)||Date.now()-(+S.getItem("ghX")||0)<6e5)return;if(!(window.CSS&&CSS.supports&&CSS.supports("selector(:has(a))")&&CSS.supports("color","color-mix(in srgb,red,blue)")))return;/* an old browser cannot draw this design: classic stays */h.classList.add("gh");try{if(window.top===window&&!S.getItem("ghS"))h.classList.add("gh-sp")}catch(e){}h.dataset.room="ghar";var m=L.getItem("svOS")||"auto",t=new Date(),x=t.getHours()+t.getMinutes()/60;h.dataset.os=h.dataset.theme=m==="auto"?(x>=6.3&&x<18.3?"light":"dark"):m;
 /* safety net: if the new design cannot start in 9 seconds, the classic one opens by itself */
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 <script id="svFresh">/* ===== The newest app by itself: the page looks at a tiny file (ver.json). When a newer version is live and nobody is in the middle of something, it opens again once.
    Never while a form, camera, drawer or quotation is open, never in the background, never twice for the same version within 20 minutes. ===== */
-(function(){const ME=window.SV_VER="a2412b6300",U="ver.json",T0=Date.now();
+(function(){const ME=window.SV_VER="1d612b5b15",U="ver.json",T0=Date.now();
 if(window.__SVS_SERVER||window.top!==window||/[?&]sync=1/.test(location.search)||!/^https?:/.test(location.protocol))return;
 let nv="",act=0,hid=0,back=0;["pointerdown","keydown","input","touchmove","wheel"].forEach(t=>addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true}));
 const open=d=>!!d.querySelector("#mask.on,.mask.on,#sheetRoot>*,.gx-dw,[data-tmq],video,.camov,dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement||{}).tagName||"");
@@ -535,7 +535,7 @@ html[data-os=light] .os-arc{stroke:#d9b35c!important;filter:drop-shadow(0 0 6px 
 @media (max-width:360px){.os-ring{width:110px;height:110px}.os-st b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.os-spin{animation:none}}
 </style>
-<link id="ghCss" rel="stylesheet" href="ghar/ghar.css?v=cf119cf9" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="ghar/skin.css?v=40db7a6c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="ghar/rang.css?v=b141fe98" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="ghar/form.css?v=4375656d" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
+<link id="ghCss" rel="stylesheet" href="ghar/ghar.css?v=e8341f4e" onerror="window.ghFail&&ghFail('css')"><link rel="stylesheet" href="ghar/skin.css?v=49ed140c" onerror="window.ghFail&&ghFail('skin')"><link rel="stylesheet" href="ghar/rang.css?v=b7742091" onerror="window.ghFail&&ghFail('rang')"><link rel="stylesheet" href="ghar/form.css?v=90e3cbf0" onerror="window.ghFail&&ghFail('form')"><style id="ghBoot">html.gh{background:#f3f1ec}html.gh[data-os="dark"]{background:#131210}html.gh:not(.gh-on) body{visibility:hidden}#ghSplash{display:none}html.gh-sp #ghSplash{display:grid;visibility:visible;position:fixed;inset:0;z-index:2147482000;background:#15130f;place-items:center}</style>
 <script id="ghOff">if(document.documentElement.classList.contains("gh")){var _s=document.getElementById("svlux");if(_s)_s.media="not all"}</script>
 </head>
 <body>
@@ -3830,6 +3830,6 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
 }
 })();
 }/*gh-guard*/</script>
-<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=82ed9707" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=9f0e7ded" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=50e43c04" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=369a070d" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
+<!--ghar--><script src="ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="ghar/ghar.js?v=3f3c5563" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="ghar/team.js?v=9f0e7ded" onerror="window.ghFail&&ghFail('team.js')"></script><script src="ghar/field.js?v=061273ec" onerror="window.ghFail&&ghFail('field.js')"></script><script src="ghar/form.js?v=369a070d" onerror="window.ghFail&&ghFail('form.js')"></script><!--/ghar-->
 </body>
 </html>
