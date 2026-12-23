@@ -1221,18 +1221,24 @@ function rsTxt(p){const a=Math.abs(p||0),r=Math.floor(a/100),pp=a%100;return (p<
 function rsDC(p){return !p?"Rs. 0":rsTxt(Math.abs(p))+(p>0?" Dr":" Cr")}
 function fmtDC(p){return !p?fmt(0):fmt(Math.abs(p))+(p>0?" Dr":" Cr")}
 let jspdfP=null,logoPngP=null;
-function loadJsPDF(){if(!jspdfP)jspdfP=loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js").then(()=>{if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("nolib");return window.jspdf.jsPDF}).catch(e=>{jspdfP=null;throw e});return jspdfP}
+function loadJsPDF(){if(!jspdfP)jspdfP=loadScript("../lib/jspdf.umd.min.js").catch(()=>loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")).then(()=>{if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("nolib");return window.jspdf.jsPDF}).catch(e=>{jspdfP=null;throw e});return jspdfP}
 function logoPNG(){if(!logoPngP)logoPngP=(async()=>{const img=new Image();img.src=LOGO_FULL;await img.decode();const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext("2d").drawImage(img,0,0);return c.toDataURL("image/png")})().catch(()=>null);return logoPngP}
 function mergeExtra(lines){const out=[];for(const x of lines){const p=out[out.length-1];const e=x.e;
   if(p&&e&&e.type==="receipt"&&e.extraOf&&!e.jobId&&p.e&&p.e.type==="receipt"&&p.e.jobId===e.extraOf&&p.e.date===e.date&&!p.dr&&!x.dr){p.extras=(p.extras||[]).concat([e]);p.cr+=x.cr;p.bal=x.bal;p.partBase=p.partBase||p.part;p.part=p.partBase+` · total ${fmt(p.cr)}: ${fmt(p.e.amount)} bill me + ${fmt(p.extras.reduce((a,z)=>a+z.amount,0))} advance (extra) khate me`;continue}
   out.push({...x})}return out}
+let stFontP=null;
+/* the quotation's own fonts, so a statement looks like it comes from the same house. If they do not arrive, the plain fonts stay */
+function stFonts(){if(!stFontP)stFontP=Promise.all(["inter-400.ttf","inter-700.ttf","cormorant-700.ttf"].map(async n=>{const r=await fetch("rcpt/"+n);if(!r.ok)throw new Error("font "+n);const b=new Uint8Array(await r.arrayBuffer());let x="";for(let i=0;i<b.length;i+=32768)x+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(x)})).catch(()=>{stFontP=null;return null});return stFontP}
 async function clientPdf(c,P){
   /* Layout v2 (16 Dec 2026): ek mahina = ek statement · har jagah ek hi Amount Due (ledger) · staff notes bahar · columns fixed width, kuch nahi chipakta */
   const J=await loadJsPDF();const L=clientLedger(c,P.from,P.to);const doc=new J({unit:"mm",format:"a4"});
   const W=210,H=297,M=14,CW=W-2*M,PAD=2.4,gold=[163,122,31],gold2=[201,162,79],ink=[27,24,17],mut=[105,98,82],line=[226,218,200],soft=[248,245,238],pos=[29,128,74],neg=[180,55,40];
-  const cl=t=>String(t==null?"":t).replace(/₹/g,"Rs. ").replace(/[−–—]/g,"-").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x00-\xFF·]/g,"");
+  const FB=await stFonts();let U=false;if(FB)try{[["Inter","normal"],["Inter","bold"],["Cormorant","bold"]].forEach(([f,st],i)=>{const n=f+st+".ttf";doc.addFileToVFS(n,FB[i]);doc.addFont(n,f,st)});U=true}catch(_){U=false}
+  const cl=t=>{const x=String(t==null?"":t).replace(/[−–—]/g,"-").replace(/[‘’]/g,"'").replace(/[“”]/g,'"');return U?x.replace(/Rs\. ?/g,"₹").replace(/[^\x20-\x7E\u00A0-\u00FF·₹]/g,""):x.replace(/₹/g,"Rs. ").replace(/[^\x00-\xFF·]/g,"")};
   const T=(t,x,yy,o)=>doc.text(Array.isArray(t)?t.map(cl):cl(t),x,yy,o||{});
-  const F=(st,sz,col)=>{doc.setFont("helvetica",st);doc.setFontSize(sz);doc.setTextColor(...(col||ink))};
+  const F=(st,sz,col)=>{doc.setFont(U?"Inter":"helvetica",st);doc.setFontSize(sz);doc.setTextColor(...(col||ink))};
+  /* spaced capitals of the brand; cs = space between the letters in mm */
+  const S=(t,x,yy,sz,col,cs,right)=>{doc.setFont(U?"Cormorant":"helvetica","bold");doc.setFontSize(sz);doc.setTextColor(...col);const w=doc.getTextWidth(t)+(t.length-1)*cs;doc.text(t,right?x-w:x,yy,{charSpace:cs})};
   const R=p=>rsTxt(p);const RD=p=>rsDC(p);
   const K="cl:"+c.id;const OW=orderWise(K).filter(x=>x.st!=="cx");
   const dOf=x=>String(x.j.doneAt||x.j.dueDate||"").slice(0,10);
@@ -1250,21 +1256,23 @@ async function clientPdf(c,P){
   const need=(h,again)=>{if(y+h>H-20){doc.addPage();contHead();if(again)again()}};
   const sect=(t,sub)=>{need(40);y+=2;F("bold",10.5,ink);T(t.toUpperCase(),M,y);if(sub){F("normal",7.6,mut);T(sub,W-M,y,{align:"right"})}y+=2.2;doc.setDrawColor(...gold);doc.setLineWidth(0.6);doc.line(M,y,M+18,y);y+=4.5};
   /* table: fixed column widths (sum = CW), equal cell padding, wrapped text, amounts right-aligned on one line */
-  const table=(cols,rows)=>{const hh=8;const fs=7.6,lh=3.45;
-    const head=()=>{doc.setFillColor(...ink);doc.rect(M,y,CW,hh,"F");F("bold",7.4,[255,255,255]);let x=M;cols.forEach(cn=>{T(cn.t,cn.a==="r"?x+cn.w-PAD:x+PAD,y+5.2,{align:cn.a==="r"?"right":"left"});x+=cn.w});y+=hh};
+  const table=(cols,rows)=>{const hh=8;const fs=U?7.2:7.6,fs2=U?6.5:6.9,lh=3.45;
+    const head=()=>{doc.setFillColor(...ink);doc.rect(M,y,CW,hh,"F");F("bold",U?7:7.4,[255,255,255]);let x=M;cols.forEach(cn=>{T(cn.t,cn.a==="r"?x+cn.w-PAD:x+PAD,y+5.2,{align:cn.a==="r"?"right":"left"});x+=cn.w});y+=hh};
     need(hh+12);head();
-    rows.forEach((rw,ri)=>{const cells=cols.map((cn,i)=>{const v=rw.c[i];F((rw.b&&rw.b.includes(i))||rw.bold?"bold":"normal",fs);return String(v==null?"":v).split("\n").flatMap((part,pi)=>{F(pi&&cn.sub?"normal":((rw.b&&rw.b.includes(i))||rw.bold?"bold":"normal"),pi&&cn.sub?6.9:fs);return cn.a==="r"?[cl(part)]:doc.splitTextToSize(cl(part),cn.w-2*PAD)})});
+    rows.forEach((rw,ri)=>{const cells=cols.map((cn,i)=>{const v=rw.c[i];F((rw.b&&rw.b.includes(i))||rw.bold?"bold":"normal",fs);return String(v==null?"":v).split("\n").flatMap((part,pi)=>{F(pi&&cn.sub?"normal":((rw.b&&rw.b.includes(i))||rw.bold?"bold":"normal"),pi&&cn.sub?fs2:fs);return cn.a==="r"?[cl(part)]:doc.splitTextToSize(cl(part),cn.w-2*PAD)})});
       const h=Math.max(...cells.map(x=>x.length))*lh+2*PAD+0.6;
       need(h,head);if(rw.fill)(doc.setFillColor(...rw.fill),doc.rect(M,y,CW,h,"F"));
       let x=M;cols.forEach((cn,i)=>{const bold=(rw.b&&rw.b.includes(i))||rw.bold;const lines=cells[i];const firstN=cn.sub?String(rw.c[i]==null?"":rw.c[i]).split("\n")[0]:null;
         let ny=y+PAD+2.9;const n0=cn.sub?(cn.a==="r"?1:doc.splitTextToSize(cl(firstN),cn.w-2*PAD).length):lines.length;
-        lines.forEach((ln,li)=>{const isSub=cn.sub&&li>=n0;F(isSub?"normal":(bold?"bold":"normal"),isSub?6.9:fs,isSub?mut:((rw.col&&rw.col[i])||ink));T(ln,cn.a==="r"?x+cn.w-PAD:x+PAD,ny,{align:cn.a==="r"?"right":"left"});ny+=lh});x+=cn.w});
+        lines.forEach((ln,li)=>{const isSub=cn.sub&&li>=n0;F(isSub?"normal":(bold?"bold":"normal"),isSub?fs2:fs,isSub?mut:((rw.col&&rw.col[i])||ink));T(ln,cn.a==="r"?x+cn.w-PAD:x+PAD,ny,{align:cn.a==="r"?"right":"left"});ny+=lh});x+=cn.w});
       y+=h;doc.setDrawColor(...line);doc.setLineWidth(0.2);doc.line(M,y,W-M,y)});y+=7};
-  // ===== Page 1 header =====
-  doc.setFillColor(...soft);doc.rect(0,0,W,44,"F");doc.setFillColor(...gold);doc.rect(0,44,W,0.9,"F");
-  if(lg)try{doc.addImage(lg,"PNG",M,6,30,31)}catch(_){}
-  F("bold",19,ink);T("STATEMENT OF ACCOUNT",W-M,16,{align:"right"});
-  F("normal",8.2,mut);T(["Statement no.  "+soaNo,"Statement date  "+pdDate(today()),"Period  "+perTxt],W-M,23,{align:"right",lineHeightFactor:1.45});
+  // ===== Page 1 header: the same house as the quotation =====
+  doc.setFillColor(22,18,13);doc.rect(0,0,W,27,"F");doc.setFillColor(246,239,224);doc.rect(0,27,W,17,"F");doc.setFillColor(...gold2);doc.rect(0,27,W,0.5,"F");doc.rect(0,44,W,0.4,"F");
+  if(lg)try{doc.addImage(lg,"PNG",M,3,20,20.7)}catch(_){}
+  S("SV SCREENS",M+25,13.6,20,[217,183,104],1.1);F("normal",6.2,[214,201,173]);doc.text("LUXURY CRAFTED PROTECTION",M+25.2,18.6,{charSpace:0.75});
+  F("bold",10.5,[255,255,255]);T("+91 "+SHOP_PHONE.replace(/^\+91[- ]*/,""),W-M,12,{align:"right"});F("normal",7.2,[214,201,173]);T(["info@svscreens.in","www.svscreens.in"],W-M,16.6,{align:"right",lineHeightFactor:1.4});
+  S("STATEMENT OF ACCOUNT",M,37.4,13,ink,0.62);
+  {let x=W-M;[["PERIOD",perTxt],["DATE",pdDate(today())],["STATEMENT NO.",soaNo]].forEach(([a,b])=>{F("bold",7.3,ink);const w=doc.getTextWidth(cl(b));T(b,x,39,{align:"right"});F("normal",5.6,mut);T(a,x,34.6,{align:"right"});x-=Math.max(w,doc.getTextWidth(a))+5.5})}
   y=52;
   const bw=(CW-6)/2;doc.setDrawColor(...line);doc.setLineWidth(0.3);doc.roundedRect(M,y,bw,30,1.5,1.5,"S");doc.roundedRect(M+bw+6,y,bw,30,1.5,1.5,"S");
   F("bold",7,mut);T("FROM",M+4,y+5.5);T("STATEMENT FOR",M+bw+10,y+5.5);
@@ -1281,7 +1289,7 @@ async function clientPdf(c,P){
   F("bold",8.4,ink);T(`${RD(L.open)} (previous)  +  ${R(L.billed)} (new bills)  -  ${R(L.recv)} (received)  =  ${L.close>=0?R(L.close)+" to pay":R(-L.close)+" advance with us"}`,W/2,y+6.9,{align:"center"});
   y+=16;F("normal",7.3,mut);
   T(`Last payment: ${L.lastPay?pdDate(L.lastPay):"-"}     ·     Age of amount due:  0-30 days ${R(L.age.a30)}  ·  31-60 days ${R(L.age.a60)}  ·  61-90 days ${R(L.age.a90)}  ·  90+ days ${R(L.age.old)}`,M,y);y+=6;
-  const billCols=[{t:"Bill no.",w:28,sub:1},{t:"Order date",w:21},{t:"Installed",w:21},{t:"Site / product",w:52,sub:1},{t:"Bill",w:20,a:"r"},{t:"Received",w:20,a:"r"},{t:"Balance",w:20,a:"r"}];
+  const billCols=[{t:"Bill no.",w:28,sub:1},{t:"Order date",w:22.5},{t:"Installed",w:22.5},{t:"Site / product",w:49,sub:1},{t:"Bill",w:20,a:"r"},{t:"Received",w:20,a:"r"},{t:"Balance",w:20,a:"r"}];
   const OWby=new Map(OW.map(x=>[x.j.id,x]));
   const jobRow=(x,billAmt,dt)=>{const j=x.j,D=jobDocs(j),bill=billAmt!=null?billAmt:(j.value||x.mo.value||0),got=x.mo.got,bal=bill-got;
     return {c:[billNo(j.id)+"\nQtn "+(D.qtn||"-"),odOf(j)?pdDate(odOf(j)):"-",pdDate(dt||dOf(x)),site(j)+"\n"+[j.product,jobArea(j)?jobArea(j)+" sq.ft":""].filter(Boolean).join(" · "),R(bill),R(got),bal>0?R(bal):(bal<0?R(bal):"Paid")],b:[0,6],col:[gold,ink,ink,ink,ink,pos,bal>0?neg:pos]}};
@@ -1324,7 +1332,7 @@ async function clientPdf(c,P){
   if(prog.length){sect((instOld.length?"5":"4")+". Orders in progress","Not billed yet · bill comes after installation");let tv=0,ta=0;
     const rows=prog.map(x=>{const j=x.j,D=jobDocs(j);tv+=x.mo.value;ta+=x.mo.got;return {c:[billNo(j.id)+"\nQtn "+(D.qtn||"-"),odOf(j)?pdDate(odOf(j)):"-",site(j)+"\n"+(j.product||""),j.dueDate?pdDate(j.dueDate):"-",R(x.mo.value),R(x.mo.got)],col:[gold],b:[0]}});
     rows.push({c:["Total","","","",R(tv),R(ta)],bold:true,fill:[246,238,216]});
-    table([{t:"Order no.",w:28,sub:1},{t:"Order date",w:21},{t:"Site / product",w:62,sub:1},{t:"Planned install",w:25},{t:"Order value",w:24,a:"r"},{t:"Advance",w:22,a:"r"}],rows)}
+    table([{t:"Order no.",w:28,sub:1},{t:"Order date",w:22.5},{t:"Site / product",w:60.5,sub:1},{t:"Planned install",w:25},{t:"Order value",w:24,a:"r"},{t:"Advance",w:22,a:"r"}],rows)}
   // ===== Payment details + sign =====
   need(50);y+=2;const b=RC_BANKS.cur;doc.setFillColor(...soft);doc.roundedRect(M,y,CW*0.58,38,1.5,1.5,"F");
   F("bold",8,gold);T("PAYMENT DETAILS",M+4,y+6);F("normal",7.8,ink);
@@ -4045,16 +4053,16 @@ function rcWords(p){const r=Math.floor(Math.abs(p)/100),ps=Math.abs(p)%100;retur
 const WIN_EXTRA="€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
 function winAnsi(s){return String(s??"").replace(/₹/g,"RS.").replace(/[‐-‒]/g,"-").replace(/[  ]/g," ").split("").filter(c=>{const k=c.charCodeAt(0);return (k>=32&&k<127)||(k>=160&&k<=255)||WIN_EXTRA.includes(c)}).join("")}
 let pdfLibP=null,tplP=null;
-function loadPdfLib(){if(!pdfLibP)pdfLibP=loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js").catch(()=>loadScript("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js")).then(()=>{if(!window.PDFLib)throw new Error("nolib");return window.PDFLib}).catch(e=>{pdfLibP=null;throw e});return pdfLibP}
+function loadPdfLib(){if(!pdfLibP)pdfLibP=loadScript("../lib/pdf-lib.min.js").catch(()=>loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js")).catch(()=>loadScript("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js")).then(()=>{if(!window.PDFLib)throw new Error("nolib");return window.PDFLib}).catch(e=>{pdfLibP=null;throw e});return pdfLibP}
 function loadTpl(){if(!tplP)tplP=Promise.all(["rcpt/template.pdf","rcpt/stamp.png"].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error("tpl");return r.arrayBuffer()}))).catch(e=>{tplP=null;throw e});return tplP}
 const RC_HL={gold:{n:"Peela",rgb:[0.99,0.91,0.66],css:"#fbe7a8"},blue:{n:"Neela",rgb:[0.80,0.89,0.98],css:"#cce3fa"},green:{n:"Hara",rgb:[0.81,0.94,0.83],css:"#cff0d4"},pink:{n:"Gulabi",rgb:[0.99,0.85,0.88],css:"#fcd9e0"},grey:{n:"Grey",rgb:[0.88,0.89,0.90],css:"#e0e3e6"}};
 
 const RC_UPI={pa:"sagarr.j@aubank",pn:"SAGAR"};
 const RC_BANKS={sav:{l:"Saving · AU Bank (Sagar)"},cur:{l:"Current · YES Bank (SV Screens)",name:"SV SCREENS",no:"008461900002883",bank:"YES BANK",branch:"CHHATARPUR, DELHI",ifsc:"YESB0000084",upi:"NEFT / IMPS / RTGS"}};
 function rcBank(d){return d.bank==="cur"||d.bank==="sav"?d.bank:(Number(d.gstPct)?"cur":"sav")}
-function loadFontkit(){if(window.fontkit)return Promise.resolve(window.fontkit);return loadScript("https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js").catch(()=>loadScript("https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js")).then(()=>{if(!window.fontkit)throw new Error("fk");return window.fontkit})}
+function loadFontkit(){if(window.fontkit)return Promise.resolve(window.fontkit);return loadScript("../lib/fontkit.umd.min.js").catch(()=>loadScript("https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js")).catch(()=>loadScript("https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js")).then(()=>{if(!window.fontkit)throw new Error("fk");return window.fontkit})}
 let interP=null;function loadInter(){if(!interP)interP=Promise.all(["regular","semibold","italic"].map(w=>fetch("rcpt/inter-"+w+".otf").then(r=>{if(!r.ok)throw new Error("font");return r.arrayBuffer()}))).catch(e=>{interP=null;throw e});return interP}
-function loadQrLib(){return window.qrcode?Promise.resolve():loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js")}
+function loadQrLib(){return window.qrcode?Promise.resolve():loadScript("../lib/qrcode.js").catch(()=>loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"))}
 function wcKeyOf(txt){txt=String(txt||"").toUpperCase();const non=["duet","sec","cry","hc"].map(k=>WC_PRODUCTS.find(p=>p.k===k)).find(p=>p&&new RegExp(p.rx).test(txt));if(non)return non.k;
   const m=["pet","ss","ppf","poly"].map(k=>WC_PRODUCTS.find(p=>p.k===k)).find(p=>p&&new RegExp(p.rx).test(txt));return m?m.k:(/MESH|PLEATED|MOSQUITO/.test(txt)?"ppf":"")}
 function rcProds(d){const out=[];const band=String(d.band||"");for(const r of d.rows||[]){if(!(Number(r.w)>0&&Number(r.h)>0))continue;const k=wcKeyOf(String(r.d||"")+" "+band);if(k&&!out.includes(k))out.push(k)}
@@ -4079,7 +4087,8 @@ async function rcPdf(d){
   catch(e){console.warn("inter font",e);H=await doc.embedFont(P.StandardFonts.Helvetica);B=await doc.embedFont(P.StandardFonts.HelveticaBold);IT=await doc.embedFont(P.StandardFonts.HelveticaOblique)}
   const san=s=>uni?String(s??"").replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20B9\u00D7]/g,""):winAnsi(s);
   const RS=uni?"\u20B9":"Rs.";try{await loadQrLib()}catch(_){}
-  const [p1,p2]=doc.getPages();const NAVY=P.rgb(0.054902,0.196078,0.247059),WHITE=P.rgb(1,1,1),GRAY=P.rgb(0.541176,0.603922,0.631373),GOLD=P.rgb(0.776471,0.627451,0.172549),BAND=P.rgb(0.937255,0.890196,0.745098),BANDT=P.rgb(0.290196,0.227451,0.031373),STRIPE=P.rgb(0.952941,0.972549,0.976471);
+  const [p1,p2]=doc.getPages();
+  const NAVY=P.rgb(0.054902,0.196078,0.247059),WHITE=P.rgb(1,1,1),GRAY=P.rgb(0.541176,0.603922,0.631373),GOLD=P.rgb(0.776471,0.627451,0.172549),BAND=P.rgb(0.937255,0.890196,0.745098),BANDT=P.rgb(0.290196,0.227451,0.031373),STRIPE=P.rgb(0.952941,0.972549,0.976471);
   const U=s=>san(String(s||"").toUpperCase());
   const fitSz=(s,f,sz,max,minSz)=>{while(sz>(minSz||4.6)&&f.widthOfTextAtSize(s,sz)>max)sz-=0.1;return sz};
   const t=(pg,s,x,y,sz,bold,opt={})=>{s=san(s);if(!s)return;const f=opt.f||(bold?B:H);let size=opt.max?fitSz(s,f,sz,opt.max,opt.min):sz;let str=s;if(opt.max)while(str.length>1&&f.widthOfTextAtSize(str,size)>opt.max)str=str.slice(0,-1);const w=f.widthOfTextAtSize(str,size);
