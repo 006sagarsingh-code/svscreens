@@ -449,8 +449,8 @@ input.ro{background:var(--raise);color:var(--gold2)}
 .wcp2 .w-cb{margin-top:16px;border-top:1px solid #d8c486;padding-top:11px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;font-size:10.3px;color:#4d4a3c}.wcp2 .w-cb .w-w{flex-basis:100%;text-align:center}
 .rcprev img{width:100%;display:block;margin-bottom:10px;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
 .wcp2 .w-cov li b{display:inline}
-#pinLock{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
-body.locked>*:not(#pinLock){visibility:hidden}
+#pinLock,#lkLogin{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}#lkLogin{z-index:10000}:is(#pinLock,#lkLogin)>.pinbox{margin:auto}
+body.locked>*:not(#pinLock):not(#lkLogin){visibility:hidden}
 .pinbox{width:100%;max-width:340px;text-align:center;background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:28px 22px;box-shadow:0 20px 50px -20px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px;align-items:center}
 .ckcard{display:block;width:100%;text-align:left;font:inherit;color:var(--fg);cursor:pointer;border-color:var(--gold)}.ckcard.done{border-color:var(--pos)}.ckcard.late{border-color:var(--neg)}.ckh{display:flex;justify-content:space-between;align-items:center;gap:10px}.ckh>span{display:flex;flex-direction:column;gap:2px}.ckh .num{font-size:20px;color:var(--gold2)}.ckcard.done .num{color:var(--pos)}.ckcard.late .num{color:var(--neg)}.ckbar{height:7px;background:var(--raise);border-radius:4px;overflow:hidden;margin-top:10px}.ckbar i{display:block;height:100%;background:var(--pos);transition:width .3s}.ckdate{display:flex;align-items:center;gap:10px}.ckg{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:16px 0 4px}.ckrow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.ckrow .cktx{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}.ckrow.ok .cktx b{color:var(--pos)}.ckbox{width:30px;height:30px;border-radius:8px;border:2px solid var(--line2);background:var(--panel);color:#fff;font-weight:800;font-size:16px;cursor:pointer;display:grid;place-items:center}.ckbox[aria-pressed="true"]{background:var(--pos);border-color:var(--pos)}.ckbox:disabled{cursor:default}.ckrow .btn{padding:7px 10px;font-size:12.5px}
 @media (max-width:520px){.ckrow{grid-template-columns:34px minmax(0,1fr)}.ckrow>.btn{grid-column:2;justify-self:start}}
@@ -459,7 +459,7 @@ body.locked>*:not(#pinLock){visibility:hidden}
 .jrem{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--fg);background:var(--goldsoft);border:1px solid var(--gold);border-radius:8px;padding:7px 10px;overflow-wrap:anywhere}.bremark{border:1px solid #c9a24f;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#f0eadb;display:flex;flex-direction:column;gap:4px}.bremark b{color:#e3c27a;font-size:11px;letter-spacing:.12em}
 .pinbox h2{margin:0;font-size:20px}.pinlogo{width:64px;height:auto}
 #pinIn{width:100%;font-size:30px;text-align:center;letter-spacing:14px;padding:10px 0 10px 14px;font-family:"IBM Plex Mono",monospace}
-.pindots{display:flex;gap:12px;margin:4px 0;cursor:text}.pindots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--gold,#b08d2e);display:block}.pindots i.on{background:var(--gold,#b08d2e)}
+.pindots{display:none}.pinfg,.pinbox .linkbtn{font-size:14px;padding:8px 6px;min-height:40px}.pinbox input[type=password]{width:100%}.pinbox .prpin{font-size:22px;text-align:center;letter-spacing:6px}.pinbox .prpin::placeholder{font-size:15px;letter-spacing:0}.prOr{margin:0}#prMsg:empty,#pinMsg:empty,#lkErr:empty{display:none}#prMsg,#pinMsg,#lkErr{color:var(--neg);font-weight:600}#prMsg.ok,#lkErr.ok{color:var(--pos)}.pinbox.insh{max-width:none;border:0;box-shadow:none;background:none;padding:18px}
 .pinrem{font-size:13px;display:flex;gap:8px;align-items:center;justify-content:center;width:100%;cursor:pointer}.pinrem input{width:18px!important;height:18px;flex:0 0 18px;margin:0}.pinbox .btn{width:100%}
 .shake{animation:shk .35s}@keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 
@@ -954,7 +954,9 @@ tr[data-edet] td{cursor:pointer}tr[data-edet]:hover td{background:var(--goldsoft
   const rdb=firebase.database(),ROOT="lk/";
   const OWNER="006sagarsingh@gmail.com";
   const authReady=new Promise(res=>{const un=firebase.auth().onAuthStateChanged(u=>{un();res(u)})});
-  window.LK_AUTH=authReady;
+  window.LK_AUTH=authReady;window.SV_OWNER=OWNER;
+  /* Google's sign-in window does not open inside our own Android app (Lekha can sit in a frame there) */
+  window.SV_INAPP=()=>{for(const w of [window,window.parent]){try{const C=w.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return true}catch(e){}}return false};
   const enc=d=>({j:JSON.stringify(d===undefined?null:d),m:(d&&typeof d.month==="string")?d.month:null,t:Date.now()});
   const dec=v=>{if(v==null)return null;if(typeof v==="object"&&typeof v.j==="string"){try{return JSON.parse(v.j)}catch(e){return null}}return v};
   const autoId=()=>rdb.ref().push().key;
@@ -996,11 +998,14 @@ tr[data-edet] td{cursor:pointer}tr[data-edet]:hover td{background:var(--goldsoft
 </script>
 <script>
 (function(){const b=document.createElement("a");b.href="../";b.id="svBack";b.textContent="← SV OS";b.style.cssText="position:fixed;left:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:99998;background:#0e0d0b;color:#e8cf8a;font:700 13px -apple-system,sans-serif;padding:9px 13px;border-radius:999px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.3)";document.addEventListener("DOMContentLoaded",()=>document.body.appendChild(b));
-LK_AUTH.then(u=>{if(u&&u.email&&u.email.toLowerCase()==="006sagarsingh@gmail.com"&&u.emailVerified)return;const show=()=>{const o=document.createElement("div");o.id="lkLogin";o.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#f6f1e7;display:flex;align-items:center;justify-content:center;font:15px -apple-system,Segoe UI,sans-serif;padding:20px";
-o.innerHTML='<div style="max-width:380px;width:100%;background:#fff;border-radius:20px;padding:26px;box-shadow:0 20px 50px rgba(0,0,0,.12);text-align:center"><h2 style="margin:0 0 6px">🔒 Lekha Jokha</h2><p style="color:#6b6355;margin:0 0 18px">Owner login (006sagarsingh@gmail.com)</p><button id="lkG" style="width:100%;padding:13px;border-radius:12px;border:1px solid #ddd;background:#fff;font-weight:700;font-size:15px;cursor:pointer">Continue with Google</button><div style="margin:14px 0;color:#aaa;font-size:12px">or</div><input id="lkE" type="email" placeholder="Email" value="006sagarsingh@gmail.com" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #ddd;border-radius:12px;margin-bottom:8px;font-size:15px"><input id="lkP" type="password" placeholder="Password" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #ddd;border-radius:12px;margin-bottom:10px;font-size:15px"><button id="lkS" style="width:100%;padding:13px;border-radius:12px;border:0;background:#0e0d0b;color:#e8cf8a;font-weight:800;font-size:15px;cursor:pointer">Sign in</button><div id="lkErr" style="color:#c0392b;font-size:13px;margin-top:10px">'+(u&&!u.isAnonymous?"Is account ko access nahi hai: "+(u.email||"")+(u.email&&!u.emailVerified?" (email verify nahi hua)":""):"")+'</div></div>';
-document.body.appendChild(o);const done=()=>location.reload();const err=e=>{document.getElementById("lkErr").textContent=(e&&e.code)||String(e)};
-document.getElementById("lkG").onclick=async()=>{try{if(firebase.auth().currentUser)await firebase.auth().signOut();const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});await firebase.auth().signInWithPopup(p);done()}catch(e){if(/popup/i.test(e.code||""))firebase.auth().signInWithRedirect(new firebase.auth.GoogleAuthProvider());else err(e)}};
-document.getElementById("lkS").onclick=async()=>{try{await firebase.auth().signInWithEmailAndPassword(document.getElementById("lkE").value.trim(),document.getElementById("lkP").value);done()}catch(e){err(e)}}};
+LK_AUTH.then(u=>{if(u&&u.email&&u.email.toLowerCase()==="006sagarsingh@gmail.com"&&u.emailVerified)return;const show=()=>{const o=document.createElement("div"),M=window.SV_OWNER;o.id="lkLogin";
+o.innerHTML='<div class="pinbox"><img src="../logo.png" alt="" class="pinlogo"><h2>Lekha Jokha</h2><p class="sub">Sirf owner login: '+M+'</p>'+(SV_INAPP()?"":'<button type="button" class="btn" id="lkG">Google se login karo</button><p class="sub prOr">ya owner password se</p>')+'<input id="lkE" type="email" autocomplete="username" value="'+M+'" readonly hidden><input id="lkP" type="password" autocomplete="current-password" placeholder="Owner password" aria-label="Owner password"><button type="button" class="btn ghost" id="lkS">Login karo</button><div class="sub" id="lkErr" role="alert"></div><button type="button" class="linkbtn" id="lkF">Password bhool gaye? Email pe link mangao</button></div>';
+document.body.appendChild(o);document.body.classList.add("locked");const $=i=>document.getElementById(i),done=()=>location.reload(),say=(t,ok)=>{$("lkErr").textContent=t;$("lkErr").classList.toggle("ok",!!ok)};
+const err=e=>{const c=String(e&&e.code||e&&e.message||"");say(/popup-closed|cancelled-popup/.test(c)?"Google ki window band ho gayi. Dobara dabao.":/popup-blocked|not-supported/.test(c)?"Google ki window ruk gayi. Popup allow karo, ya password se login karo.":/wrong-password|invalid-credential|invalid-login/.test(c)?"Password galat hai.":/too-many/.test(c)?"Bahut baar try hua. Thodi der baad karo.":/network/.test(c)?"Internet nahi hai.":"Login nahi hua"+(c?" ("+c+")":""))};
+if(u&&!u.isAnonymous)say(u.email&&!u.emailVerified?"Gmail me verification link kholo, phir login karo.":"Ye account owner ka nahi hai"+(u.email?": "+u.email:""));
+if($("lkG"))$("lkG").onclick=async()=>{try{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({login_hint:M,prompt:"select_account"});await firebase.auth().signInWithPopup(p);done()}catch(e){err(e)}};
+$("lkS").onclick=async()=>{if($("lkP").value.length<6)return say("Owner password daalo");$("lkS").disabled=true;try{await firebase.auth().signInWithEmailAndPassword(M,$("lkP").value);done()}catch(e){err(e);$("lkS").disabled=false}};$("lkP").onkeydown=e=>{if(e.key==="Enter")$("lkS").onclick()};
+$("lkF").onclick=async()=>{$("lkF").disabled=true;try{await firebase.auth().sendPasswordResetEmail(M);say("Link "+M+" pe bhej diya. Gmail me kholo, naya password rakho, phir yahan daalo.",true)}catch(e){err(e)}$("lkF").disabled=false}};
 if(document.body)show();else document.addEventListener("DOMContentLoaded",show)})})();
 </script>
 <script>
@@ -5768,14 +5773,16 @@ let rq=0;function queueRender(){cancelAnimationFrame(rq);rq=requestAnimationFram
   if(sheetOpen){if(draft)updateInfo();return}
   const a=document.activeElement;if(a&&main.contains(a)&&a.matches("input,select,textarea")){if(view==="register"&&a.dataset.reg)renderRegList();return}
   renderMain();})}
+/* opening() is true until every month and every order has arrived once: until then no total is a real total */
+let noStore=false,entSet=false;const entWait=new Set();const opening=()=>!noStore&&(!db||!entSet||entWait.size>0||!jobsReady);
 function ensureMonth(m){
-  if(!db||subs.has(m))return;
+  if(!db||subs.has(m))return;if(!entSet)entWait.add(m);
   subs.set(m,db.collection("entries").where("month","==",m).onSnapshot(snap=>{
     for(const ch of snap.docChanges()){if(ch.type==="removed")entries.delete(ch.doc.id);else entries.set(ch.doc.id,{...ch.doc.data(),id:ch.doc.id})}
-    setSync(true,"Live · auto-save");queueRender();
-  },()=>{setSync(false,"Sync ruka · page reload karo");subs.delete(m)}));
+    entWait.delete(m);setSync(true,"Live · auto-save");queueRender();
+  },()=>{entWait.delete(m);setSync(false,"Sync ruka · page reload karo");subs.delete(m);queueRender()}));
 }
-function subscribeMonths(){let m=settings.startMonth||"2026-04";const end=addMonth(today().slice(0,7),1);if(m>curMonth)m=curMonth;let g=0;while(m<=end&&g<48){ensureMonth(m);m=addMonth(m,1);g++}ensureMonth(curMonth)}
+function subscribeMonths(){let m=settings.startMonth||"2026-04";const end=addMonth(today().slice(0,7),1);if(m>curMonth)m=curMonth;let g=0;while(m<=end&&g<48){ensureMonth(m);m=addMonth(m,1);g++}ensureMonth(curMonth);entSet=true}
 let nameBusy=false;async function resolveNames(){
   if(!user||nameBusy)return;const ids=[...new Set([...entries.values()].map(e=>e.byId).filter(id=>id&&!(id in names)))];if(!ids.length)return;
   nameBusy=true;try{const ps=await user.profiles(ids.slice(0,64));ids.forEach(id=>{const p=ps[id];names[id]=(p&&p.name)||"Partner"});if(!sheetOpen&&view==="register")renderRegList()}catch(_){}nameBusy=false;
@@ -6630,13 +6637,13 @@ document.addEventListener("click",async e=>{let x;
   if((x=e.target.closest("[data-lquote]"))){const l=leads.get(x.dataset.lquote);if(!l)return;const d=rcNew0("quote",{n:"",p:""});Object.assign(d,{customer:l.name||"",phone:l.phone||"",addr:l.area||"",mBy:l.assigned?String(l.assigned).toUpperCase():d.mBy});rcSetSeries(d);openReceipt(d);return}});
 
 async function pinGate(){
-  try{const c=window.claude;const d=c&&c.use&&await c.use("db");if(d){const s=await d.doc("config/security").get();if(s.exists&&s.data().h)pinHash=s.data().h}}catch(_){}
+  try{const c=window.claude;const d=c&&c.use&&await c.use("db");if(!d)return;const s=await d.doc("config/security").get();if(s.exists&&s.data().h)pinHash=s.data().h}catch(_){}
   try{if(sessionStorage.getItem("sv_pin_s")===pinHash)return}catch(_){}
   if(pinRemembered())return;
   return new Promise(res=>{const o=document.createElement("div");o.id="pinLock";o.innerHTML=`<div class="pinbox"><img src="${LOGO_EMB}" alt="" class="pinlogo"><h2>SV Screens · Lekha Jokha</h2><p class="sub">6 ank ka PIN daalo</p>
-    <input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN">
+    <div class="pinwrap"><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN"><div class="pindots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <label class="pinrem"><input type="checkbox" id="pinRem"> Is phone / computer par 30 din yaad rakho</label>
-    <button class="btn" type="button" id="pinGo">Kholo</button><div class="sub" id="pinMsg" role="alert"></div></div>`;
+    <button class="btn" type="button" id="pinGo">Kholo</button><div class="sub" id="pinMsg" role="alert"></div><button type="button" class="linkbtn pinfg" id="pinFg">PIN bhool gaye?</button></div>`;
     document.body.appendChild(o);document.body.classList.add("locked");const inp=o.querySelector("#pinIn"),msg=o.querySelector("#pinMsg");let bad=0,until=0;
     const dots=()=>o.querySelectorAll(".pindots i").forEach((d,i)=>d.classList.toggle("on",i<inp.value.length));
     const go=async()=>{if(Date.now()<until){msg.textContent=`Thoda ruko… ${Math.ceil((until-Date.now())/1000)} sec`;return}const v=inp.value.replace(/\D/g,"");if(v.length!==6){msg.textContent="Poore 6 ank daalo";return}
@@ -6645,11 +6652,38 @@ async function pinGate(){
         o.remove();document.body.classList.remove("locked");res()}
       else{bad++;inp.value="";dots();if(bad>=5){until=Date.now()+30000;bad=0;msg.textContent="5 baar galat. 30 second baad try karo."}else msg.textContent="Galat PIN";o.querySelector(".pinbox").classList.remove("shake");void o.offsetWidth;o.querySelector(".pinbox").classList.add("shake")}};
     inp.addEventListener("input",()=>{inp.value=inp.value.replace(/\D/g,"").slice(0,6);dots();msg.textContent="";if(inp.value.length===6)go()});
-    inp.addEventListener("keydown",e=>{if(e.key==="Enter")go()});o.querySelector("#pinGo").onclick=go;setTimeout(()=>inp.focus(),50)})}
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter")go()});o.querySelector("#pinGo").onclick=go;setTimeout(()=>inp.focus(),50);
+    const pb=o.querySelector(".pinbox"),keep=[...pb.childNodes];o.querySelector("#pinFg").onclick=()=>pinResetUI(pb,{onBack:()=>{pb.replaceChildren(...keep);inp.value="";dots();msg.textContent="";inp.focus()},onDone:()=>{o.remove();document.body.classList.remove("locked");res();setTimeout(()=>toast("Naya PIN lag gaya ✓"),600)}})})}
+/* ---- PIN bhool gaye: the owner proves himself with his own login (Google or the owner password, only a few minutes old), then sets the new PIN himself. Nobody has to know or send the old one. ---- */
+const PIN_OWN=window.SV_OWNER;
+const pinEasy=p=>/^(\d)\1{5}$/.test(p)||"01234567890".includes(p)||"09876543210".includes(p);
+async function pinFresh(){const u=firebase.auth().currentUser;if(!u||String(u.email||"").toLowerCase()!==PIN_OWN||!u.emailVerified)throw {code:"sv/not-owner"};const t=await u.getIdTokenResult(true);/* both times come from the login server, so a wrong clock on the phone changes nothing */if(!(Date.parse(t.issuedAtTime)-Date.parse(t.authTime)<10*60000))throw {code:"sv/old-login"}}
+const pinErr=c=>/user-mismatch|not-owner/.test(c)?`Ye account owner ka nahi hai. ${PIN_OWN} chuno.`:/popup-closed|cancelled-popup|user-cancelled/.test(c)?"Google ki window band ho gayi. Dobara dabao.":/popup-blocked|not-supported/.test(c)?"Phone ne Google ki window rok di. Popup allow karo, ya neeche password se karo.":/wrong-password|invalid-credential|invalid-login/.test(c)?"Password galat hai.":/too-many/.test(c)?"Bahut baar try hua. Thodi der baad karo.":/network/.test(c)?"Internet nahi hai.":/old-login/.test(c)?"Pehchaan purani ho gayi. Dobara karo.":"Nahi hua, dobara try karo"+(c?" ("+c+")":"");
+function pinResetUI(box,{onBack,onDone}){const nat=SV_INAPP();let how="";const A=()=>firebase.auth(),U=()=>A().currentUser;/* no user = signed out by a password reset: a plain login is just as fresh */
+  const $q=x=>box.querySelector(x),say=(t,ok)=>{const m=$q("#prMsg");m.textContent=t||"";m.classList.toggle("ok",!!ok)},busy=(b,f)=>async()=>{b.disabled=true;say("");try{await f()}catch(e){say(pinErr(String(e&&e.code||e&&e.message||"")))}finally{b.disabled=false}};
+  const who=()=>{box.innerHTML=`<h2>PIN bhool gaye?</h2><p class="sub">Pehle pehchaan. Sirf ${PIN_OWN} naya PIN rakh sakta hai.</p>
+      ${nat?"":`<button class="btn" type="button" id="prG">Google se pehchaan karo</button><p class="sub prOr">ya owner password se</p>`}
+      <input id="prP" type="password" autocomplete="current-password" placeholder="Owner password" aria-label="Owner password"><button class="btn ghost" type="button" id="prGo">Aage badho</button><div class="sub" id="prMsg" role="alert"></div>
+      <button type="button" class="linkbtn" id="prF">Password bhi yaad nahi? Email pe link mangao</button><button type="button" class="linkbtn" id="prB">Wapas</button>`;
+    const g=$q("#prG"),p=$q("#prP"),go=$q("#prGo"),f=$q("#prF");$q("#prB").onclick=onBack;
+    if(g)g.onclick=busy(g,async()=>{const P=new firebase.auth.GoogleAuthProvider();P.setCustomParameters({login_hint:PIN_OWN,prompt:"select_account"});await (U()?U().reauthenticateWithPopup(P):A().signInWithPopup(P));await pinFresh();how="google";set()});
+    go.onclick=busy(go,async()=>{if(p.value.length<6)return say("Owner password daalo");await (U()?U().reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(PIN_OWN,p.value)):A().signInWithEmailAndPassword(PIN_OWN,p.value));await pinFresh();how="password";set()});p.onkeydown=e=>{if(e.key==="Enter")go.onclick()};
+    f.onclick=busy(f,async()=>{await A().sendPasswordResetEmail(PIN_OWN);say(`Link ${PIN_OWN} pe bhej diya. Gmail me kholo, naya password rakho, phir yahan daalo.`,true)})};
+  const set=()=>{box.innerHTML=`<h2>Naya PIN rakho</h2><p class="sub">6 ank. PC aur bhai ke phone par bhi yahi lagega.</p>
+      <input id="prA" class="prpin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Naya PIN" aria-label="Naya PIN"><input id="prC" class="prpin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Dobara wahi PIN" aria-label="Naya PIN dobara">
+      <label class="pinrem"><input type="checkbox" id="prRem"> Is phone / computer par 30 din yaad rakho</label><button class="btn" type="button" id="prS">Naya PIN lagao</button><div class="sub" id="prMsg" role="alert"></div>`;
+    const a=$q("#prA"),c=$q("#prC"),b=$q("#prS");for(const i of [a,c])i.oninput=()=>{i.value=i.value.replace(/\D/g,"").slice(0,6);say("");if(i===a&&i.value.length===6)c.focus()};c.onkeydown=e=>{if(e.key==="Enter")b.onclick()};setTimeout(()=>a.focus(),60);
+    b.onclick=busy(b,async()=>{if(!/^\d{6}$/.test(a.value))return say("Poore 6 ank daalo");if(pinEasy(a.value))return say("Ye PIN bahut aasaan hai, koi bhi laga lega. Dusra rakho.");if(a.value!==c.value)return say("Dono baar PIN same nahi hai");
+      await pinFresh();const h=await pinH(a.value),d=await window.claude.use("db");await d.doc("config/security").set({h,changedAt:new Date().toISOString(),by:U().uid,how});const s=await d.doc("config/security").get();if(!s.exists||s.data().h!==h)throw {code:"network"};
+      pinHash=h;try{sessionStorage.setItem("sv_pin_s",h);localStorage.removeItem("sv_pin");if($q("#prRem").checked)localStorage.setItem("sv_pin",JSON.stringify({h,exp:Date.now()+30*864e5}))}catch(_){}
+      try{const N=window.SVN;if(N&&N.send)N.ownerId().then(id=>id&&N.send(id,{title:"🔑 Lekha ka PIN badla gaya",body:`${new Date().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}, ${how==="google"?"Google login":"owner password"} se. Aapne nahi kiya to abhi naya PIN rakho.`,url:"./lekha/"})).catch(()=>{})}catch(_){}
+      onDone()})};
+  who()}
 function pinLockNow(){try{sessionStorage.removeItem("sv_pin_s");localStorage.removeItem("sv_pin")}catch(_){}location.reload()}
-function openPinChange(){openSheet({title:"PIN badlo",body:`<div class="fgrid">${fld("Purana PIN",`<input id="pc0" type="password" inputmode="numeric" maxlength="6">`)}${fld("Naya PIN (6 ank)",`<input id="pc1" type="password" inputmode="numeric" maxlength="6">`)}${fld("Naya PIN dobara",`<input id="pc2" type="password" inputmode="numeric" maxlength="6">`)}</div><p class="sub">Naya PIN dono bhaiyon ke liye lagega. Yaad rakhna, bhool gaye to Claude se reset karwana padega.</p>`,
-  foot:`<button class="btn" type="button" id="pcGo">PIN badlo</button>`,onMount(r){r.querySelector("#pcGo").onclick=async()=>{const a=r.querySelector("#pc0").value,b=r.querySelector("#pc1").value,c=r.querySelector("#pc2").value;
-    if(await pinH(a)!==pinHash)return toast("Purana PIN galat hai",true);if(!/^\d{6}$/.test(b))return toast("Naya PIN 6 ank ka hona chahiye",true);if(b!==c)return toast("Naya PIN dono baar same daalo",true);
+function openPinChange(){openSheet({title:"PIN badlo",body:`<div class="fgrid">${fld("Purana PIN",`<input id="pc0" type="password" inputmode="numeric" maxlength="6">`)}${fld("Naya PIN (6 ank)",`<input id="pc1" type="password" inputmode="numeric" maxlength="6">`)}${fld("Naya PIN dobara",`<input id="pc2" type="password" inputmode="numeric" maxlength="6">`)}</div><p class="sub">Naya PIN dono bhaiyon ke liye lagega. Purana yaad nahi to <button type="button" class="linkbtn" id="pcFg">Google login se naya rakho</button></p>`,
+  foot:`<button class="btn" type="button" id="pcGo">PIN badlo</button>`,onMount(r){r.querySelector("#pcFg").onclick=()=>{r.querySelector(".sfoot").hidden=true;const b=r.querySelector("#sbody");b.classList.add("pinbox","insh");pinResetUI(b,{onBack:()=>{closeSheet();openPinChange()},onDone:()=>{closeSheet();toast("Naya PIN lag gaya ✓")}})};
+    r.querySelector("#pcGo").onclick=async()=>{const a=r.querySelector("#pc0").value,b=r.querySelector("#pc1").value,c=r.querySelector("#pc2").value;
+    if(await pinH(a)!==pinHash)return toast("Purana PIN galat hai",true);if(!/^\d{6}$/.test(b))return toast("Naya PIN 6 ank ka hona chahiye",true);if(pinEasy(b))return toast("Ye PIN bahut aasaan hai, dusra rakho",true);if(b!==c)return toast("Naya PIN dono baar same daalo",true);
     try{const h=await pinH(b);await db.doc("config/security").set({h,changedAt:new Date().toISOString(),by:myId||""});pinHash=h;try{sessionStorage.setItem("sv_pin_s",h);localStorage.removeItem("sv_pin")}catch(_){}toast("PIN badal gaya ✓");closeSheet()}catch(_){toast("PIN save nahi hua",true)}}}})}
 document.addEventListener("click",e=>{if(e.target.closest("[data-pinlock]"))pinLockNow();if(e.target.closest("[data-pinchange]"))openPinChange()});
 /* ================= Boot ================= */
@@ -6658,9 +6692,9 @@ setInterval(()=>{if(sheetOpen||document.hidden)return;const a=document.activeEle
 (async()=>{
   await pinGate();
   const c=window.claude;
-  if(!c||!c.use){setSync(false,"Offline");return}
+  if(!c||!c.use){noStore=true;setSync(false,"Offline");return}
   db=await c.use("db");
-  if(!db){setSync(false,"Save band");renderMain();return}
+  if(!db){noStore=true;setSync(false,"Save band");renderMain();return}
   setSync(true,"Connect ho gaya");
   user=await c.use("user");
   if(user){try{myId=await user.id()}catch(_){}try{const w=await user.can("data.write");if(w===false)canWrite=false}catch(_){}}

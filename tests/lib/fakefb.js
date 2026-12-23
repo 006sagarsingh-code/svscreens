@@ -29,15 +29,18 @@
       once:(ev,cb,err)=>{const pr=(async()=>{if(!canRead(p))throw deny();return snap(p,val())})();if(cb)pr.then(cb,e=>err&&err(e));return pr},
       on:(ev,cb,err)=>{if(!canRead(p)){setTimeout(()=>err&&err(deny()),0);return cb}
         if(ev==="child_added"||ev==="child_changed"){const seen={};const l={cb,run:()=>{const v=val()||{};for(const k of Object.keys(v)){const js=JSON.stringify(v[k]);if(!(k in seen)){seen[k]=js;if(ev==="child_added")try{cb(snap(p+"/"+k,v[k]))}catch(e){console.error(e)}}else if(seen[k]!==js){seen[k]=js;if(ev==="child_changed")try{cb(snap(p+"/"+k,v[k]))}catch(e){console.error(e)}}}}};listeners.push(l);setTimeout(l.run,0);return cb}
-        let last;const l={cb,run:()=>{const v=val();const s=JSON.stringify(v);if(s===last)return;last=s;try{cb(snap(p,v))}catch(e){console.error(e)}}};listeners.push(l);setTimeout(l.run,0);return cb},
+        let last;const l={cb,run:()=>{const v=val();const s=JSON.stringify(v);if(s===last)return;last=s;try{cb(snap(p,v))}catch(e){console.error(e)}}};const slow=/^lk\/(entries|jobs)/.test(p)?+localStorage.getItem("__slow")||0:0;if(slow)setTimeout(()=>{listeners.push(l);l.run()},slow);else{listeners.push(l);setTimeout(l.run,0)}return cb},
       off:(ev,cb)=>{for(let i=listeners.length-1;i>=0;i--)if(!cb||listeners[i].cb===cb)listeners.splice(i,1)}};
     return Object.assign(Object.create(RP),r)}
   const RP={set(v){return this._set(v)},update(o){return this._upd(o)},toString(){return "https://fake.firebaseio.test/"+this._path.split("/").map(encodeURIComponent).join("/")},
     push(v){const id="-k"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);const c=ref(this._path+"/"+id);if(v!==undefined){const pr=c.set(v);c.then=(a,b)=>pr.then(a,b);c.catch=b=>pr.catch(b)}return c}};
   const dbo={ref:p=>ref(p||"")};
   const authCbs=[];
-  const auth={get currentUser(){return user?{...user,reload:async()=>{},getIdToken:async()=>"t",getIdTokenResult:async()=>({token:"TOK1",expirationTime:new Date(Date.now()+3600e3).toUTCString()}),refreshToken:"RT",sendEmailVerification:async()=>{}}:null},onAuthStateChanged:cb=>{setTimeout(()=>cb(auth.currentUser),0);authCbs.push(cb);return()=>{const i=authCbs.indexOf(cb);if(i>=0)authCbs.splice(i,1)}},
-    getRedirectResult:async()=>null,signOut:async()=>{user=null;localStorage.removeItem("__fakeuser");authCbs.forEach(c=>c(null))},signInWithPopup:async()=>{},signInAnonymously:async()=>{if(!user){user={uid:"anon",isAnonymous:true}}return {user}},signInWithRedirect:async()=>{},signInWithEmailAndPassword:async()=>{}};
-  const fa=()=>auth;fa.GoogleAuthProvider=function(){this.setCustomParameters=()=>{}};
+  /* a login two days old; a fresh one needs the owner's Google account (window.__g = the account picked) or his password */
+  let authAt=Date.now()-2*864e5;const again=(ok,code)=>{if(!ok)throw Object.assign(new Error(code),{code});if(!window.__stale)authAt=Date.now()};
+  const login=m=>{user={uid:m===OWNER?"uO":"uX",email:m,emailVerified:true};localStorage.setItem("__fakeuser",JSON.stringify(user));authAt=Date.now();authCbs.slice().forEach(c=>c(auth.currentUser))};
+  const auth={sendPasswordResetEmail:async m=>{window.__mail=m},get currentUser(){return user?{...user,reload:async()=>{},reauthenticateWithPopup:async()=>again((window.__g||user.email)===user.email,"auth/user-mismatch"),reauthenticateWithCredential:async c=>again(c.p==="ownerpass","auth/wrong-password"),getIdToken:async()=>"t",getIdTokenResult:async()=>({token:"TOK1",authTime:new Date(authAt).toUTCString(),issuedAtTime:new Date().toUTCString(),expirationTime:new Date(Date.now()+3600e3).toUTCString()}),refreshToken:"RT",sendEmailVerification:async()=>{}}:null},onAuthStateChanged:cb=>{setTimeout(()=>cb(auth.currentUser),0);authCbs.push(cb);return()=>{const i=authCbs.indexOf(cb);if(i>=0)authCbs.splice(i,1)}},
+    getRedirectResult:async()=>null,signOut:async()=>{user=null;localStorage.removeItem("__fakeuser");authCbs.forEach(c=>c(null))},signInWithPopup:async()=>login(window.__g||OWNER),signInAnonymously:async()=>{if(!user){user={uid:"anon",isAnonymous:true}}return {user}},signInWithRedirect:async()=>{},signInWithEmailAndPassword:async(m,p)=>{again(p==="ownerpass","auth/wrong-password");login(m)}};
+  const fa=()=>auth;fa.GoogleAuthProvider=function(){this.setCustomParameters=()=>{}};fa.EmailAuthProvider={credential:(e,p)=>({e,p})};
   const fdb=()=>dbo;fdb.Reference=function(){};fdb.Reference.prototype=RP;window.firebase={apps:[],initializeApp(){this.apps.push({})},auth:fa,database:fdb};
 })();
