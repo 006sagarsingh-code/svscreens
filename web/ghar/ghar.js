@@ -84,13 +84,15 @@ G.put=function(v,key,room,secs){if(!v)return;let r=v.firstElementChild;const fre
   if(fresh){v.innerHTML=`<main class="gx" data-pg="${key}"></main>`;r=v.firstElementChild;r._s={};G.setRoom(room);H.classList.remove("gh-scrolled")}
   const have=new Set();secs=secs.filter(Boolean);secs.forEach(([id,h],i)=>{have.add(id);let d=r.querySelector(`:scope>[data-s="${id}"]`);if(!d){d=document.createElement("section");d.dataset.s=id;if(fresh&&id!=="hero"){d.className="gx-in";d.style.animationDelay=Math.min(i*55,330)+"ms"}const nx=secs.slice(i+1).map(x=>r.querySelector(`:scope>[data-s="${x[0]}"]`)).find(Boolean);r.insertBefore(d,nx||null)}
     if(r._s[id]!==h&&!(id==="hero"&&calmHero(r._s[id])===calmHero(h))){d.innerHTML=h;r._s[id]=h}});
-  [...r.children].forEach(d=>{if(!have.has(d.dataset.s)){delete r._s[d.dataset.s];d.remove()}});v.querySelectorAll(".gx-tabs,.gx-fl").forEach(t=>{const o=t.querySelector(".on");if(o&&t.scrollWidth>t.clientWidth){const x=o.offsetLeft-t.offsetLeft;if(x<t.scrollLeft+12||x+o.offsetWidth>t.scrollLeft+t.clientWidth-30)t.scrollLeft=x-52}});G.ready();return fresh};
+  [...r.children].forEach(d=>{if(!have.has(d.dataset.s)){delete r._s[d.dataset.s];d.remove()}});v.querySelectorAll(".gx-tabs,.gx-fl").forEach(t=>{const o=t.querySelector(".on");if(o&&t.scrollWidth>t.clientWidth){const x=o.offsetLeft-t.offsetLeft;if(x<t.scrollLeft+12||x+o.offsetWidth>t.scrollLeft+t.clientWidth-30)t.scrollLeft=x-52}});G.fit(v);G.ready();return fresh};
+/* large system text: the cells of one row share the width by need, so no label is cut */
+G.fit=r=>r.querySelectorAll(".gx-fit.c4,.gx-fit.c3").forEach(f=>{if(!f.style.gridTemplateColumns&&[...f.querySelectorAll(".gx-k>span")].some(s=>s.clientWidth&&s.scrollWidth>s.clientWidth))f.style.gridTemplateColumns=`repeat(${f.classList.contains("c4")?4:3},auto)`});
 /* ---------- own drawer (sits below the app's own forms, so any form can open on top) ---------- */
 let dst=[];
 G.drawer=function({title,sub,html,foot,on,id,refresh}){let d=id&&document.getElementById("ghd-"+id);const fresh=!d;if(!d){d=document.createElement("div");d.className="gx-dw";d.id=id?"ghd-"+id:"";document.body.appendChild(d);dst.push(d)}
   const sc=d.querySelector(".gx-dwb"),y=sc?sc.scrollTop:0;
   d.innerHTML=`<div class="gx-dws" data-ghx></div><section class="gx-dwp${fresh?"":" still"}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><button class="gx-dwh" data-ghx aria-label="Band karo"><i></i></button><header><div><h2>${title}</h2>${sub?`<p>${sub}</p>`:""}</div><button class="gx-ib" data-ghx aria-label="Band karo">${ic("x")}</button></header><div class="gx-dwb">${html}</div>${foot?`<footer>${foot}</footer>`:""}</section>`;
-  d._re=refresh;if(!fresh)d.querySelector(".gx-dwb").scrollTop=y;d.querySelectorAll("[data-ghx]").forEach(b=>b.onclick=()=>G.close(d));drag(d);G.sheets();if(on)on(d.querySelector(".gx-dwp"),d);return d};
+  d._re=refresh;if(!fresh)d.querySelector(".gx-dwb").scrollTop=y;d.querySelectorAll("[data-ghx]").forEach(b=>b.onclick=()=>G.close(d));drag(d);G.sheets();if(G.hindi)G.hindi(d);G.fit(d);if(on)on(d.querySelector(".gx-dwp"),d);return d};
 G.close=function(d){d=d||dst[dst.length-1];if(!d)return false;dst=dst.filter(x=>x!==d);d.classList.add("bye");setTimeout(()=>{d.remove();G.sheets()},260);return true};
 G.closeAll=()=>{while(dst.length)G.close()};
 G.refresh=()=>dst.forEach(d=>{if(d._re)try{d._re()}catch(e){}});

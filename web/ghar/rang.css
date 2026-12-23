@@ -1,25 +1,25 @@
 /* Rang (colour): every department's own paint, carried from its room to the whole page.
    Day = painted cabinet (deep colour, white text) on paper with a breath of the same colour. Evening = the same paint by lamplight.
    Almost only variables are set here, so every part of the design follows by itself. Loaded last. */
-html.gh{--pn1:#8d5822;--pn2:#4f2d10;--room:#8f5a14;--roomb:#fae7c6;--paper:#f8f3e8;--sunk:#ece5d6;--btn:var(--pn1);--btnt:#fff;--tk:var(--pn1);--tk2:color-mix(in srgb,var(--pn1) 56%,#fff);
+html.gh{--pn1:#7e4c1b;--pn2:#452508;--room:#8f5a14;--roomb:#fae7c6;--paper:#f8f3e8;--sunk:#ece5d6;--btn:#8d5822;--btnt:#fff;--tk:var(--btn);--tk2:color-mix(in srgb,var(--btn) 56%,#fff);
   --cb:#1b5f9c;--cbb:#dcebfa;--cg:#0b6e4c;--cgb:#d3f0e0;--ca:#8c5a05;--cab:#fdebc4;--cc:#b3431f;--ccb:#fde0d3;--cv:#5c41a6;--cvb:#eae3fa;--ct:#0c6b75;--ctb:#d1eef1;--cr:#a62f5d;--crb:#fbdfe9}
-html.gh[data-room="sales"]{--pn1:#547c30;--pn2:#2d4816;--room:#4a6f27;--roomb:#e0eece;--paper:#f3f7eb;--sunk:#e3e9d7}
-html.gh[data-room="kaam"]{--pn1:#1c65a3;--pn2:#0e3a66;--room:#195e9b;--roomb:#d9eafa;--paper:#eef4fa;--sunk:#dde6ef}
-html.gh[data-room="team"]{--pn1:#bd5829;--pn2:#773011;--room:#b04a1f;--roomb:#fee1d3;--paper:#fcf3ed;--sunk:#f0e2d9}
-html.gh[data-room="lekha"]{--pn1:#0e7355;--pn2:#053f2d;--room:#0a6c4f;--roomb:#d0eee0;--paper:#edf7f1;--sunk:#d9e8e0}
-html.gh[data-room="factory"]{--pn1:#117684;--pn2:#07434c;--room:#0d6b78;--roomb:#d0edf1;--paper:#edf6f7;--sunk:#d9e7e9}
-html.gh[data-os="dark"]{--pn1:#6f451a;--pn2:#3b220c;--room:#ecc47c;--roomb:#3b2c16;--paper:#14110c;--sunk:#0d0b07;--btn:#eecb8c;--btnt:#2a1a05;--tk:#e6c284;--tk2:#9b7537;
+html.gh[data-room="sales"]{--btn:#4f7429;--pn1:#3f6122;--pn2:#22390f;--room:#4a6f27;--roomb:#e0eece;--paper:#f3f7eb;--sunk:#e3e9d7}
+html.gh[data-room="kaam"]{--btn:#1c65a3;--pn1:#165890;--pn2:#0a3055;--room:#195e9b;--roomb:#d9eafa;--paper:#eef4fa;--sunk:#dde6ef}
+html.gh[data-room="team"]{--btn:#b04c20;--pn1:#9c4218;--pn2:#602407;--room:#b04a1f;--roomb:#fee1d3;--paper:#fcf3ed;--sunk:#f0e2d9}
+html.gh[data-room="lekha"]{--btn:#0e7355;--pn1:#0b654a;--pn2:#043626;--room:#0a6c4f;--roomb:#d0eee0;--paper:#edf7f1;--sunk:#d9e8e0}
+html.gh[data-room="factory"]{--btn:#117684;--pn1:#0c6270;--pn2:#053941;--room:#0d6b78;--roomb:#d0edf1;--paper:#edf6f7;--sunk:#d9e7e9}
+html.gh[data-os="dark"]{--pn1:#653e17;--pn2:#351e0a;--room:#ecc47c;--roomb:#3b2c16;--paper:#14110c;--sunk:#0d0b07;--btn:#eecb8c;--btnt:#2a1a05;--tk:#e6c284;--tk2:#9b7537;
   --cb:#92c6f5;--cbb:#17314b;--cg:#80d9ae;--cgb:#11362a;--ca:#f1c16a;--cab:#3c2c10;--cc:#ffa384;--ccb:#432115;--cv:#c0acf7;--cvb:#2d2349;--ct:#7dd5de;--ctb:#103539;--cr:#f79fc0;--crb:#421b2c}
-html.gh[data-os="dark"][data-room="sales"]{--pn1:#44672b;--pn2:#213610;--room:#bcdc92;--roomb:#273718;--paper:#11140d;--sunk:#0a0d07;--btn:#587f2f;--btnt:#fff;--tk:#bcdc92;--tk2:#738f4d}
-html.gh[data-os="dark"][data-room="kaam"]{--pn1:#185387;--pn2:#0a2b4b;--room:#90c7f8;--roomb:#15324e;--paper:#0e1319;--sunk:#080c11;--btn:#2873b3;--btnt:#fff;--tk:#90c7f8;--tk2:#4c7eab}
-html.gh[data-os="dark"][data-room="team"]{--pn1:#984521;--pn2:#51200c;--room:#f9ad8d;--roomb:#462516;--paper:#16100d;--sunk:#0e0a07;--btn:#bf5628;--btnt:#fff;--tk:#f9ad8d;--tk2:#aa684b}
-html.gh[data-os="dark"][data-room="lekha"]{--pn1:#0c5e46;--pn2:#053224;--room:#79d9b4;--roomb:#103c2e;--paper:#0d1411;--sunk:#070d0a;--btn:#0f8160;--btnt:#fff;--tk:#79d9b4;--tk2:#3c876d}
-html.gh[data-os="dark"][data-room="factory"]{--pn1:#0e606b;--pn2:#063338;--room:#81d6e0;--roomb:#103a40;--paper:#0d1415;--sunk:#070d0e;--btn:#13808e;--btnt:#fff;--tk:#81d6e0;--tk2:#418891}
+html.gh[data-os="dark"][data-room="sales"]{--pn1:#395923;--pn2:#1c300d;--room:#bcdc92;--roomb:#273718;--paper:#11140d;--sunk:#0a0d07;--btn:#4f7429;--btnt:#fff;--tk:#bcdc92;--tk2:#738f4d}
+html.gh[data-os="dark"][data-room="kaam"]{--pn1:#154c7c;--pn2:#092745;--room:#90c7f8;--roomb:#15324e;--paper:#0e1319;--sunk:#080c11;--btn:#226aa8;--btnt:#fff;--tk:#90c7f8;--tk2:#4c7eab}
+html.gh[data-os="dark"][data-room="team"]{--pn1:#85391a;--pn2:#481c0a;--room:#f9ad8d;--roomb:#462516;--paper:#16100d;--sunk:#0e0a07;--btn:#b04c20;--btnt:#fff;--tk:#f9ad8d;--tk2:#aa684b}
+html.gh[data-os="dark"][data-room="lekha"]{--pn1:#0a543f;--pn2:#042d20;--room:#79d9b4;--roomb:#103c2e;--paper:#0d1411;--sunk:#070d0a;--btn:#0d7255;--btnt:#fff;--tk:#79d9b4;--tk2:#3c876d}
+html.gh[data-os="dark"][data-room="factory"]{--pn1:#0c545e;--pn2:#052e33;--room:#81d6e0;--roomb:#103a40;--paper:#0d1415;--sunk:#070d0e;--btn:#107380;--btnt:#fff;--tk:#81d6e0;--tk2:#418891}
 html.gh{background:var(--paper)!important}
 /* the painted cabinet: the first block of every page */
-html.gh .gx-fit.gx-up,html.gh .gx-fit.gx-pnl,html.gh .gx-c.gx-cp.gx-up{--ink:#fff;--ink2:rgb(255 255 255/.84);--ink3:rgb(255 255 255/.7);--line:rgb(255 255 255/.17);--line2:rgb(255 255 255/.3);--surface2:rgb(255 255 255/.12);--sunk:rgb(255 255 255/.17);--ok:#bdf3d5;--okb:rgb(130 240 180/.2);--warn:#ffe2a8;--warnb:rgb(255 205 105/.22);--bad:#ffcdc1;--badb:rgb(255 120 98/.3);--red:#ffcdc1;--grn:#bdf3d5;--amb:#ffe2a8;--info:#cfe7ff;--infob:rgb(130 195 255/.22);--brass:#f6dfb0;--room:#f6dfb0;--roomb:rgb(255 255 255/.16);--tk:#f8e4b8;--tk2:#cb9947;color:#fff;
-  background:radial-gradient(130% 150% at 6% -10%,color-mix(in srgb,var(--pn1) 80%,#fff),transparent 48%),linear-gradient(158deg,var(--pn1),var(--pn2));box-shadow:0 1px 2px rgb(var(--shade)/.12),0 20px 36px -20px color-mix(in srgb,var(--pn2) 88%,transparent)}
-html.gh .gx-fit:is(.gx-up,.gx-pnl)>*{background:none}html.gh .gx-fit:is(.gx-up,.gx-pnl)>.gx-k{background:rgb(255 255 255/.095)}html.gh .gx-fit:is(.gx-up,.gx-pnl)>.gx-k:active{background:rgb(255 255 255/.18)}
+html.gh .gx-fit.gx-up,html.gh .gx-fit.gx-pnl,html.gh .gx-c.gx-cp.gx-up{--ink:#fff;--ink2:rgb(255 255 255/.93);--ink3:rgb(255 255 255/.86);--line:rgb(255 255 255/.17);--line2:rgb(255 255 255/.3);--surface2:rgb(255 255 255/.12);--sunk:rgb(255 255 255/.17);--ok:#bdf3d5;--okb:rgb(130 240 180/.2);--warn:#ffe2a8;--warnb:rgb(255 205 105/.22);--bad:#ffcdc1;--badb:rgb(255 120 98/.3);--red:#ffcdc1;--grn:#bdf3d5;--amb:#ffe2a8;--info:#cfe7ff;--infob:rgb(130 195 255/.22);--brass:#f6dfb0;--room:#f6dfb0;--roomb:rgb(255 255 255/.16);--tk:#f8e4b8;--tk2:#cb9947;color:#fff;
+  background:radial-gradient(130% 150% at 6% -10%,color-mix(in srgb,var(--pn1) 91%,#fff),transparent 48%),linear-gradient(158deg,var(--pn1),var(--pn2));box-shadow:0 1px 2px rgb(var(--shade)/.12),0 20px 36px -20px color-mix(in srgb,var(--pn2) 88%,transparent)}
+html.gh .gx-fit:is(.gx-up,.gx-pnl)>*{background:none}html.gh .gx-fit:is(.gx-up,.gx-pnl)>.gx-k{background:rgb(255 255 255/.055)}html.gh .gx-fit:is(.gx-up,.gx-pnl)>.gx-k:active{background:rgb(255 255 255/.18)}
 html.gh .gx-up .gx-track{background:rgb(0 0 0/.25);box-shadow:inset 0 0 0 1px rgb(255 255 255/.1)}
 /* a number that needs him stands out on any paint */
 html.gh .gx-fit:is(.c4,.c3).gx-up .gx-k b.r{align-self:flex-start;background:#fff;color:#b3261b!important;border-radius:8px;padding:1px 8px 2px;margin:-1px 0 -2px -3px}
@@ -77,3 +77,18 @@ html.gh .gx-lg.k{margin:0 0 10px}html.gh .gx-lg.k .s,.gx-gb .s{background:var(--
 html.gh :is(.gx-b:not(.q):not(.o):not(.ok):not(.bad),.sbtn,.bigbtn,.obtn,.btn:not(.ghost):not(.danger):not(.sec),.gbtn){box-shadow:inset 0 1px 0 rgb(255 255 255/.24),inset 0 -1px 0 rgb(0 0 0/.14),0 10px 18px -14px var(--pn2)!important}html.gh[data-os="dark"]{--goldink:#2a1a05}
 @media(min-width:1000px){.gx-fjs{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.gx-fjs>*{margin-top:0!important}.gx-fjs>.gx-fit,.gx-fjs>.gx-emp{grid-column:1/-1}}
 html.gh a{color:var(--room)}html.gh .gx-dl a{text-underline-offset:3px;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--room) 45%,transparent)}
+/* readability, measured on the screen: second and third text colours, amber text, counts, kicker over the room picture */
+html.gh:not([data-os="dark"]){--ink3:#6c6558}html.gh[data-os="light"]{--warn:#845300}html.gh .gx-tabs button i{opacity:.9}html.gh .gx-dt[aria-pressed=true]>:is(span,small){opacity:1}html.gh .gx-row.dim{opacity:.8}html.gh .gx-ttl small{color:var(--ink);opacity:.86}
+.gx-pic::after{height:118px;background:linear-gradient(rgb(20 14 6/.5),rgb(20 14 6/.3) 44%,transparent)}.gx-mark b,.gx-tn{text-shadow:0 0 3px rgb(0 0 0/.35),0 1px 12px rgb(0 0 0/.65)!important}
+html.gh[data-os="dark"] :is(.srow,.aprow) b[style*="color"]{color:var(--ink)!important}
+/* a finger needs room */
+html.gh .gx-sh button,html.gh .gx-link{min-height:42px;padding:0 4px;margin:-8px -4px}html.gh .gx-its .gx-link{margin:0;padding:0}html.gh .gx-dwh{padding:15px 0 9px}html.gh p>a[href^="tel:"]{display:inline-block;padding:9px 0;margin:-9px 0}.gx-gb{touch-action:pan-y}
+/* over a light map the name needs its own ground */
+html.gh .gx-mapt .gx-mark b{background:rgb(var(--glass)/.9);color:var(--ink);padding:10px 13px;border-radius:13px;text-shadow:none!important;box-shadow:0 6px 16px -8px rgb(0 0 0/.45)}
+html.gh .gx-mapv .gx-mtb{margin-bottom:12px}
+.gx-yn{display:flex;gap:7px;flex:none}.gx-yn button{width:44px;height:44px;border:0;border-radius:14px;display:grid;place-items:center;font-size:20px;cursor:pointer;transition:transform .2s var(--soft)}.gx-yn button:active{transform:scale(.92)}.gx-yn .y{background:#1b7650;color:#fff}.gx-yn .n{background:var(--badb);color:var(--bad)}
+.gx-lks{display:flex!important;gap:2px 13px;flex-wrap:wrap}html.gh .gx-lks .gx-link{color:var(--room);margin:0;padding:4px 0;min-height:36px;width:auto;flex:none;font-size:13.6px;display:inline-flex;align-items:center}.gx-hl .gx-row{padding:0 0 12px!important;background:none!important}.gx-hl+.gx-hl{margin-top:10px}
+/* the old app also has a class named .st: keep its look out of these rows */
+html.gh .gx-row.st{font-size:inherit;font-weight:430;border-radius:0;padding:13px 14px;background:var(--surface);color:var(--ink)}
+/* narrow phone or large system text: the name takes two lines, never slides under the buttons */
+html.gh .gx-mark b{white-space:normal;min-width:0;max-width:max-content}

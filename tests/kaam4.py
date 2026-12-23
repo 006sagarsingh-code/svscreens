@@ -2,7 +2,7 @@ import os,sys,json
 _d=os.path.dirname(os.path.abspath(sys.argv[0]))
 _s=open(os.path.join(_d,'p1.py')).read();exec(_s[:_s.find("with sync_playwright() as p:\n    b=p.chromium")])
 # Kaam card: glowing flags + add-on chips; tick add-on / material -> "baaki" toast, all done -> celebrate
-J4={**J1,"status":"open","customer":"MR. PARVEEN","phone":"+91-98100 77788","address":"11-F, RISHI NAGAR, LUDHIANA","ordNo":87,"dueDate":today,"value":5526000,"rcQuoteId":"R4","materials":[{"n":"Subframe 1.00\" X 4.00\"","ok":False}]};J4.pop("doneAt",None)
+J4={**J1,"status":"open","customer":"MR. ROHIT","phone":"+91-98100 77788","address":"12-A, MODEL TOWN, LUDHIANA","ordNo":87,"dueDate":today,"value":5526000,"rcQuoteId":"R4","materials":[{"n":"Subframe 1.00\" X 4.00\"","ok":False}]};J4.pop("doneAt",None)
 SEED["lk"]["jobs"]["J4"]=enc(J4)
 SEED["lk"]["receipts"]["R4"]=enc({**RC1,"jobId":"J4","no":"87","rows":[{"d":"GERMAN PLEATED MESH DOOR","op":"C","var":"SLEEK","loc":"BALCONY","col":"WHITE / GREY","w":"240","h":"230","q":"1","r":"275"},{"d":"FIXED MESH","mt":"ss","loc":"KITCHEN","col":"BLACK / BLACK","w":"200","h":"40","q":"1","r":"320"},{"d":"ALUMINIUM SUBFRAME 1\" X 1\"","acc":1,"u":"PCS","q":"2","r":"600","w":"","h":""}]})
 with sync_playwright() as p:

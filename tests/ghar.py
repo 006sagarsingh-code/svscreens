@@ -10,13 +10,14 @@ tmp = OUT / "ghar_seed.json"; subprocess.run([sys.executable, str(HERE / "fixtur
 USERS.update({"gsales": {"uid": "u00", "email": "govind@demo.in", "emailVerified": True}, "ginst": {"uid": "u03", "email": "f_abhishek@demo.in", "emailVerified": True}, "gfac": {"uid": "u09", "email": "f_kamini@demo.in", "emailVerified": True}})
 bad = []; seen = 0
 CHECK = """()=>{const miss=[...new Set([...document.querySelectorAll('use')].map(u=>u.getAttribute('href')).filter(h=>h&&!document.querySelector(h)))];
-  const hero=!!document.querySelector('.gx-hero,.gx-mapt');return {miss,wide:document.documentElement.scrollWidth-innerWidth,hero,gh:document.documentElement.classList.contains('gh-on'),err:document.documentElement.classList.contains('gh-err')}}"""
+  const hero=!!document.querySelector('.gx-hero,.gx-mapt');return {miss,wide:document.documentElement.scrollWidth-innerWidth,hero,gh:document.documentElement.classList.contains('gh-on'),err:document.documentElement.classList.contains('gh-err'),cut:[...document.querySelectorAll('.gx-pick span,.gx-pk span,.gx-k>span')].filter(s=>s.clientWidth&&s.scrollWidth>s.clientWidth+1).map(s=>s.textContent.trim()).slice(0,4)}}"""
 def look(pg, name, hero=True):
     global seen; seen += 1; r = pg.evaluate(CHECK)
     if r["miss"]: bad.append(f"{name}: icon missing {r['miss']}")
     if r["wide"] > 1: bad.append(f"{name}: page {r['wide']} px too wide")
     if hero and not r["hero"]: bad.append(f"{name}: new screen did not open")
     if r["err"]: bad.append(f"{name}: screen failed, classic one was used")
+    if r["cut"]: bad.append(f"{name}: words cut {r['cut']}")
 def settle(pg, q=230, top=9000):
     """wait until the page stops changing (a slow CI machine needs longer than a fixed pause)"""
     last, t = None, 0
@@ -73,6 +74,14 @@ with sync_playwright() as p:
         pg.evaluate(js); settle(pg)
         if not pg.evaluate("!!document.querySelector('.gx-dw .gx-dwb')?.textContent.trim()"): bad.append(name + ": drawer empty")
         look(pg, "drawer/" + name); pg.evaluate("GH.closeAll()"); settle(pg)
+    # approvals: everything that waits is there once, with its two buttons, and the cost shown is the salary engine's
+    pg.evaluate("GH.on.dr('appr')"); settle(pg)
+    for _ in range(6):
+        if not pg.locator("[data-gh=apn]").count(): break
+        pg.evaluate("document.querySelector('[data-gh=apn]').click()"); settle(pg)
+    x = pg.evaluate("""(()=>{const P=pendingApprovals(),bad=[];for(const {t,k,min} of P){const b=document.querySelector(`[data-ap="${t.date}-${t.exec}|${k}|ok"]`),r=b&&b.closest('.gx-row');if(!r){bad.push('missing '+t.date+t.exec+k);continue}if(k==='late'||k==='early'){const c=salaryCalc(t.exec,t.date.slice(0,7)),cut=c.perMin?rup(Math.round(Math.ceil((min||0)/15)*15*c.perMin)):'';if(cut&&!r.textContent.includes(cut))bad.push('cost '+t.exec+t.date)}}return {n:P.length,rows:document.querySelectorAll('.gx-dwb [data-ap$="|ok"]').length,leaves:pendingLeaves().length===document.querySelectorAll('.gx-dwb [data-lv$="|paid"]').length,bad:bad.slice(0,3)}})()"""); print("APPROVALS:", x)
+    if x["bad"] or x["n"] != x["rows"] or not x["leaves"] or not x["n"]: bad.append(f"approvals differ {x}")
+    pg.evaluate("GH.closeAll()"); settle(pg)
     pg.evaluate(f"GH.on.tm('{slug}')"); settle(pg)
     if pg.locator(".gx-tm.op .gx-st").count() < 1: bad.append("home: team card did not open")
     # every drawer row on the home leads somewhere
@@ -179,6 +188,10 @@ with sync_playwright() as p:
         x = pg.evaluate("[document.documentElement.classList.contains('gh'),document.getElementById('view').innerText.length>200]"); pg.unroute(f"**/ghar/{f}*", h)
         if x != [False, True]: bad.append(f"{f} missing: {x}")
     print("FILE MISSING → CLASSIC: checked"); c.close()
+    # a browser too old for this design keeps the classic one, complete
+    c = ctxn(390, 844); c.add_init_script("CSS.supports=()=>false"); pg = start(c, "owner"); pg.evaluate("localStorage.setItem('svUI','ghar')"); boot(pg, ORIGIN + "index.html"); x = pg.evaluate("[document.documentElement.classList.contains('gh'),document.getElementById('view').innerText.length>200]"); print("OLD BROWSER → CLASSIC:", x)
+    if x != [False, True]: bad.append(f"old browser: {x}")
+    c.close()
     # ---- customer page (opened from the WhatsApp link, no login)
     now = int(datetime.datetime.now().timestamp() * 1000)
     for st, tr, live, want in [("confirmed", {"start": 0, "finish": 0, "stops": {}}, 0, "Your visit is confirmed"), ("way", {"start": 1, "finish": 0, "stops": {"s0": {"arr": now - 9e5, "dep": now - 3e5}}}, 1, "is on the way"), ("arrived", {"start": 1, "finish": 0, "stops": {"s0": {"arr": 1, "dep": 1}, "s1": {"arr": now}}}, 0, "has arrived"), ("done", {"start": 1, "finish": 0, "stops": {"s0": {"arr": 1, "dep": 1}, "s1": {"arr": 1, "dep": now}}}, 0, "How was your experience?")]:

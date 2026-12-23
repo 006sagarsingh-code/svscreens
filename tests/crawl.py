@@ -5,7 +5,7 @@ _d=os.path.dirname(os.path.abspath(sys.argv[0]))
 _s=open(os.path.join(_d,'e2e.py')).read();exec(_s[:_s.find("with sync_playwright() as p:")])
 from playwright.sync_api import sync_playwright
 def E(t,amt,**k):return enc({"type":t,"amount":amt,"paid":0,"status":"active","date":today,"month":today[:7],"createdAt":today+"T09:00:00","mode":"UPI",**k})
-JP={**J1,"status":"open","doneAt":None,"customer":"AEROVA HOME SYSTEM PUNJAB - (MR. PARVEEN)","source":"Dealer","dealer":"AEROVA HOME SYSTEMS","account":"Aerova","address":"11-F RISHI NAGAR, LUDHIANA","ordNo":87,"rcQuoteId":"RP","value":5526000,"materials":[{"n":"Subframe 1.00\" X 4.00\"","ok":False}]}
+JP={**J1,"status":"open","doneAt":None,"customer":"AEROVA HOME SYSTEM PUNJAB - (MR. ROHIT)","source":"Dealer","dealer":"AEROVA HOME SYSTEMS","account":"Aerova","address":"12-A MODEL TOWN, LUDHIANA","ordNo":87,"rcQuoteId":"RP","value":5526000,"materials":[{"n":"Subframe 1.00\" X 4.00\"","ok":False}]}
 JC={"kind":"complaint","status":"open","customer":"MR. GUPTA","phone":"+91-98100 22211","address":"SAKET","issue":"Mesh loose","dueDate":today,"createdAt":today+"T08:00:00"}
 SEED["lk"]["jobs"].update({"JP":enc(JP),"JC":enc(JC)})
 SEED["lk"]["receipts"]["RP"]=enc({"type":"order","jobId":"JP","os":1,"fyL":"2026-27","no":"87","date":today,"customer":JP["customer"],"band":"GERMAN PLEATED MESH 95 GSM  -  JINDAL ALUMINIUM SECTIONS","rows":[

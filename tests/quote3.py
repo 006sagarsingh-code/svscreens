@@ -4,14 +4,14 @@ from playwright.sync_api import sync_playwright
 NZ=[{"d":"PLEATED MESH DOOR  -  DOUBLE DOOR","loc":"MAIN ENTRANCE","col":"","w":"284.5","h":"260.3","q":"1","r":"180"},
  {"d":"PLEATED MESH DOOR  -  SINGLE DOOR","loc":"SIDE OPENING","col":"","w":"30.5","h":"236.9","q":"1","r":"180"},
  {"d":"PLEATED MESH DOOR  -  DOUBLE DOOR","loc":"BALCONY","col":"","w":"213.4","h":"259.1","q":"1","r":"180"}]
-BASE={"type":"quote","no":"1719","date":today,"customer":"MR. NAZIM","phone":"8449980459","addr":"","hno":"","area":"Madanpur Khadar","city":"New Delhi","state":"Delhi","pin":"110076","mBy":"PAWAN RAJAN","mDate":today,"iDate":"","notes":"","band":"POLYESTER FIBRE MESH 65 GSM  -  JINDAL ALUMINIUM SECTIONS","rows":NZ,"inst":"600","trans":"FREE","sil":"FREE","disc":"","recv":"","modes":[],"exec":"SAGAR SINGH","execPhone":"","stamp":True,"advPct":25}
+BASE={"type":"quote","no":"1719","date":today,"customer":"MR. ROHIT","phone":"9800012345","addr":"","hno":"","area":"Madanpur Khadar","city":"New Delhi","state":"Delhi","pin":"110076","mBy":"PAWAN RAJAN","mDate":today,"iDate":"","notes":"","band":"POLYESTER FIBRE MESH 65 GSM  -  JINDAL ALUMINIUM SECTIONS","rows":NZ,"inst":"600","trans":"FREE","sil":"FREE","disc":"","recv":"","modes":[],"exec":"SAGAR SINGH","execPhone":"","stamp":True,"advPct":25}
 MIX=[dict(NZ[0],col="WHITE / BLACK"),{"d":"HONEYCOMB PARTITION DOOR","loc":"LIVING ROOM","col":"BLACK / IVORY","w":"150","h":"240","q":"1","r":"350","op":"C"},
  {"d":"DUET SYSTEM DOOR","loc":"BEDROOM 2","col":"BROWN / BLACK / BEIGE","w":"100","h":"215","q":"1","r":"500"},{"d":"CRYSTAL FOLDING DOOR","loc":"BALCONY","col":"BLACK","w":"240","h":"230","q":"1","r":"900"},
  {"d":"SECURITY METAL MESH DOOR","loc":"MAIN ENTRY","col":"BLACK","w":"100","h":"215","q":"1","r":"650"},{"d":"PLEATED MESH WINDOW","loc":"KITCHEN","col":"WHITE / GREY","w":"120","h":"110","q":"2","r":"220","op":"RL"},
  {"d":"PLEATED MESH DOOR (FREEDOM TWO-WAY) WITH EXTRA LONG DESCRIPTION FOR TEST","loc":"STUDY ROOM UPPER FLOOR","col":"WOODEN / BLACK","w":"95","h":"210","q":"1","r":"220"}]
 ACC=[{"d":'ALUMINIUM SUBFRAME 1" X 1"',"loc":"","col":"WHITE","w":"","h":"","q":"2","r":"600","u":"PCS"},{"d":"SS-304 BEADING","loc":"","col":"","w":"","h":"","q":"12.5","r":"45","u":"RFT"}]
-cases={"nazim":BASE}
-which=sys.argv[1:] or ["nazim"]
+cases={"rohit":BASE}
+which=sys.argv[1:] or ["rohit"]
 for n in [1,4,7,12]:
     rr=(MIX*3)[:n];cases[f"i{n}"]=dict(BASE,rows=rr,customer="MRS. ANITA SHARMA-KAPOOR",trans="800",sil="350",hno="H.No. 12-B",street="Ridgewood Estate, DLF Phase 4",area="Gurugram",city="Gurugram",state="Haryana",pin="122009")
 CFG=[{"d":"GERMAN PLEATED MESH DOOR  -  DOUBLE DOOR","loc":"BALCONY","col":"WHITE / GREY","w":"240","h":"230","q":"1","r":"450","op":"C","var":"SLEEK"},

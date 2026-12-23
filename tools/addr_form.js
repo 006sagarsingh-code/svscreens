@@ -14,8 +14,8 @@ function svCustHTML(d,attr,o={}){const e=s=>String(s??"").replace(/[&<>"']/g,c=>
   const legacy=!svHasStruct(d)&&String(d.addr||"").trim();
   const only=o.only==="addr";
   return `<div class="svcust">${only?"":`
-   <div class="svrow2">${f("user","Title",`<select ${attr}="title"><option value="">—</option>${SV_TITLES.map(t=>`<option ${String(d.title||"").toUpperCase()===t?"selected":""}>${t}</option>`).join("")}</select>`,"svt")}${f("user","Customer name *",`<input ${attr}="customer" value="${e(d.customer)}" autocomplete="off" placeholder="NAZIM">`,"svn")}</div>
-   ${f("phone","Mobile *",`<input ${attr}="phone" inputmode="tel" value="${e(d.phone)}" placeholder="+91 84499 80459" data-svph="1">`)}
+   <div class="svrow2">${f("user","Title",`<select ${attr}="title"><option value="">—</option>${SV_TITLES.map(t=>`<option ${String(d.title||"").toUpperCase()===t?"selected":""}>${t}</option>`).join("")}</select>`,"svt")}${f("user","Customer name *",`<input ${attr}="customer" value="${e(d.customer)}" autocomplete="off" placeholder="Naam">`,"svn")}</div>
+   ${f("phone","Mobile *",`<input ${attr}="phone" inputmode="tel" value="${e(d.phone)}" placeholder="98XXX XXXXX" data-svph="1">`)}
    <label class="svchk"><input type="checkbox" data-svwa="1" ${d.waSame===false?"":"checked"}> WhatsApp same as mobile</label>
    ${d.waSame===false?f("wa","WhatsApp number",`<input ${attr}="wa" inputmode="tel" value="${e(d.wa)}" placeholder="+91 98xxx xxxxx" data-svph="1">`):""}`}
    ${f("home","House / Flat / Plot no.",`<input ${attr}="hno" value="${e(d.hno)}" placeholder="H.No. 12-B, 2nd floor">`)}

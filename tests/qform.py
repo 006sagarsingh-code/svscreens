@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg.goto(ORIGIN+"manifest.json");pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s))}",SEED)
     as_user(pg,"govind");pg.goto(ORIGIN+"lekha/team.html#q");pg.wait_for_timeout(3000)
     pg.click("[data-tmqnew]");pg.wait_for_timeout(400)
-    pg.select_option("[data-tmq='title']","MR.");pg.fill("[data-tmq='customer']","NAZIM");pg.fill("[data-tmq='phone']","8449980459");pg.press("[data-tmq='phone']","Tab")
+    pg.select_option("[data-tmq='title']","MR.");pg.fill("[data-tmq='customer']","ROHIT");pg.fill("[data-tmq='phone']","9800012345");pg.press("[data-tmq='phone']","Tab")
     ph=pg.input_value("[data-tmq='phone']")
     pg.fill("[data-tmq='hno']","H.NO. 21");pg.fill("[data-tmq='pin']","110076");pg.wait_for_timeout(800)
     city=pg.input_value("[data-tmq='city']");st=pg.input_value("[data-tmq='state']")
@@ -30,5 +30,5 @@ with sync_playwright() as p:
     r=pg.evaluate("async d=>{d.no=d.no||'1600';const C=__svPdf.rcCalc(d);const by=await __svPdf.lux(d);let s='';for(const x of by)s+=String.fromCharCode(x);return {b:btoa(s),g:C.grand,sil:C.sil}}",d)
     open("/tmp/qform.pdf","wb").write(base64.b64decode(r["b"]));print("GRAND",r["g"],"SIL",r["sil"])
     b.close()
-ok=ph=="+91 84499 80459" and city=="NEW DELHI" and opts>=1 and "MADANPUR" in area and d["rows"][0]["loc"]=="STUDY ROOM" and d["rows"][1].get("u")=="PCS" and d.get("sil")=="250" and "MADANPUR KHADAR" in d["addr"] and r["sil"]==25000
+ok=ph=="+91 98000 12345" and city=="NEW DELHI" and opts>=1 and "MADANPUR" in area and d["rows"][0]["loc"]=="STUDY ROOM" and d["rows"][1].get("u")=="PCS" and d.get("sil")=="250" and "MADANPUR KHADAR" in d["addr"] and r["sil"]==25000
 print("QFORM OK" if ok else "QFORM FAIL");print("ERRORS:",[e for e in errors if "404" not in e and "postalpincode" not in e and "ERR_FAILED" not in e][:6])

@@ -3,7 +3,7 @@ _d=os.path.dirname(os.path.abspath(sys.argv[0]))
 _s=open(os.path.join(_d,'p1.py')).read();exec(_s[:_s.find("with sync_playwright() as p:\n    b=p.chromium")])
 # Aerova: Delhi / Jhansi / Punjab — teeno ka alag hisaab. Amounts untouched; only the branch book changes.
 def E(t,amt,**k):return enc({"type":t,"amount":amt,"paid":0,"status":"active","date":today,"month":today[:7],"createdAt":today+"T10:00:00","mode":"UPI",**k})
-JP={**J1,"customer":"AEROVA HOME SYSTEM PUNJAB - (MR. PARVEEN)","source":"Dealer","dealer":"AEROVA HOME SYSTEMS","account":"Aerova","address":"11-F RISHI NAGAR, LUDHIANA"}
+JP={**J1,"customer":"AEROVA HOME SYSTEM PUNJAB - (MR. ROHIT)","source":"Dealer","dealer":"AEROVA HOME SYSTEMS","account":"Aerova","address":"12-A MODEL TOWN, LUDHIANA"}
 SEED["lk"]["jobs"]["JP"]=enc(JP)
 SEED["lk"]["entries"].update({
  "S1":E("sale",5526000,party="AEROVA HOME SYSTEMS",partyKey="aerova home systems",account="Aerova",site=JP["customer"],jobId="JP"),   # Punjab order (dealer = Aerova)

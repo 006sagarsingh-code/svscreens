@@ -9,9 +9,11 @@ const av=(n,c)=>`<span class="gx-av s" style="--c:${c||G.hue(n)}">${esc(G.ini(n)
 const pct=(a,b)=>b?Math.round(a/b*100)+"%":"";
 const lakh=v=>{const r=v/100;return r>=1e5?"₹"+(r/1e5).toFixed(r>=1e6?1:2).replace(/\.0+$/,"")+" L":r>=1e3?"₹"+Math.round(r/1e3)+"k":"₹"+Math.round(r)};
 const cat=n=>G.catIcon?G.catIcon(n):["tag","ct"],tile=n=>{const [i,c]=cat(n);return `<span class="ic x" style="--q:var(--${c});--qb:var(--${c}b)">${ic(i)}</span>`};
-const ACC={"sv screens (direct)":"#b98a3c",aerova:"#2f7fc4","aerova jhansi":"#4b9bdc","aerova punjab":"#1b4f86",nexora:"#1f9a6b","living wonder":"#b53768"},accC=n=>ACC[String(n).toLowerCase()]||"#8a8172";
+const ACC={"sv screens (direct)":"#8f6a22",aerova:"#2568a8","aerova jhansi":"#0f7c8c","aerova punjab":"#3d4fa3",nexora:"#157a52","living wonder":"#b53768"},accC=n=>ACC[String(n).toLowerCase()]||"#6f675a";
 /* ================= POORI REPORT ================= */
 let ALLD=0;
+/* one incomplete old record must not take the whole report down: that part says so, the rest stays */
+const part=fn=>{try{return fn()}catch(e){console.warn("ghar report part",e);return `<div class="gx-sec"><div class="gx-c gx-cp gx-note" style="margin:0">Ye hissa abhi nahi bana: kisi purane record me jaankari adhoori hai.</div></div>`}};
 K.rep=function(put,month){const m=X.curMonth,l=X.inMonth(m),s=X.stats(l),me=X.monthEnd(m),L=X.partyMaps(me),b=X.balances(me),bk=X.bookingStats(m);
   const lena=X.sumPos(L.lena),dena=X.sumPos(L.dena),adv=X.sumAdv(L.lena),noC=!(s.purchases>0)&&!(s.exp>0)&&s.sales>0,A=X.accountRows(l),S=X.siteRows(l).slice(0,15);
   const days=[];for(let d=1;d<=X.daysIn(m);d++){const ds=m+"-"+String(d).padStart(2,"0"),dl=l.filter(e=>e.date===ds);days.push([d,ds,dl.length?X.stats(dl):null])}
@@ -37,9 +39,9 @@ K.rep=function(put,month){const m=X.curMonth,l=X.inMonth(m),s=X.stats(l),me=X.mo
   ["ex",Object.keys(s.byExp).length?`<div class="gx-sec">${sec("Kharcha kahan gaya")}${bars(s.byExp,s.byExpDet,tile,"head")}</div>`:""],
   ["mt",Object.keys(s.byMat).length?`<div class="gx-sec">${sec("Material kitna kharida")}${bars(s.byMat,null,tile)}</div>`:""],
   ["st",S.length?`<div class="gx-sec">${sec("Site ke hisaab se",S.length)}<div class="gx-fit">${S.map(x=>`<button type="button" class="gx-row gx-pt" data-stmt="site|${esc(x.key)}">${av(x.name)}<span class="tx"><b>${esc(G.tc(x.name))}</b><span>${esc(x.acc)}, laga ${f(x.exp+x.purchases)}</span></span><span class="v">${f(x.sales)}</span></button>`).join("")}</div></div>`:""],
-  ["nx",gone(m)],
-  ["ml",maal(m)],
-  ["mg",`<div class="gx-sec gx-leg">${sec("Margin")}${X.marginReport(m)}</div>`],
+  ["nx",part(()=>gone(m))],
+  ["ml",part(()=>maal(m))],
+  ["mg",part(()=>`<div class="gx-sec gx-leg">${sec("Margin")}${X.marginReport(m)}</div>`)],
   ["xl",`<div class="gx-sec"><div class="gx-fit"><button type="button" class="gx-row" data-export>${`<span class="ic x" style="--q:var(--cg);--qb:var(--cgb)">${ic("file-xls")}</span>`}<span class="tx"><b>Excel me nikalo</b><span>Is mahine ki poori entry list</span></span><i class="pull"></i></button></div><p class="gx-note" style="margin:14px 2px 0">Profit andaza hai: material jis mahine khareeda, usi mahine me gina gaya, godown ka stock alag se nahi. Advance, purani payment aur supplier ka udhaar dobara nahi judte. Cancel entry kisi total me nahi.</p></div>`]]);
   G.bar("Poori report")};
 /* orders of this month that are in no total: cancelled or taken out, each with its reason */
@@ -49,6 +51,8 @@ function gone(m){const C=j=>String(((j.history||[]).filter(h=>h.act==="cancelled
 function maal(m){const fy=X.fyOf(X.today()),O=[...X.jobs.values()].filter(j=>j.kind==="order"),C=[["Is mahine laga",O.filter(j=>j.status==="done"&&String(j.doneAt||"").slice(0,7)===m)],["Banana baaki",O.filter(j=>j.status==="open")],["Is saal laga",O.filter(j=>j.status==="done"&&X.fyOf(j.doneAt||X.today())===fy)]].map(([t,L])=>[t,X.maalCount(L),L.length]);
   if(!C.some(c=>c[2]))return "";const M=[...new Set(C.flatMap(c=>Object.keys(c[1].mesh)))],n1=v=>(+v||0).toLocaleString("en-IN",{maximumFractionDigits:1}),R=(t,fn,b)=>`<tr${b?' class="b"':""}><th>${t}</th>${C.map(c=>`<td>${fn(c[1])}</td>`).join("")}</tr>`;
   return `<div class="gx-sec">${sec("Kitna maal laga")}<div class="gx-c gx-cp"><table class="gx-tb"><thead><tr><th></th>${C.map(c=>`<td>${c[0]}<small>${c[2]} order</small></td>`).join("")}</tr></thead><tbody>${R("Single door",r=>r.single)}${R("Double door",r=>r.double)}${R("Window",r=>r.window)}${R("Baaki item",r=>r.other)}${R("Kul sq.ft",r=>n1(r.sq),1)}${M.map(k=>R(esc(k),r=>n1(r.mesh[k]))).join("")}</tbody></table><p class="gx-note" style="margin:10px 0 0">Quotation aur receipt ki lines se gina hai. Banana baaki matlab jo order abhi lagne hain.</p></div></div>`}
+/* slide a finger along the days */
+document.addEventListener("pointermove",e=>{const g=e.target.closest&&e.target.closest(".gx-gb");if(!g||(e.pointerType==="mouse"&&!e.buttons))return;const x=document.elementFromPoint(e.clientX,e.clientY),b=x&&x.closest&&x.closest('[data-gh^="rday:"]');if(b&&!b.classList.contains("on"))G.on.rday(b.dataset.gh.slice(5))});
 Object.assign(G.on,{rall:()=>{ALLD=ALLD?0:1;window.GHL.report()},rday:ds=>{const p=document.getElementById("gxRd");if(!p)return;document.querySelectorAll(".gx-gb .on").forEach(b=>b.classList.remove("on"));const b=document.querySelector(`.gx-gb [data-gh="rday:${ds}"]`);if(b)b.classList.add("on");const l=X.inMonth(ds.slice(0,7)).filter(e=>e.date===ds),x=l.length?X.stats(l):null;p.innerHTML=`<b>${esc(X.dLong(ds))}</b><span>${x?`Sale ${f(x.sales)}, mila ${f(x.recv)}, material ${f(x.purchases)}, kharcha ${f(x.exp+x.draw)}. Net paisa ${X.fmt(x.inflow-x.outflow,{sign:true})}`:"Is din koi entry nahi"}</span>`}});
 /* ================= MANUAL ================= */
 const WHERE=[["lk:in","arrow-down-left","cg","Paisa mila","Lekha, phir Paisa aaya"],["lk:out","arrow-up-right","cc","Paisa kharch hua","Lekha, phir Kharcha"],["lk:order","package","cb","Naya order","+ dabao, phir Naya order"],["v:kaam:plan","calendar-dots","ct","Kal kaun kahan jayega","Kaam, phir Roz ka plan"],["v:kaam:maal","factory","ca","Production sheet print","Kaam, phir Maal"],["v:khata:clients","buildings","cv","Dealer ka statement","Lekha, Khata, phir Client"],["v:khata:cust","hand-coins","cg","Kisse kitna lena hai","Lekha, Khata, phir Customer"],["lk:set","gear-six","cv","Bank, PIN, naam badalna","Menu, phir Baaki setting"]];
