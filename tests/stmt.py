@@ -32,5 +32,5 @@ txt=subprocess.run(["pdftotext","-layout","/tmp/stmt_test.pdf","-"],capture_outp
 print(txt[:3500])
 bad=[w for w in ["ROHIT NE","SITE PAR","ABHISDHEK","recd. by"] if w in txt]
 print("LEAK:",bad,"ERRS:",errs[:4],"DL:",dl)
-ok=dl and not bad and not errs and "AMOUNT DUE" in txt and "OLDER BILLS STILL UNPAID" in txt and "kept as advance" in txt and "AU Bank ₹15,000 + Cash ₹8,000" in txt and "Rs." not in txt
+ok=dl and not bad and not errs and "AMOUNT DUE" in txt and "OLDER BILLS STILL UNPAID" in txt and "extra amount, kept separately" in txt and "FINAL ACCOUNT" in txt and "EXTRA AMOUNT RECEIVED" in txt and "adjusted in next bill" not in txt and "AU Bank ₹15,000 + Cash ₹8,000" in txt and "Rs." not in txt
 print("STMT OK" if ok else "STMT FAIL")

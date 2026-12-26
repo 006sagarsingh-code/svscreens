@@ -9,7 +9,7 @@ var u=L.getItem("svUI");if(u==="classic"||(u!=="ghar"&&"all"!=="all")||/[?&]sync
 setTimeout(function(){if(!h.classList.contains("gh-on")){h.classList.remove("gh");var s=document.getElementById("svlux");if(s)s.media="all";try{typeof render==="function"&&render()}catch(e){}}},9000)}catch(e){}})()</script>
 <script id="svFresh">/* ===== The newest app by itself: the page looks at a tiny file (ver.json). When a newer version is live and nobody is in the middle of something, it opens again once.
    Never while a form, camera, drawer or quotation is open, never in the background, never twice for the same version within 20 minutes. ===== */
-(function(){const ME=window.SV_VER="efb7328a12",U="../ver.json",T0=Date.now();
+(function(){const ME=window.SV_VER="ce93e411df",U="../ver.json",T0=Date.now();
 if(window.__SVS_SERVER||window.top!==window||/[?&]sync=1/.test(location.search)||!/^https?:/.test(location.protocol))return;
 let nv="",act=0,hid=0,back=0;["pointerdown","keydown","input","touchmove","wheel"].forEach(t=>addEventListener(t,()=>{act=Date.now()},{passive:true,capture:true}));
 const open=d=>!!d.querySelector("#mask.on,.mask.on,#sheetRoot>*,.gx-dw,[data-tmq],video,.camov,dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement||{}).tagName||"");
@@ -730,6 +730,7 @@ input.ro{background:var(--raise);color:var(--gold2)}
 .agegrid>div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column}
 .agegrid span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.agegrid b{font-family:var(--num)}
 .agegrid .bad b{color:var(--neg)}
+.exbox{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:6px 14px 10px;background:var(--panel2)}.exr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.exr b,.exl>b{font-family:var(--num);white-space:nowrap}.exr.g b{color:var(--pos)}.exr.t{border-bottom:0;font-weight:700;font-size:1.08em}.exbox details{border-top:1px solid var(--line)}.exbox summary{cursor:pointer;padding:12px 0;font-weight:600}.exl{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.exl small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.exbox p{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
 .rcrow{border:1px solid var(--line2);border-radius:10px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;background:var(--panel)}
 .rch{display:grid;grid-template-columns:24px 1fr 28px;gap:8px;align-items:center}
 .rch .spn{font-family:var(--num);color:var(--gold2);font-weight:700}
@@ -1585,14 +1586,16 @@ function cliRef(e){const j=e.jobId?jobs.get(e.jobId):(e.extraOf?jobs.get(e.extra
   if(e.type==="sale"){if(j)r.push("Bill "+billNo(j.id));if(D.qtn)r.push("Qtn "+D.qtn);if(D.rcpt&&D.rcpt!==billNo(j.id))r.push("Rcpt "+D.rcpt);if(D.fin)r.push("Final "+D.fin)}
   else if(e.type==="receipt"){if(j)r.push((e.extraOf&&!e.jobId?"Extra on ":"Agst ")+billNo(j.id));if(e.ref&&(!j||e.ref!==billNo(j.id)))r.push("Ref "+e.ref);if(D.rcpt&&e.jobId&&D.rcpt!==billNo(j.id))r.push("Rcpt "+D.rcpt)}
   return r}
+/* notes written before 25 Dec 2026 still say "agle order me adjust"; the stored text stays, only the reading changes */
+function exNote(n){return String(n||"").replace(/ · agle order me adjust/g,"").replace(/^Extra payment · /,"Extra amount · ")}
 function cliParticulars(e,full){
   const j=e.jobId?jobs.get(e.jobId):null;
   if(e.type==="sale"){const it=(j&&j.items)||[];const area=jobArea(j);const nm=(j&&j.customer)||e.site||"";const addr=j&&j.address?String(j.address).replace(/\s+/g," ").trim():"";
     const inst=j&&(j.doneAt||j.dueDate);
     return [[nm,addr].filter(Boolean).join(", "),[e.category,it.length?it.length+" item"+(it.length>1?"s":""):"",area?area+" sq.ft":"",inst?"Installed "+pdDate(inst):""].filter(Boolean).join(" · "),full&&j&&j.details?String(j.details).slice(0,110):"",e.gst?"incl. GST "+fmt(e.gst):"",e.kata?`order ${fmt(e.amount+e.kata)} − customer ne kaata ${fmt(e.kata)}`:""].filter(Boolean).join(" · ")}
   if(e.type==="receipt"){const jj=j||(e.extraOf?jobs.get(e.extraOf):null);const site=jj?jj.customer+(jj.address?", "+String(jj.address).split(",").slice(0,3).join(",").trim():""):(e.site||"");
-    const what=e.adjFrom?"Advance adjusted (paisa pehle mila tha)":e.extraOf&&!e.jobId?"Extra payment (advance jama)":e.kind==="visit"?"Site visit charge":e.kind==="advance"?"Advance received":"Payment received";
-    return [what,modeTxt(e)+(e.holder&&!isSplit(e)?" · received by "+e.holder:""),site,e.note&&!/^Order advance$/.test(e.note)?e.note:""].filter(Boolean).join(" · ")}
+    const what=e.adjFrom?"Advance adjusted (paisa pehle mila tha)":e.extraOf&&!e.jobId?"Extra amount (alag jama)":e.kind==="visit"?"Site visit charge":e.kind==="advance"?"Advance received":"Payment received";
+    return [what,modeTxt(e)+(e.holder&&!isSplit(e)?" · received by "+e.holder:""),site,e.note&&!/^Order advance$/.test(e.note)?exNote(e.note):""].filter(Boolean).join(" · ")}
   if(e.type==="refund")return ["Refund paid",modeTxt(e),j?billNo(j.id):""].filter(Boolean).join(" · ");
   if(e.type==="forfeit")return ["Advance adjusted (order cancelled)",j?billNo(j.id):""].filter(Boolean).join(" · ");
   if(e.type==="opening")return "Opening balance (purana)"+(e.note?" · "+e.note:"");
@@ -1605,19 +1608,25 @@ function clientLedger(c,from,to){
     if(e.date>to)continue;
     const dr=e.type==="sale"?(e.pending?0:e.amount):(e.type==="opening"||e.type==="refund"||e.type==="forfeit")?e.amount:0;
     const cr=e.type==="sale"?(e.paid||0):e.type==="receipt"?e.amount:0;
-    if(dr)debits.push({date:e.date,amt:dr});credits+=cr;
+    if(dr)debits.push({date:e.date,amt:dr,job:e.type==="sale"||e.type==="refund"||e.type==="forfeit"?e.jobId:"",paid:e.type==="sale"?e.paid||0:0});credits+=cr;
     if(e.date<from){open+=dr-cr;continue}
     if(e.type==="sale"&&e.pending&&!cr)continue;
     if(dr){billed+=dr;lines.push({date:e.date,part:cliParticulars(e),ref:cliRef(e),dr,cr:0,e})}
     if(cr){recv+=cr;lines.push({date:e.date,part:e.type==="sale"?"Payment received with bill · "+modeTxt(e):cliParticulars(e),ref:e.type==="sale"?cliRef(e).slice(0,1):cliRef(e),dr:0,cr,e})}
   }
   let bal=open;for(const x of lines){bal+=x.dr-x.cr;x.bal=bal}
-  const close=bal;const age={a30:0,a60:0,a90:0,old:0};let left=credits;
-  for(const d of debits){const use=Math.min(left,d.amt);left-=use;const rem=d.amt-use;if(rem<=0)continue;const days=Math.round((Date.UTC(...to.split("-").map((v,i)=>i===1?+v-1:+v))-Date.UTC(...d.date.split("-").map((v,i)=>i===1?+v-1:+v)))/864e5);
+  const close=bal;const age={a30:0,a60:0,a90:0,old:0};
+  /* Extra amount (Sagar, 25 Dec 2026): money above a bill stays apart and never pays another bill. bills due - extra - advance of running orders = closing balance, always */
+  const up=A.filter(e=>e.type==="receipt"&&e.date<=to),isEx=e=>!e.jobId&&(!!e.extraOf||e.kind==="advance"),runs=e=>{const j=e.jobId&&jobs.get(e.jobId),s=j&&j.saleId&&entries.get(j.saleId);return !!(j&&j.status==="open"&&s&&s.pending)};
+  const extras=up.filter(isEx),back=A.filter(e=>e.type==="refund"&&!e.jobId&&e.date<=to).reduce((a,e)=>a+e.amount,0);
+  const extra=Math.max(0,extras.reduce((a,e)=>a+e.amount,0)-back),runAdv=up.filter(runs).reduce((a,e)=>a+e.amount,0),billsDue=close+extra+runAdv;
+  const own=new Map();for(const e of up)if(e.jobId&&!runs(e))own.set(e.jobId,(own.get(e.jobId)||0)+e.amount);
+  let left=credits-extra-runAdv;for(const d of debits){d.own=d.job?Math.min(d.amt,(d.paid||0)+(own.get(d.job)||0)):0;left-=d.own}left=Math.max(0,left);
+  for(const d of debits){const use=Math.min(left,d.amt-d.own);left-=use;const rem=d.amt-d.own-use;if(rem<=0)continue;const days=Math.round((Date.UTC(...to.split("-").map((v,i)=>i===1?+v-1:+v))-Date.UTC(...d.date.split("-").map((v,i)=>i===1?+v-1:+v)))/864e5);
     if(days<=30)age.a30+=rem;else if(days<=60)age.a60+=rem;else if(days<=90)age.a90+=rem;else age.old+=rem}
   const pend=[];for(const j of jobs.values()){if(j.kind!=="order"||j.status!=="open"||!j.saleId)continue;const s=entries.get(j.saleId);if(!s||s.status!=="active"||!s.pending||billOf(s).key!==K)continue;const mo=jobMoney(j);pend.push({j,value:s.amount,adv:mo.got})}
   const lastPay=[...A].reverse().find(e=>e.type==="receipt"&&e.date<=to);
-  return {open,lines,billed,recv,close,age,pend,lastPay:lastPay?lastPay.date:"",from,to};
+  return {open,lines,billed,recv,close,age,pend,lastPay:lastPay?lastPay.date:"",from,to,extra,extras,extraBack:back,runAdv,billsDue};
 }
 function periodOf(mode){const m=/^m:\d{4}-\d{2}$/.test(mode||"")?mode.slice(2):curMonth;if(mode==="all")return {from:"2000-01-01",to:today(),label:"Shuru se aaj tak",tag:"all"};const to=m===today().slice(0,7)?today():monthEnd(m);return {from:m+"-01",to,label:mLabel(m),tag:m}}
 function rsTxt(p){const a=Math.abs(p||0),r=Math.floor(a/100),pp=a%100;return (p<0?"-":"")+"Rs. "+INR.format(r)+(pp?"."+String(pp).padStart(2,"0"):"")}
@@ -1626,9 +1635,10 @@ function fmtDC(p){return !p?fmt(0):fmt(Math.abs(p))+(p>0?" Dr":" Cr")}
 let jspdfP=null,logoPngP=null;
 function loadJsPDF(){if(!jspdfP)jspdfP=loadScript("../lib/jspdf.umd.min.js").catch(()=>loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")).then(()=>{if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("nolib");return window.jspdf.jsPDF}).catch(e=>{jspdfP=null;throw e});return jspdfP}
 function logoPNG(){if(!logoPngP)logoPngP=(async()=>{const img=new Image();img.src=LOGO_FULL;await img.decode();const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext("2d").drawImage(img,0,0);return c.toDataURL("image/png")})().catch(()=>null);return logoPngP}
-function mergeExtra(lines){const out=[];for(const x of lines){const p=out[out.length-1];const e=x.e;
-  if(p&&e&&e.type==="receipt"&&e.extraOf&&!e.jobId&&p.e&&p.e.type==="receipt"&&p.e.jobId===e.extraOf&&p.e.date===e.date&&!p.dr&&!x.dr){p.extras=(p.extras||[]).concat([e]);p.cr+=x.cr;p.bal=x.bal;p.partBase=p.partBase||p.part;p.part=p.partBase+` · total ${fmt(p.cr)}: ${fmt(p.e.amount)} bill me + ${fmt(p.extras.reduce((a,z)=>a+z.amount,0))} advance (extra) khate me`;continue}
-  out.push({...x})}return out}
+function mergeExtra(lines){const out=[];for(const x of lines){const e=x.e;const ex=e&&e.type==="receipt"&&e.extraOf&&!e.jobId&&!x.dr;
+  const p=ex?out.findLast(p=>p.e&&p.e.type==="receipt"&&p.e.jobId===e.extraOf&&p.e.date===e.date&&p.e.mode===e.mode&&!p.dr):null;if(p){p.extras=(p.extras||[]).concat([e]);p.cr+=x.cr;p.bal=x.bal;p.partBase=p.partBase||p.part;p.part=p.partBase+` · total ${fmt(p.cr)}: ${fmt(p.e.amount)} bill me + ${fmt(p.extras.reduce((a,z)=>a+z.amount,0))} extra (alag jama)`;continue}
+  out.push({...x})}
+  if(lines.length){let b=lines[0].bal-lines[0].dr+lines[0].cr;for(const x of out){b+=x.dr-x.cr;x.bal=b}}return out}
 let stFontP=null;
 /* the quotation's own fonts, so a statement looks like it comes from the same house. If they do not arrive, the plain fonts stay */
 function stFonts(){if(!stFontP)stFontP=Promise.all(["inter-400.ttf","inter-700.ttf","cormorant-700.ttf"].map(async n=>{const r=await fetch("rcpt/"+n);if(!r.ok)throw new Error("font "+n);const b=new Uint8Array(await r.arrayBuffer());let x="";for(let i=0;i<b.length;i+=32768)x+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(x)})).catch(()=>{stFontP=null;return null});return stFontP}
@@ -1691,7 +1701,7 @@ async function clientPdf(c,P){
   doc.setFillColor(252,248,236);doc.setDrawColor(...gold2);doc.setLineWidth(0.3);doc.roundedRect(M,y,CW,11,1.5,1.5,"FD");
   F("bold",8.4,ink);T(`${RD(L.open)} (previous)  +  ${R(L.billed)} (new bills)  -  ${R(L.recv)} (received)  =  ${L.close>=0?R(L.close)+" to pay":R(-L.close)+" advance with us"}`,W/2,y+6.9,{align:"center"});
   y+=16;F("normal",7.3,mut);
-  T(`Last payment: ${L.lastPay?pdDate(L.lastPay):"-"}     ·     Age of amount due:  0-30 days ${R(L.age.a30)}  ·  31-60 days ${R(L.age.a60)}  ·  61-90 days ${R(L.age.a90)}  ·  90+ days ${R(L.age.old)}`,M,y);y+=6;
+  T(`Last payment: ${L.lastPay?pdDate(L.lastPay):"-"}     ·     Age of unpaid bills:  0-30 days ${R(L.age.a30)}  ·  31-60 days ${R(L.age.a60)}  ·  61-90 days ${R(L.age.a90)}  ·  90+ days ${R(L.age.old)}`,M,y);y+=6;
   const billCols=[{t:"Bill no.",w:28,sub:1},{t:"Order date",w:22.5},{t:"Installed",w:22.5},{t:"Site / product",w:49,sub:1},{t:"Bill",w:20,a:"r"},{t:"Received",w:20,a:"r"},{t:"Balance",w:20,a:"r"}];
   const OWby=new Map(OW.map(x=>[x.j.id,x]));
   const jobRow=(x,billAmt,dt)=>{const j=x.j,D=jobDocs(j),bill=billAmt!=null?billAmt:(j.value||x.mo.value||0),got=x.mo.got,bal=bill-got;
@@ -1712,12 +1722,12 @@ async function clientPdf(c,P){
   sect((instOld.length?"3":"2")+". Payments received","Date-wise · how much came and where it was used");
   if(!pays.length){F("normal",8,mut);T("No payment received in this period.",M,y);y+=8}else{
     let tot=0;const rows=pays.map(x=>{const e=x.e,j=e.jobId?jobs.get(e.jobId):(e.extraOf?jobs.get(e.extraOf):null);tot+=x.cr;let used;
-      if(x.extras)used=`${R(e.amount)} to bill ${billNo(j.id)}\n${R(x.extras.reduce((a,z)=>a+z.amount,0))} kept as advance (adjusted in next bill)`;
+      if(x.extras)used=`${R(e.amount)} to bill ${billNo(j.id)}\n${R(x.extras.reduce((a,z)=>a+z.amount,0))} extra amount, kept separately`;
       else if(e.adjFrom)used=`Earlier advance adjusted${j?" to bill "+billNo(j.id):""}`;
-      else if(e.extraOf&&!e.jobId)used=`Kept as advance (extra over bill ${j?billNo(j.id):""})`;
+      else if(e.extraOf&&!e.jobId)used=`Extra amount over bill ${j?billNo(j.id):""}, kept separately`;
       else if(e.kind==="visit")used="Site visit charge";
       else if(j)used=(j.status==="done"?"Bill ":"Advance for order ")+billNo(j.id)+"\n"+String(site(j)).split(",").slice(0,2).join(",");
-      else used="Advance on account (adjusted in next bill)";
+      else used=e.kind==="advance"?"Advance on account, kept separately":"Payment on account";
       return {c:[pdDate(x.date),mode(e),R(x.cr),used],col:[ink,ink,pos,ink],b:[2]}});
     rows.push({c:["Total","",R(tot),""],bold:true,fill:[246,238,216],col:[ink,ink,pos,ink]});
     table([{t:"Date",w:22},{t:"Mode",w:40},{t:"Amount",w:26,a:"r"},{t:"Used for",w:94,sub:1}],rows)}
@@ -1736,6 +1746,17 @@ async function clientPdf(c,P){
     const rows=prog.map(x=>{const j=x.j,D=jobDocs(j);tv+=x.mo.value;ta+=x.mo.got;return {c:[billNo(j.id)+"\nQtn "+(D.qtn||"-"),odOf(j)?pdDate(odOf(j)):"-",site(j)+"\n"+(j.product||""),j.dueDate?pdDate(j.dueDate):"-",R(x.mo.value),R(x.mo.got)],col:[gold],b:[0]}});
     rows.push({c:["Total","","","",R(tv),R(ta)],bold:true,fill:[246,238,216]});
     table([{t:"Order no.",w:28,sub:1},{t:"Order date",w:22.5},{t:"Site / product",w:60.5,sub:1},{t:"Planned install",w:25},{t:"Order value",w:24,a:"r"},{t:"Advance",w:22,a:"r"}],rows)}
+  // ===== Extra amount + final account: bills and extra are never mixed =====
+  if(L.extra||L.runAdv){let sn=(instOld.length?5:4)+(prog.length?1:0);
+    if(L.extras.length){sect(`${sn++}. Extra amount received`,"Paid above the bill amount · kept separately, not adjusted in any bill");
+      const rows=L.extras.map(e=>{const j=e.extraOf?jobs.get(e.extraOf):null,bl=j?jobMoney(j).got:0;return {c:[pdDate(e.date),j?billNo(j.id):"-",j?String(site(j)).split(",").slice(0,3).join(","):(e.site||"On account"),mode(e),j?R(bl):"",R(e.amount)],col:[ink,gold,ink,ink,ink,pos],b:[5]}});
+      if(L.extraBack)rows.push({c:["","","Extra amount returned","","","-"+R(L.extraBack)],col:[ink,ink,ink,ink,ink,neg]});
+      rows.push({c:["Total extra","","","","",R(L.extra)],bold:true,fill:[246,238,216],col:[ink,ink,ink,ink,ink,pos]});
+      table([{t:"Date",w:22},{t:"Bill no.",w:28},{t:"Site",w:58},{t:"Mode",w:22},{t:"Paid to bill",w:26,a:"r"},{t:"Extra",w:26,a:"r"}],rows)}
+    need(60);sect(`${sn}. Final account`,"Unpaid bills less extra amount");
+    const fr=[{c:["A","Total of unpaid bills",R(L.billsDue)],b:[2]}];if(L.extra)fr.push({c:["B","Less: extra amount with SV Screens","- "+R(L.extra)],b:[2],col:[ink,ink,pos]});if(L.runAdv)fr.push({c:[L.extra?"C":"B","Less: advance for orders in progress","- "+R(L.runAdv)],b:[2],col:[ink,ink,pos]});
+    fr.push({c:["",L.close>=0?"AMOUNT DUE":"ADVANCE WITH US",R(Math.abs(L.close))],bold:true,fill:[246,238,216]});
+    table([{t:"",w:12},{t:"Details",w:124},{t:"Amount",w:46,a:"r"}],fr)}
   // ===== Payment details + sign =====
   need(50);y+=2;const b=RC_BANKS.cur;doc.setFillColor(...soft);doc.roundedRect(M,y,CW*0.58,38,1.5,1.5,"F");
   F("bold",8,gold);T("PAYMENT DETAILS",M+4,y+6);F("normal",7.8,ink);
@@ -1799,7 +1820,7 @@ async function downloadClientPdf(c,P,quiet){
 }
 function clientWaText(c,P){const L=clientLedger(c,P.from,P.to);
   if(waOn())return WA2.stmt({n:c.name,per:P.tag==="all"?"till "+waDt(P.to):waDt(P.from)+" to "+waDt(P.to),bill:L.billed,recv:L.recv,bal:L.close});
-  return `Namaste 🙏\n*${c.name}*\nSV Screens · Statement of Account\nPeriod: ${P.tag==="all"?"Up to "+pdDate(P.to):pdDate(P.from)+" to "+pdDate(P.to)}\n\nOpening balance: ${rsDC(L.open)}\nIs period ke bill: ${rsTxt(L.billed)} (${L.lines.filter(x=>x.dr).length})\nPayment mili: ${rsTxt(L.recv)}\n*Closing outstanding: ${rsDC(L.close)}*${L.age.old+L.age.a90+L.age.a60>0?`\n(60 din se purana: ${rsTxt(L.age.a60+L.age.a90+L.age.old)})`:""}${L.pend.length?`\n\nChal rahe orders: ${L.pend.length} (bill installation ke baad)`:""}\n\nDetailed PDF statement saath me bhej rahe hain. Kripya check karke payment kar dein.${clients.payNote?"\n\n"+clients.payNote:""}\n\nSV Screens · ${SHOP_PHONE}`}
+  return `Namaste 🙏\n*${c.name}*\nSV Screens · Statement of Account\nPeriod: ${P.tag==="all"?"Up to "+pdDate(P.to):pdDate(P.from)+" to "+pdDate(P.to)}\n\nOpening balance: ${rsDC(L.open)}\nIs period ke bill: ${rsTxt(L.billed)} (${L.lines.filter(x=>x.dr).length})\nPayment mili: ${rsTxt(L.recv)}${L.extra?`\nBills ka baaki: ${rsTxt(L.billsDue)}\nExtra amount jama: ${rsTxt(L.extra)}`:""}\n*Closing outstanding: ${rsDC(L.close)}*${L.age.old+L.age.a90+L.age.a60>0?`\n(60 din se purana: ${rsTxt(L.age.a60+L.age.a90+L.age.old)})`:""}${L.pend.length?`\n\nChal rahe orders: ${L.pend.length} (bill installation ke baad)`:""}\n\nDetailed PDF statement saath me bhej rahe hain. Kripya check karke payment kar dein.${clients.payNote?"\n\n"+clients.payNote:""}\n\nSV Screens · ${SHOP_PHONE}`}
 function openClientWa(c,P){const txt=clientWaText(c,P);const ph=c.phone||"";
   openSheet({title:"WhatsApp · "+c.name,body:`<textarea id="wa_txt" rows="14">${esc(txt)}</textarea><p class="sub">${ph?`Number: <span class="ph num">${esc(ph)}</span>`:"Number nahi hai: Clients setup me phone daal do, ya WhatsApp me khud contact chuno."} PDF pehle download karke WhatsApp me attach karna.</p>`,
     foot:`<button class="btn ghost" type="button" id="waPdf">⬇ PDF</button><button class="btn ghost" type="button" id="waCopy">Copy</button><a class="btn" id="waGo" target="_blank" rel="noopener" href="https://wa.me/${ph?waNum(ph):""}?text=${encodeURIComponent(txt)}">WhatsApp kholo</a>`,onMount(r){
@@ -1808,6 +1829,11 @@ function openClientWa(c,P){const txt=clientWaText(c,P);const ph=c.phone||"";
     r.querySelector("#waCopy").onclick=async()=>{try{await navigator.clipboard.writeText(t.value);toast("Copy ho gaya")}catch(_){t.select();toast("Text select hai, copy kar lo")}}}});
 }
 let cliMode="month";
+/* unpaid bills, extra amount and the net figure, apart from each other */
+function extraBox(L){if(!L.extra&&!L.runAdv)return "";const r=(l,v,c)=>`<div class="exr ${c||""}"><span>${l}</span><b>${v}</b></div>`;
+  return `<div class="exbox">${r("Bills ka baaki",fmt(L.billsDue))}${L.extra?r(`Extra amount jama (${L.extras.length} payment)`,"− "+fmt(L.extra),"g"):""}${L.runAdv?r("Chal rahe orders ka advance","− "+fmt(L.runAdv),"g"):""}${r(L.close>=0?"Net lena hai":"Net advance hamare paas",fmt(Math.abs(L.close)),"t")}
+    ${L.extras.length?`<details><summary>Extra kis site par mila</summary>${[...L.extras].reverse().map(e=>{const j=e.extraOf?jobs.get(e.extraOf):null;return `<div class="exl"><span><b>${esc(j?billNo(j.id):"Bina bill")}</b> ${esc(j?j.customer:(e.site||e.party||""))}<small>${dLabel(e.date)} · ${esc(modeTxt(e))}${j&&j.address?" · "+esc(String(j.address).replace(/\s+/g," ").trim()):""}</small></span><b>${fmt(e.amount)}</b></div>`}).join("")}${L.extraBack?`<div class="exl"><span>Extra wapas diya</span><b>− ${fmt(L.extraBack)}</b></div>`:""}</details>`:""}
+    <p>Extra amount alag rehta hai, kisi bill me adjust nahi hota.</p></div>`}
 function openClientStmt(id){
   const c=clientById(id);if(!c)return;
   const render=()=>{const P=periodOf(cliMode),L=clientLedger(c,P.from,P.to);
@@ -1815,6 +1841,7 @@ function openClientStmt(id){
     return `<div class="stper"><span class="sub">Statement kis mahine ki:</span><div class="chips">${ms.slice(0,3).map(m=>`<button type="button" class="chip" data-cm="m:${m}" aria-pressed="${cm===m}">${mLabel(m)}</button>`).join("")}<select data-cmsel aria-label="Mahina chuno"><option value="">Aur purana…</option>${ms.slice(3).map(m=>`<option value="m:${m}" ${cm===m?"selected":""}>${mLabel(m)}</option>`).join("")}</select><button type="button" class="chip" data-cm="all" aria-pressed="${cliMode==="all"}">Shuru se aaj tak</button></div><div class="sub" style="margin-top:4px">📄 Abhi: <b>${esc(P.label)}</b> · ${P.from==="2000-01-01"?"shuru":dLabel(P.from)} se ${dLabel(P.to)} tak · PDF / WhatsApp / Excel isi ka banega</div></div>
     <div class="stsum"><div><div class="l">Opening</div><div class="v">${fmtDC(L.open)}</div></div><div><div class="l">Bill</div><div class="v">${fmt(L.billed)}</div></div><div><div class="l">Mila</div><div class="v pos">${fmt(L.recv)}</div></div><div><div class="l">Outstanding</div><div class="v ${L.close>0?"warnc":"pos"}">${fmtDC(L.close)}</div></div></div>
     ${L.close>0?`<div class="agegrid">${[["0-30 din",L.age.a30],["31-60",L.age.a60],["61-90",L.age.a90],["90+ din",L.age.old]].map(([l,v],i)=>`<div class="${i>=2&&v?"bad":""}"><span>${l}</span><b>${fmt(v)}</b></div>`).join("")}</div>`:""}
+    ${extraBox(L)}
     <div class="tbl" style="margin-top:12px"><table class="ledt"><thead><tr><th>Tareekh</th><th>Particulars</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead><tbody>
     <tr class="tot"><td></td><td>Closing balance (${P.to===today()?"aaj tak":dLabel(P.to)})</td><td class="amt">${fmt(L.billed)}</td><td class="amt">${fmt(L.recv)}</td><td class="amt">${fmtDC(L.close)}</td></tr>
     ${[...mergeExtra(L.lines)].reverse().map(x=>`<tr class="click" data-edet="${x.e.id}"><td style="white-space:nowrap">${dLabel(x.date)}</td><td>${x.ref&&x.ref.length?`<div class="lref">${x.ref.map(z=>`<span>${esc(z)}</span>`).join("")}</div>`:""}${esc(x.part)}</td><td class="amt ldr" data-l="Bill">${x.dr?fmt(x.dr):""}</td><td class="amt lcr" data-l="Mila">${x.cr?fmt(x.cr):""}</td><td class="amt lbal" data-l="Balance">${fmtDC(x.bal)}</td></tr>`).join("")||`<tr><td></td><td class="sub">Is period me koi entry nahi</td><td></td><td></td><td></td></tr>`}
@@ -1827,7 +1854,7 @@ function openClientStmt(id){
     const sb=r.querySelector("#sbody");sb.addEventListener("click",ev=>{const m=ev.target.closest("[data-cm]");if(m){cliMode=m.dataset.cm;sb.innerHTML=render()}});sb.addEventListener("change",ev=>{const s2=ev.target.closest("[data-cmsel]");if(s2&&s2.value){cliMode=s2.value;sb.innerHTML=render()}});
     r.querySelector("#csPdf").onclick=()=>downloadClientPdf(c,periodOf(cliMode));
     r.querySelector("#csWa").onclick=()=>openClientWa(c,periodOf(cliMode));
-    r.querySelector("#csCsv").onclick=()=>{const P=periodOf(cliMode),L=clientLedger(c,P.from,P.to);download(cliFile(c,P).replace(/\.pdf$/,".csv"),[[c.name+" · Statement of Account",P.label],[],["Date","Particulars","Debit","Credit","Balance"],["","Opening balance","","",(L.open/100).toFixed(2)],...L.lines.map(x=>[x.date,x.part,x.dr?(x.dr/100).toFixed(2):"",x.cr?(x.cr/100).toFixed(2):"",(x.bal/100).toFixed(2)]),["","Closing balance",(L.billed/100).toFixed(2),(L.recv/100).toFixed(2),(L.close/100).toFixed(2)]])};
+    r.querySelector("#csCsv").onclick=()=>{const P=periodOf(cliMode),L=clientLedger(c,P.from,P.to);download(cliFile(c,P).replace(/\.pdf$/,".csv"),[[c.name+" · Statement of Account",P.label],[],["Date","Particulars","Debit","Credit","Balance"],["","Opening balance","","",(L.open/100).toFixed(2)],...L.lines.map(x=>[x.date,x.part,x.dr?(x.dr/100).toFixed(2):"",x.cr?(x.cr/100).toFixed(2):"",(x.bal/100).toFixed(2)]),["","Closing balance",(L.billed/100).toFixed(2),(L.recv/100).toFixed(2),(L.close/100).toFixed(2)],...(L.extra||L.runAdv?[[],["","Total of unpaid bills","","",(L.billsDue/100).toFixed(2)],["","Less: extra amount (kept separately)","","",(-L.extra/100).toFixed(2)],["","Less: advance for orders in progress","","",(-L.runAdv/100).toFixed(2)],["","Net","","",(L.close/100).toFixed(2)],[],["Date","Extra amount: site","Bill no.","","Extra"],...L.extras.map(e=>{const j=e.extraOf?jobs.get(e.extraOf):null;return [e.date,j?j.customer+(j.address?", "+j.address:""):(e.site||"On account"),j?billNo(j.id):"","",(e.amount/100).toFixed(2)]})]:[])])};
   }});
 }
 function renderClientsTab(){
@@ -2060,7 +2087,7 @@ document.addEventListener("click",e=>{const c=e.target.closest("[data-clamp]");i
 });
 function greet(){const h=new Date().getHours();return h<5?"Shubh ratri":h<12?"Shubh prabhat":h<17?"Namaste":h<21?"Shubh sandhya":"Shubh ratri"}
 function heroCard(){const td=today(),tdl=active().filter(e=>e.date===td),ts=stats(tdl),b=balances(),L=partyMaps();const lena=sumPos(L.lena);
-  let cash=0,bank=0;for(const h of holders()){cash+=b.by[wk(h,"Cash")]||0;bank+=(b.by[wk(h,"Bank")]||0)+(b.by[wk(h,"UPI")]||0)}const st=staffBal().reduce((a,x)=>a+x.tot,0);
+  let cash=0,bank=0;for(const h of holders()){cash+=b.by[wk(h,"Cash")]||0;bank+=(b.ofH[h]||0)-(b.by[wk(h,"Cash")]||0)}const st=staffBal().reduce((a,x)=>a+x.tot,0);
   const tj=jobsReady?[...jobs.values()].filter(j=>j.status==="open"&&j.dueDate===td):[];const col=tj.reduce((a,j)=>a+(j.kind==="order"?Math.max(jobMoney(j).due,0):0),0);
   const late=jobsReady?openJobs().filter(j=>urg(j)==="late").length:0;
   const t=(cls,l,v,s,go)=>`<button type="button" class="hstat ${cls}" data-go="${go}"><span class="l">${l}</span><span class="v num">${v}</span><span class="s">${s}</span></button>`;
@@ -2106,7 +2133,7 @@ function dashHtml(){
     ${kpi("Lena hai",`<span class="${lena?"warnc":""}">${fmt(lena)}</span>`,`${[...L.lena.values()].filter(x=>x.bal>0).length} party · aaj tak`,"khata:cust")}
     ${kpi("Dena hai",fmt(dena),`${[...L.dena.values()].filter(x=>x.bal>0).length} supplier · aaj tak`,"khata:supp")}
     ${kpi("Advance pada hai",fmt(adv),"Kaam baaki, paisa mil gaya","khata:cust")}
-    ${holders().map(h=>kpi(esc(h)+" ke paas",`<span class="${b.ofH[h]<0?"neg":""}">${fmt(b.ofH[h])}</span>`,`Cash ${fmt(b.by[wk(h,"Cash")]||0)} · Bank/UPI ${fmt((b.by[wk(h,"Bank")]||0)+(b.by[wk(h,"UPI")]||0))}`,"khata:cash")).join("")}
+    ${holders().map(h=>kpi(esc(h)+" ke paas",`<span class="${b.ofH[h]<0?"neg":""}">${fmt(b.ofH[h])}</span>`,`Cash ${fmt(b.by[wk(h,"Cash")]||0)} · Bank/UPI ${fmt((b.ofH[h]||0)-(b.by[wk(h,"Cash")]||0))}`,"khata:cash")).join("")}
   </div>
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><h3>Aaj · ${dLong(td)}</h3>
@@ -2221,7 +2248,7 @@ function txIcon(e){if(e.type==="transfer")return "🔁";if(e.type==="receipt"||e
 function txInfo(e){const io=cashIO(e);let net=0;const hs=new Set();for(const k in io){const [h]=k.split("|");if(txF.who&&tKey(h)!==tKey(txF.who))continue;net+=io[k];hs.add(h)}
   const j=e.jobId&&jobs.get(e.jobId);const bill=j?billNo(j.id):"";let title,sub=[],kind=net>0?"in":net<0?"out":"move";
   if(e.type==="transfer"){title=`${hOf(e,"fromH")} → ${hOf(e,"toH")}`;sub.push(e.give?(e.personal?"Personal ke liye diya · wapas lena":"Kharche ke liye diya"):e.jama?"Jama karwaya":`${e.from||""} → ${e.to||""}`);if(!txF.who)kind="move"}
-  else if(e.type==="receipt"||e.type==="sale"){title=`${e.party||"Customer"} se mila`;sub.push(e.adjFrom?"Advance adjust":e.extraOf&&!e.jobId?"Extra advance":e.kind==="visit"?"Visit charge":e.kind==="advance"?"Advance":e.type==="sale"?"Sale":"Payment");if(bill)sub.push(bill)}
+  else if(e.type==="receipt"||e.type==="sale"){title=`${e.party||"Customer"} se mila`;sub.push(e.adjFrom?"Advance adjust":e.extraOf&&!e.jobId?"Extra amount":e.kind==="visit"?"Visit charge":e.kind==="advance"?"Advance":e.type==="sale"?"Sale":"Payment");if(bill)sub.push(bill)}
   else if(e.type==="expense"){title=[e.category,e.detail].filter(Boolean).join(" · ")||"Kharcha";if(e.payee)sub.push("Diya: "+e.payee)}
   else if(e.type==="purchase"||e.type==="payment"){title=`${e.party||"Supplier"} ko diya`;sub.push(e.type==="purchase"?(e.category||"Purchase"):"Supplier payment")}
   else if(e.type==="refund"){title=`${e.party||""} ko refund`;if(bill)sub.push(bill)}
@@ -3199,7 +3226,7 @@ async function bulkSave(r,L){const go=r.querySelector("#bkGo");go.disabled=true;
       if(o.type==="expense")await put({...base,type:"expense",paid:0,party:"",partyKey:"",category:o.category,detail:o.detail,account:o.account,site:o.site,siteKey:key(o.site),mode:o.mode,ref:"",qty:"",payee:"",holder:o.holder,splits:[],drawing:false});
       else if(o.type==="transfer")await put({...base,type:"transfer",from:o.mode,to:o.mode,fromH:o.holder,toH:o.toHolder,jama:isStaffH(o.holder)&&!isStaffH(o.toHolder),account:"",site:"",mode:""});
       else{const j=o.jobId&&jobs.get(o.jobId);const e={...base,type:"receipt",kind:o.kind,paid:0,party:j?jobParty(j):o.party,partyKey:key(j?jobParty(j):o.party),account:j?(j.account||o.account):o.account,site:j?j.customer:o.site,siteKey:key(j?j.customer:o.site),mode:o.mode,ref:j?billNo(j.id):"",category:"",detail:"",qty:"",payee:"",holder:o.holder,splits:[]};
-        if(j){e.jobId=j.id;const cap=Math.max(billRem(j).rem,0);if(amount>cap){const extra=amount-cap;if(cap>0)await put({...e,amount:cap});const x={...e,amount:extra,kind:"advance",note:("Extra payment · "+billNo(j.id)+" se zyada mila · agle order me adjust"+(e.note?" · "+e.note:"")).slice(0,200),extraOf:j.id};delete x.jobId;await put(x)}else await put(e)}
+        if(j){e.jobId=j.id;const cap=Math.max(billRem(j).rem,0);if(amount>cap){const extra=amount-cap;if(cap>0)await put({...e,amount:cap});const x={...e,amount:extra,kind:"advance",note:("Extra amount · "+billNo(j.id)+" se zyada mila"+(e.note?" · "+e.note:"")).slice(0,200),extraOf:j.id};delete x.jobId;await put(x)}else await put(e)}
         else await put(e)}
       n++}
     if(window.__svQ){window.__svQ=false;toast(`🕐 ${n} entry Approval me gayi · Home → Approval se approve karo`);closeSheet();renderMain();return}toast(`✓ ${n} entry save ho gayi`);closeSheet();renderMain();setTimeout(()=>{if(ids.length)waSheet(ids,"📲 Ye entries group me bhejo")},500)}
@@ -6618,10 +6645,10 @@ function billLiveUpd(){const el=document.getElementById("billLive2");if(!el||!dr
   if(a<=0)h=`<div class="infobox">Kitna mila, neeche likho. Baaki: <b>${fmt(r.rem)}</b></div>`;
   else if(a<r.rem)h=`<div class="warnbox">Jama: <b>${fmt(a)}</b> · <b>${fmt(r.rem-a)} abhi baaki rahega</b> is bill par.</div>`;
   else if(a===r.rem)h=`<div class="infobox" style="border-color:var(--pos)">Jama: <b>${fmt(a)}</b> · ✓ <b class="pos">Bill poora clear</b></div>`;
-  else if(!draft.split&&!draft.fixOf&&draft.spread!==false&&spreadPlan(j,a-Math.max(r.rem,0)).parts.length){const sp=spreadPlan(j,a-Math.max(r.rem,0));h=`<div class="infobox" style="border-color:var(--pos)">Jama: <b>${fmt(a)}</b> · ${esc(jobParty(j))} ke baaki bills me apne aap lagega (pehle isi site ke, phir purane):
-      <table class="sptab"><tr><td><b>${esc(billNo(j.id))}</b> · ${esc(j.customer)}</td><td class="amt">${fmt(Math.max(r.rem,0))}</td><td class="pos">✓ clear</td></tr>${sp.parts.map(p=>`<tr><td><b>${esc(billNo(p.j.id))}</b> · ${esc(p.j.customer)}</td><td class="amt">${fmt(p.amt)}</td><td class="${p.amt>=p.rem?"pos":"warnc"}">${p.amt>=p.rem?"✓ clear":"baaki "+fmt(p.rem-p.amt)}</td></tr>`).join("")}${sp.left>0?`<tr><td>Bacha · ${esc(jobParty(j))} ke khate me advance</td><td class="amt">${fmt(sp.left)}</td><td class="wal">agle order me</td></tr>`:""}</table>
-      <button type="button" class="btn sm ghost" data-spreadoff="1" style="margin-top:6px">Nahi, extra sirf khate me advance rakho</button></div>`}
-  else h=`<div class="infobox" style="border-color:var(--gold)">Jama: <b>${fmt(a)}</b> · bill ka <b>${fmt(Math.max(r.rem,0))}</b> clear, <b class="wal">${fmt(a-Math.max(r.rem,0))} extra</b>.${draft.spread===false?` <button type="button" class="btn sm ghost" data-spreadon="1">Baaki bills me lagao</button>`:""}${draft.split||draft.fixOf?" <br><span class='warnc'>Extra ko alag karne ke liye hisse (split) hatao, ya extra ko alag Payment Mili me daalo.</span>":` Save karte hi extra <b>${esc(jobParty(j))}</b> ke khate me <b>advance jama</b> ho jayega, agle order me adjust.`}</div>`;
+  else if(!draft.split&&!draft.fixOf&&draft.spread===true&&spreadPlan(j,a-Math.max(r.rem,0)).parts.length){const sp=spreadPlan(j,a-Math.max(r.rem,0));h=`<div class="infobox" style="border-color:var(--pos)">Jama: <b>${fmt(a)}</b> · ${esc(jobParty(j))} ke baaki bills me lagega (pehle isi site ke, phir purane):
+      <table class="sptab"><tr><td><b>${esc(billNo(j.id))}</b> · ${esc(j.customer)}</td><td class="amt">${fmt(Math.max(r.rem,0))}</td><td class="pos">✓ clear</td></tr>${sp.parts.map(p=>`<tr><td><b>${esc(billNo(p.j.id))}</b> · ${esc(p.j.customer)}</td><td class="amt">${fmt(p.amt)}</td><td class="${p.amt>=p.rem?"pos":"warnc"}">${p.amt>=p.rem?"✓ clear":"baaki "+fmt(p.rem-p.amt)}</td></tr>`).join("")}${sp.left>0?`<tr><td>Bacha · ${esc(jobParty(j))} ka extra amount</td><td class="amt">${fmt(sp.left)}</td><td class="wal">alag jama</td></tr>`:""}</table>
+      <button type="button" class="btn sm ghost" data-spreadoff="1" style="margin-top:6px">Nahi, extra alag rakho</button></div>`}
+  else h=`<div class="infobox" style="border-color:var(--gold)">Jama: <b>${fmt(a)}</b> · bill ka <b>${fmt(Math.max(r.rem,0))}</b> clear, <b class="wal">${fmt(a-Math.max(r.rem,0))} extra</b>.${draft.split||draft.fixOf?" <br><span class='warnc'>Extra ko alag karne ke liye hisse (split) hatao, ya extra ko alag Payment Mili me daalo.</span>":` Extra <b>${esc(jobParty(j))}</b> ke naam par <b>Extra amount</b> me alag jama rahega, kisi bill me adjust nahi hoga.${spreadPlan(j,a-Math.max(r.rem,0)).parts.length?`<br><button type="button" class="btn sm ghost" data-spreadon="1" style="margin-top:6px">Ye ek payment kai bills ki hai, bills me baanto</button>`:""}`}</div>`;
   const cand=advCands(pk,crd);const use=Math.min(cand.reduce((x,e)=>x+e.amount,0),Math.max(r.rem,0));
   if(crd&&use>0&&!draft.fixOf)h+=`<div class="advbox"><div>${esc(jobParty(j))} ke khate me <b>${fmt(crd)} advance</b> pehle se jama hai.</div><button type="button" class="btn sm" data-advadj="${j.id}">${fmt(use)} is bill me adjust karo</button><div class="sub">Naya paisa nahi aayega, sirf jama advance is bill me lag jayega. Bill ka baaki ${fmt(r.rem-use)} rahega.</div></div>`;
   else if(crd)h+=`<div class="sub" style="margin-top:6px">Note: ${esc(jobParty(j))} ke khate me pehle se <b>${fmt(crd)} advance</b> jama hai.</div>`;
@@ -6630,7 +6657,7 @@ function shortAddr(j){const a=String(j.address||"").replace(/\s+/g," ").replace(
 function jobRemarks(j){if(!j||j.kind!=="order")return [];const out=[];
   for(const e of entries.values()){if(e.status!=="active"||e.type!=="receipt")continue;
     if(e.jobId===j.id&&e.adjFrom){const f=e.adjFrom;out.push(`${fmt(e.amount)} purana advance is bill me adjust kiya. Ye paisa ${f.bill?f.bill+" ":""}${f.site?"("+f.site+") ":""}par ${dLabel(f.date)} ko ${f.bill?"bill se zyada ":""}mila tha${f.mode?" · "+f.mode:""}${f.holder?" · "+f.holder+" ke paas":""}.`)}
-    if(e.extraOf===j.id){const tj=e.jobId&&jobs.get(e.jobId);out.push(tj?`Is bill par ${fmt(e.amount)} zyada mila tha (${dLabel(e.date)}), wo ${billNo(tj.id)} (${shortAddr(tj)}) me adjust ho gaya${e.adjAt?" "+dLabel(String(e.adjAt).slice(0,10))+" ko":""}.`:`Is bill par ${fmt(e.amount)} zyada mila (${dLabel(e.date)}${e.mode?" · "+e.mode:""}${e.holder?" · "+e.holder+" ke paas":""}). Ye ${e.party||""} ke khate me advance jama hai, agle bill me adjust hoga.`)}}
+    if(e.extraOf===j.id){const tj=e.jobId&&jobs.get(e.jobId);out.push(tj?`Is bill par ${fmt(e.amount)} zyada mila tha (${dLabel(e.date)}), wo ${billNo(tj.id)} (${shortAddr(tj)}) me adjust ho gaya${e.adjAt?" "+dLabel(String(e.adjAt).slice(0,10))+" ko":""}.`:`Is bill par ${fmt(e.amount)} zyada mila (${dLabel(e.date)}${e.mode?" · "+e.mode:""}${e.holder?" · "+e.holder+" ke paas":""}). Ye ${e.party||""} ke naam par Extra amount me alag jama hai.`)}}
   return out}
 /* ek payment → party ke kai baaki bills (purana pehle) */
 function spreadPlan(j,extra){const pk=key(jobParty(j));const L=[...jobs.values()].filter(o=>o.id!==j.id&&o.kind==="order"&&!["cancelled","removed"].includes(o.status)&&key(jobParty(o))===pk).map(o=>({o,r:billRem(o)})).filter(x=>x.r.rem>0&&x.r.value>0);const site=o=>{const ad=key(String(o.address||"").replace(/[-–]\s*\d{6}\s*$/,"").replace(/\b(new )?delhi\b/gi,""));return ad.slice(0,18)};const same=o=>site(o)&&site(o)===site(j);L.sort((a,b)=>(same(b.o)-same(a.o))||((ordNoOf(a.o.id)||0)-(ordNoOf(b.o.id)||0)));
@@ -6873,10 +6900,10 @@ async function saveEntry(){
         closeSheet();toast("Sudhaar ho gaya ✓"+sibMsg);return}}
     let extra=0;if(t==="receipt"&&e.jobId&&!parts){const j=jobs.get(e.jobId);if(j){const r=billRem(j);const cap=Math.max(r.rem,0);if(amount>cap){extra=amount-cap;e.amount=cap}}}
     const waIds=[];if(e.amount>0){const ref=db.collection("entries").doc();await ref.set(e);entries.set(ref.id,{...e,id:ref.id});waIds.push(ref.id)}if(d._lkpay&&typeof lktPayDone==="function")lktPayDone(d._lkpay,waIds[0]||"");if(d._bankRow&&waIds[0]){const bo={at:new Date().toISOString(),line:d._bankRow.line};db.collection("entries").doc(waIds[0]).update({bankOk:bo}).catch(()=>{});entries.set(waIds[0],{...entries.get(waIds[0]),bankOk:bo})}
-    if(extra>0&&d.spread!==false){const j0=jobs.get(e.jobId);const sp=j0?spreadPlan(j0,extra):{parts:[]};if(sp.parts.length){const grp=waIds[0]||("g"+Date.now());if(waIds[0]){await db.collection("entries").doc(waIds[0]).update({grp});entries.set(waIds[0],{...entries.get(waIds[0]),grp})}
+    if(extra>0&&d.spread===true){const j0=jobs.get(e.jobId);const sp=j0?spreadPlan(j0,extra):{parts:[]};if(sp.parts.length){const grp=waIds[0]||("g"+Date.now());if(waIds[0]){await db.collection("entries").doc(waIds[0]).update({grp});entries.set(waIds[0],{...entries.get(waIds[0]),grp})}
         for(const p of sp.parts){const x={...e,amount:p.amt,jobId:p.j.id,ref:billNo(p.j.id),site:p.j.customer,siteKey:key(p.j.customer),kind:p.j.status==="open"?"advance":"payment",grp,note:(`Ek payment ${fmt(amount)} me se · ${e.ref||""}`+(e.note?" · "+e.note:"")).slice(0,200),createdAt:new Date().toISOString()};const r3=db.collection("entries").doc();await r3.set(x);entries.set(r3.id,{...x,id:r3.id});waIds.push(r3.id)}
-        extra=sp.left;if(extra>0)e.grp=grp;toast(`Saved · ${fmt(amount)} ${1+sp.parts.length} bills me lag gaya${extra>0?` · ${fmt(extra)} khate me advance`:""}`);if(!extra)extra=-1}}
-    if(extra>0){const x={...e,amount:extra,kind:"advance",jobId:"",note:("Extra payment · "+(e.ref||"bill")+" se zyada mila · agle order me adjust"+(e.note?" · "+e.note:"")).slice(0,200),extraOf:e.jobId,createdAt:new Date().toISOString()};delete x.jobId;const r2=db.collection("entries").doc();await r2.set(x);entries.set(r2.id,{...x,id:r2.id});waIds.push(r2.id);toast(`Saved · bill me ${fmt(e.amount)} + ${fmt(extra)} khate me advance`)}
+        extra=sp.left;if(extra>0)e.grp=grp;toast(`Saved · ${fmt(amount)} ${1+sp.parts.length} bills me lag gaya${extra>0?` · ${fmt(extra)} extra alag jama`:""}`);if(!extra)extra=-1}}
+    if(extra>0){const x={...e,amount:extra,kind:"advance",jobId:"",note:("Extra amount · "+(e.ref||"bill")+" se zyada mila"+(e.note?" · "+e.note:"")).slice(0,200),extraOf:e.jobId,createdAt:new Date().toISOString()};delete x.jobId;const r2=db.collection("entries").doc();await r2.set(x);entries.set(r2.id,{...x,id:r2.id});waIds.push(r2.id);toast(`Saved · bill me ${fmt(e.amount)} + ${fmt(extra)} extra (alag jama)`)}
     ensureMonth(e.month);
     if(t==="expense")LS.set("lastExpAcc",e.account);else if(e.account)LS.set("lastAcc",e.account);
     if(e.mode)LS.set("lastMode",e.mode);
@@ -9207,5 +9234,5 @@ if(typeof renderOwner==="function"&&typeof CFG!=="undefined"){
 }
 })();
 }/*gh-guard*/</script>
-<!--ghar--><script src="../ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="../ghar/ghar.js?v=3f3c5563" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="../ghar/kaam.js?v=362a952c" onerror="window.ghFail&&ghFail('kaam.js')"></script><script src="../ghar/baaki.js?v=bc7a023b" onerror="window.ghFail&&ghFail('baaki.js')"></script><script src="../ghar/lekha.js?v=8a56a673" onerror="window.ghFail&&ghFail('lekha.js')"></script><script src="../ghar/form.js?v=4072d65c" onerror="window.ghFail&&ghFail('form.js')"></script><script src="../ghar/steps.js?v=d2e315f7" onerror="window.ghFail&&ghFail('steps.js')"></script><!--/ghar-->
+<!--ghar--><script src="../ghar/icons.js?v=fa821b47" onerror="window.ghFail&&ghFail('icons.js')"></script><script src="../ghar/ghar.js?v=3f3c5563" onerror="window.ghFail&&ghFail('ghar.js')"></script><script src="../ghar/kaam.js?v=07a8a6a0" onerror="window.ghFail&&ghFail('kaam.js')"></script><script src="../ghar/baaki.js?v=bc7a023b" onerror="window.ghFail&&ghFail('baaki.js')"></script><script src="../ghar/lekha.js?v=bb04794b" onerror="window.ghFail&&ghFail('lekha.js')"></script><script src="../ghar/form.js?v=4072d65c" onerror="window.ghFail&&ghFail('form.js')"></script><script src="../ghar/steps.js?v=d2e315f7" onerror="window.ghFail&&ghFail('steps.js')"></script><!--/ghar-->
 </body></html>

@@ -34,6 +34,12 @@
 - Tests: `python3 tests/run.py` (SV_JOBS=3 side by side, only a failed test is tried again, clock = Asia/Kolkata).
 - `web/t.html` (customer live page) has the same design; same data, same happy code, same rating record.
 
+## 25 Dec 2026 – Extra amount stays apart (Sagar's rule)
+- Money above a bill = "Extra amount": a receipt with `extraOf` and no `jobId`. It never goes to another bill by itself (`draft.spread===true` only after his tap "Ye ek payment kai bills ki hai, bills me baanto").
+- `clientLedger()` also returns `billsDue`, `extra`, `extras`, `runAdv`; always `billsDue - extra - runAdv = close`. Bills are aged bill by bill, extra pays none of them. Shown in the statement sheet (`extraBox`), PDF ("Extra amount received", "Final account"), Excel, WhatsApp text.
+- Home "Bank, UPI" counts every bank account of the owners (before: only the old "UPI" and "Bank" wallets, so AU / Federal / YES / Kotak were missing). tests/extra.py.
+- Build from the base: `cp tools/lk_base.html web/lekha/index.html && python3 tools/build_team.py`.
+
 ## To build
 1. **Installation team – warranty certificate** (only `source:"Direct"` jobs; never Aerova/Nexora/Living/any dealer).
    - Reuse Lekha's own code exactly (`openWarranty`, `wcPdf`, `wcPage1-3`, WC_PRODUCTS, config/warranty) – do not rewrite the design.

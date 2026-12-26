@@ -44,6 +44,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "cfg.py": ["CFG OK", "ROWS: 16 | IDS: CFG-01 CFG-16", "NO WRITE: True | VH BUTTON: True"],
   "p0.py": ["P0 OK"],
   "stmt.py": ["STMT OK"],
+  "extra.py": ["EXTRA OK"],
   "skin.py": ["SKIN OK"],
   "slab.py": ["SLAB OK", "field ok"],
   "track.py": ["TRK OK", "PLAN KE BAHAR"],
