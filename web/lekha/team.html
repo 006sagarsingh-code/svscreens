@@ -3576,7 +3576,7 @@ document.addEventListener("change",async e=>{const t=e.target;let id;
 /* ---- 🖨 Production sheet (factory) ---- */
 const IC_HONEY=/h[a-z]{0,2}n[a-z]{0,2}y\s*-?\s*comb|honey/i;
 function icFixTxt(t){t=String(t||"").replace(/[{}]/g,m=>m==="{"?"(":")");if((t.match(/\(/g)||[]).length!==(t.match(/\)/g)||[]).length)t=t.replace(/[()]/g," ");return t.replace(/h[a-z]{0,2}n[a-z]{0,2}y\s*-?\s*comb/gi,"HONEYCOMB").replace(/poly?st[eo]?r/gi,"POLYESTER").replace(/[{}]/g,"").replace(/\(\s*/g,"(").replace(/\s+\)/g,")").replace(/\({2,}/g,"(").replace(/\){2,}/g,")").replace(/\s+/g," ").trim()}
-function icOut(t){return /security\s*(mesh|door|grill)|crystal|fr[ou]st(ed)?|frosted/i.test(String(t||""))}
+function icOut(t){return /security\s*(metal\s*|steel\s*|ss\s*)?(mesh|door|grill)|crystal|fr[ou]st(ed)?|frosted/i.test(String(t||""))}/* "SECURITY METAL MESH DOOR" (catalog name) is bought outside too – 27 Dec 2026 */
 function icAcc(r){const t=[r.d,r.loc].join(" ");if(/sub\s*-?\s*frame|\block\b|\btape\b|handle|magnet|screw|silicon|baker|\brod\b|bracket|channel|\bclip|knob|stopper|accessor|section/i.test(t))return true;return !r.w&&!r.h&&!/door|mesh|partition|grill|window|panel|honeycomb|duet|screen|net/i.test(t)}
 function icSvc(r){return /install|labou?r|transport|visit|delivery|discount|freight|cartage|fitting\s*charge/i.test([r.d,r.loc].join(" "))}
 function icOnlyMesh(r){return /only\s*mesh|mesh\s*only|sirf\s*mesh|mesh\s*replace/i.test([r&&r.d,r&&r.loc].join(" "))}
@@ -4868,7 +4868,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-jacc
 
 /* ===== SV SCREENS · SIGNATURE DOCUMENT v3 (quotation / advance receipt / final receipt) =====
    Visual layer only. Every number comes from Lekha's own rcCalc(d) / rcAdvPlan(d); nothing is recalculated here.
-   Pages: [Cover: quotation only] · Commercial sheet (+ continuation) · Terms, warranty & payment · Technical drawings (3 per page) · [Back: quotation only].
+   Pages: Cover · Commercial sheet (+ continuation) · Terms, warranty & payment · Technical drawings (3 per page) · Back cover (Sanskrit blessing) — on every document: quotation, advance receipt and final receipt (Sagar, 27 Dec 2026).
    Design brief: SV_Screens_Quotation_Redesign_Prompt (Dec 2026). Falls back to the classic template PDF if anything fails (build_team.py hook). */
 async function rcPdfLux(d){
   const P=await loadPdfLib();const C=rcCalc(d);const isQ=d.type==="quote",isF=d.type==="final";
@@ -4990,23 +4990,29 @@ async function rcPdfLux(d){
     T(pg,p1,x,y,sz,B,{c:o.c1||K.d1});link(pg,x,y-2,wOf(p1,B,sz),sz+3,"tel:+917678616311");x+=wOf(p1,B,sz)+mm(6);
     icon(pg,"phone",x+isz/2,y+sz2*0.34,isz,K.gold2,2.2);x+=isz+gap;T(pg,p2,x,y,sz2,S,{c:o.c2||K.d1});link(pg,x,y-2,wOf(p2,S,sz2),sz2+3,"tel:+918287143448")};
   const ADDR="Plot No. 288, Road No. 2, Silver Oak Farms, Link Road, Mehrauli–Gurgaon Road, Ghitorni, New Delhi – 110030";
-  /* ---------- 1 · COVER (quotation) ---------- */
-  if(isQ){const pg=newPage();rect(pg,0,0,W,H,{color:K.ink});frame(pg);let y=H-mm(24);
+  /* ---------- 1 · COVER (quotation, advance receipt, final receipt) ---------- */
+  {const pg=newPage();rect(pg,0,0,W,H,{color:K.ink});frame(pg);let y=H-mm(24);
     if(LOGO){const lw=mm(44),lh=logoH(lw);logo(pg,W/2,y-lh/2,lw);y-=lh}else{T(pg,"SV SCREENS",W/2,y-30,30,C6,{a:"c",c:K.gold2,ls:6});y-=40}
     y-=mm(3)+7.6;T(pg,"LUXURY CRAFTED PROTECTION",W/2,y,7.6,R,{a:"c",c:K.gold2,ls:7.6*0.42});
-    y-=mm(6);orn(pg,W/2,y);y-=mm(5)+34;T(pg,"QUOTATION",W/2+40*0.16,y,40,C6,{a:"c",c:K.white,ls:40*0.32});
+    y-=mm(6);orn(pg,W/2,y);y-=mm(5)+34;{const ct=isQ?"QUOTATION":isF?"PAYMENT RECEIPT":"ORDER CONFIRMED";T(pg,ct,W/2+40*0.16,y,40,C6,{a:"c",c:K.white,ls:40*0.32,max:W-mm(36),min:22})}
     const fam=(()=>{const f=[...new Set(main.map(r=>U(String(r.d||"").split(/\s+-\s+|\(/)[0])).filter(Boolean))];if(f.length===1){const x=f[0];return /S$/.test(x)?x:x+"S"}return f.length?"BESPOKE HOME PROTECTION":""})();
-    y-=mm(4)+8.6;T(pg,[fam,OPT?`${OPT.length} MESH OPTIONS`:(CAP.split(" · ")[0]||bandName)].filter(Boolean).join(" · ")||"BESPOKE HOME PROTECTION SYSTEMS",W/2,y,8.6,S,{a:"c",c:K.gold2,ls:8.6*0.24,max:W-mm(50)});
-    y-=mm(1.5)+8;T(pg,"Custom-made to your home · Measured on site · Installed by our own team",W/2,y,8,I,{a:"c",c:K.d4});
-    y-=mm(14);T(pg,"PREPARED EXCLUSIVELY FOR",W/2,y,7,R,{a:"c",c:K.gold,ls:7*0.4});y-=mm(2)+22;T(pg,cust||"VALUED CUSTOMER",W/2,y,25,C6,{a:"c",c:K.white,ls:1,max:W-mm(50),min:14});
+    y-=mm(4)+8.6;T(pg,[isQ?null:(isF?"FINAL · FULL SETTLEMENT":"ADVANCE RECEIPT"),fam,OPT?`${OPT.length} MESH OPTIONS`:(CAP.split(" · ")[0]||bandName)].filter(Boolean).join(" · ")||"BESPOKE HOME PROTECTION SYSTEMS",W/2,y,8.6,S,{a:"c",c:K.gold2,ls:8.6*0.24,max:W-mm(50)});
+    y-=mm(1.5)+8;T(pg,isQ?"Custom-made to your home · Measured on site · Installed by our own team":`${nPcs||C.units} custom-made units · ${num(C.area)} sq.ft · Measured on site · Installed by our own team`,W/2,y,8,I,{a:"c",c:K.d4,max:W-mm(40)});
+    y-=mm(14);T(pg,isQ?"PREPARED EXCLUSIVELY FOR":"ISSUED TO",W/2,y,7,R,{a:"c",c:K.gold,ls:7*0.4});y-=mm(2)+22;T(pg,cust||"VALUED CUSTOMER",W/2,y,25,C6,{a:"c",c:K.white,ls:1,max:W-mm(50),min:14});
     {y-=mm(2.5)+8.2;const sz=8.2,isz=sz*1.25;const ph=d.phone?phoneS(d.phone):"",ad=addr.short;let parts=[];if(ph)parts.push(["phone",ph]);if(ad)parts.push(["pin",ad]);
       const ws=parts.map(([,s])=>isz+mm(1.5)+Math.min(wOf(s,R,sz),mm(110)));const tot=ws.reduce((a,b)=>a+b,0)+mm(5)*(parts.length-1);let x=W/2-tot/2;
       parts.forEach(([ic,s],i)=>{icon(pg,ic,x+isz/2,y+sz*0.34,isz,K.gold2,2);T(pg,s,x+isz+mm(1.5),y,sz,R,{c:K.d2,max:mm(110)});x+=ws[i]+mm(5)})}
-    {y-=mm(13);const kw=(W-mm(44)-mm(10))/3,kh=mm(25);const tiles=[["PIECES",String(nPcs||C.units),"CUSTOM UNITS"],["TOTAL AREA",num(C.area)+" SQ.FT","CHARGEABLE"],(OPT?["OPTIONS FROM",money0(optMin),`${OPT.length} MESH OPTIONS · + GST`]:["PROJECT VALUE",money0(C.grand),C.gstPct?`INCL. GST @ ${C.gstPct}%`:"+ GST @ 18% EXTRA"])];
+    {y-=mm(13);const kw=(W-mm(44)-mm(10))/3,kh=mm(25);const tiles=!isQ?[["PROJECT VALUE",money0(C.grand),C.gstPct?`INCL. GST @ ${C.gstPct}%`:"AS PER QUOTATION"],[isF?"TOTAL RECEIVED":"ADVANCE RECEIVED",money0(C.recv),"THANK YOU"],["BALANCE DUE",C.due>0?money0(C.due):"NIL",C.due>0?(isF?"PAYABLE NOW":"ON INSTALLATION DAY"):"NO DUES"]]:[["PIECES",String(nPcs||C.units),"CUSTOM UNITS"],["TOTAL AREA",num(C.area)+" SQ.FT","CHARGEABLE"],(OPT?["OPTIONS FROM",money0(optMin),`${OPT.length} MESH OPTIONS · + GST`]:["PROJECT VALUE",money0(C.grand),C.gstPct?`INCL. GST @ ${C.gstPct}%`:"+ GST @ 18% EXTRA"])];
       tiles.forEach(([a,b,c],i)=>{const x=mm(22)+i*(kw+mm(5)),yb=y-kh;for(let k=0;k<12;k++)rect(pg,x,yb+kh*k/12,kw,kh/12+0.3,{color:mix("#1d1811","#2a2218",k/11)});
         rect(pg,x,yb,kw,kh,{borderColor:K.gold,borderWidth:0.7,borderOpacity:0.7});rect(pg,x,yb+kh-mm(0.8),kw,mm(0.8),{color:K.gold});
-        T(pg,a,x+kw/2,y-mm(5)-6.6,6.6,R,{a:"c",c:K.gold2,ls:6.6*0.3});T(pg,b,x+kw/2,y-mm(5)-6.6-mm(2.5)-14,15,S,{a:"c",c:i===2?K.gold2:K.white,max:kw-10});T(pg,c,x+kw/2,yb+mm(4.4),6.6,R,{a:"c",c:K.d3,ls:0.4})});y-=kh}
-    {y-=mm(11);const cw=(W-mm(44))/3;[["QUOTATION NO.",label],["DATE",dateS],["VALID TILL",validTill]].forEach(([a,b],i)=>{const cx=mm(22)+cw*i+cw/2;T(pg,a,cx,y-6.4,6.4,R,{a:"c",c:K.gold,ls:6.4*0.3});T(pg,b,cx,y-6.4-mm(1.4)-10,10,S,{a:"c",c:K.white})})}
+        T(pg,a,x+kw/2,y-mm(5)-6.6,6.6,R,{a:"c",c:K.gold2,ls:6.6*0.3});T(pg,b,x+kw/2,y-mm(5)-6.6-mm(2.5)-14,15,S,{a:"c",c:(isQ?i===2:i===1)?K.gold2:K.white,max:kw-10});T(pg,c,x+kw/2,yb+mm(4.4),6.6,R,{a:"c",c:K.d3,ls:0.4})});y-=kh}
+    {y-=mm(11);const cw=(W-mm(44))/3;metaL.forEach(([a,b],i)=>{const cx=mm(22)+cw*i+cw/2;T(pg,a,cx,y-6.4,6.4,R,{a:"c",c:K.gold,ls:6.4*0.3});T(pg,b,cx,y-6.4-mm(1.4)-10,10,S,{a:"c",c:K.white,max:cw-mm(4)})})}
+    if(!isQ){/* payment progress */const pct=C.grand>0?Math.max(0,Math.min(1,C.recv/C.grand)):1,bx=mm(22),bw=W-mm(44),bh=mm(2.6);let py=y-mm(15)-mm(6);
+      T(pg,`PAYMENT PROGRESS · ${Math.round(pct*100)}% RECEIVED`,W/2,py+mm(4),6.4,R,{a:"c",c:K.gold,ls:6.4*0.3});
+      rr(pg,bx,py-bh,bw,bh,bh/2,{color:K.why,borderColor:K.gold3,borderWidth:0.5});if(pct>0)grad(pg,bx,py-bh,Math.max(bh,bw*pct),bh,[[0,"#8a6a2a"],[0.5,"#d9b768"],[1,"#f2d98f"]],30);
+      T(pg,`RECEIVED ${money0(C.recv)}`,bx,py-bh-mm(3.2)-6,6.8,S,{c:K.d1});T(pg,C.due>0?`BALANCE ${money0(C.due)}`:"NO DUES",bx+bw,py-bh-mm(3.2)-6,6.8,S,{a:"r",c:C.due>0?K.gold2:K.d1});
+      if(isF&&C.due<=0){const ss=0.78,sr=59.5*ss,sy=py-bh-mm(9)-sr;paidSeal(pg,W/2,sy,ss,dateS);T(pg,d.iDate?`Installed on ${rcDate(d.iDate)} · Your warranty is active from this date`:"Your warranty is active from the date of installation",W/2,sy-sr-mm(5),7.4,I,{a:"c",c:K.d4})}
+      else{const ny=py-bh-mm(16);T(pg,isF?"Kindly clear the balance to complete your order.":"Balance is payable on the day of installation, after you see the finished work.",W/2,ny,7.6,I,{a:"c",c:K.d4,max:W-mm(50)})}}
     {const fy=mm(15)+mm(5)+7.2+mm(2.2)+8.4+mm(5);ln(pg,mm(22),fy,W-mm(22),fy,0.57,K.gold,{op:0.6});phoneRow(pg,W/2,fy-mm(5)-8.4,{sz:8.4,sz2:8.4});
       const yy=fy-mm(5)-8.4-mm(2.2)-7.2,sz=7.2,isz=sz*1.3;const parts=[["mail","info@svscreens.in"],["globe","www.svscreens.in"],["pin","Ghitorni, New Delhi – 110030"]];const ws=parts.map(([,s])=>isz+mm(1.3)+wOf(s,R,sz));let x=W/2-(ws.reduce((a,b)=>a+b,0)+mm(5)*2)/2;
       parts.forEach(([ic,s],i)=>{icon(pg,ic,x+isz/2,yy+sz*0.34,isz,K.d3,2);T(pg,s,x+isz+mm(1.3),yy,sz,R,{c:K.d3});x+=ws[i]+mm(5)})}}
@@ -5254,8 +5260,8 @@ async function rcPdfLux(d){
     const grp=draws.slice(j,j+3);const avail=top-(BOT);const gap=mm(3.5);let ch=(avail-gap*2)/3;if(grp.length<3)ch=Math.min((avail-gap*(grp.length-1))/grp.length,mm(120));
     let yy=top;grp.forEach(g=>{drawCard(pg,g,yy,ch);yy-=ch+gap});
     const left=yy+gap-BOT;if(left>avail*0.25&&!careDone)careCard(pg,yy,Math.min(left,mm(95)))}
-  /* ---------- 5 · BACK COVER (quotation) ---------- */
-  if(isQ){pg=newPage();rect(pg,0,0,W,H,{color:K.ink});frame(pg);let yy=H-mm(24)-7.4;T(pg,"WHY HOMEOWNERS CHOOSE",W/2+1.5,yy,7.4,R,{a:"c",c:K.d2,ls:7.4*0.42});yy-=mm(2)+28;T(pg,"SV SCREENS",W/2+4.5,yy,30,C6,{a:"c",c:K.gold2,ls:30*0.3});
+  /* ---------- 5 · BACK COVER with the Sanskrit blessing (every document) ---------- */
+  {pg=newPage();rect(pg,0,0,W,H,{color:K.ink});frame(pg);let yy=H-mm(24)-7.4;T(pg,"WHY HOMEOWNERS CHOOSE",W/2+1.5,yy,7.4,R,{a:"c",c:K.d2,ls:7.4*0.42});yy-=mm(2)+28;T(pg,"SV SCREENS",W/2+4.5,yy,30,C6,{a:"c",c:K.gold2,ls:30*0.3});
     yy-=mm(7);orn(pg,W/2,yy);yy-=mm(8);
     const why=[["factory","Direct manufacturer","Factory pricing, no middlemen"],["layers","Jindal aluminium","Premium sections & accessories"],["ruler","Made to measure","Every piece custom-built to your opening"],["award",wy?`Up to ${wy}-year warranty`:"Written warranty","Certificate issued after installation"],["team","Own installation team","Trained, uniformed, on time"],["headset","Service & support","One call, we are there"]];
     const cw=(W-mm(44)-mm(6))/2,chh=mm(19);why.forEach(([ic,a,b],i)=>{const x=mm(22)+(i%2)*(cw+mm(6)),yt=yy-Math.floor(i/2)*(chh+mm(6));rect(pg,x,yt-chh,cw,chh,{color:K.why,borderColor:K.gold,borderWidth:0.7,borderOpacity:0.6});rect(pg,x,yt-chh,mm(1),chh,{color:K.gold});
@@ -5265,17 +5271,17 @@ async function rcPdfLux(d){
       try{const fnt=new FontFace("SvDeva","url(rcpt/deva-600.ttf)",{weight:"600"});await fnt.load();document.fonts.add(fnt)}catch(_){}
       g.font="600 30px 'SvDeva','Noto Serif Devanagari','Noto Sans Devanagari','Mangal','Nirmala UI',serif";g.fillText("सर्वे भवन्तु सुखिनः · सर्वे सन्तु निरामयाः",550,32);
       const im=await doc.embedPng(cv.toDataURL("image/png"));const iw=mm(150),ih=iw*64/1100;pg.drawImage(im,{x:W/2-iw/2,y:yy-ih/2,width:iw,height:ih});yy-=ih/2+mm(1)+7.2;T(pg,"May every home be happy, may every family be well.",W/2,yy,7.2,I,{a:"c",c:K.d3})}catch(_){}
-    yy-=mm(9)+15;T(pg,"Thank you for considering SV Screens.",W/2,yy,19,C6,{a:"c",c:K.white});yy-=mm(2.6)+9;T(pg,"We look forward to protecting your home with craftsmanship that lasts.",W/2,yy,8,I,{a:"c",c:K.gold2});
+    yy-=mm(9)+15;T(pg,isQ?"Thank you for considering SV Screens.":isF?"Thank you for trusting SV Screens.":"Thank you for choosing SV Screens.",W/2,yy,19,C6,{a:"c",c:K.white});yy-=mm(2.6)+9;T(pg,isQ?"We look forward to protecting your home with craftsmanship that lasts.":isF?"Your home is now protected with craftsmanship that lasts.":"Your order is confirmed – our team will be with you on the installation day.",W/2,yy,8,I,{a:"c",c:K.gold2});
     /* footer block */
-    const fb=mm(22);{const qs=mm(24)-mm(3.2),qx=mm(22),qy=fb+mm(4.6);rr(pg,qx,qy,mm(24),mm(24),mm(1),{color:K.white});if(window.qrcode){try{qr(pg,`https://wa.me/917678616311?text=${encodeURIComponent("Hello SV Screens, quotation "+label)}`,qx+mm(1.6),qy+mm(1.6),qs,false)}catch(_){}}
-      link(pg,qx,qy,mm(24),mm(24),`https://wa.me/917678616311?text=${encodeURIComponent("Hello SV Screens, quotation "+label)}`);icon(pg,"wa",qx+mm(1.5),fb+mm(1.4),mm(3),K.wa,2.2);T(pg,"CHAT WITH US",qx+mm(3.6),fb+mm(1.4)-2.2,6,B,{c:K.d2,ls:6*0.16})}
+    const fb=mm(22);{const qs=mm(24)-mm(3.2),qx=mm(22),qy=fb+mm(4.6);rr(pg,qx,qy,mm(24),mm(24),mm(1),{color:K.white});if(window.qrcode){try{qr(pg,`https://wa.me/917678616311?text=${encodeURIComponent("Hello SV Screens, "+(isQ?"quotation ":isF?"receipt ":"order ")+label)}`,qx+mm(1.6),qy+mm(1.6),qs,false)}catch(_){}}
+      link(pg,qx,qy,mm(24),mm(24),`https://wa.me/917678616311?text=${encodeURIComponent("Hello SV Screens, "+(isQ?"quotation ":isF?"receipt ":"order ")+label)}`);icon(pg,"wa",qx+mm(1.5),fb+mm(1.4),mm(3),K.wa,2.2);T(pg,"CHAT WITH US",qx+mm(3.6),fb+mm(1.4)-2.2,6,B,{c:K.d2,ls:6*0.16})}
     {const lw=mm(24),lh=logoH(lw);const cy0=fb+mm(1.6)*2+6.4+7.4+9+lh/2+mm(4);if(LOGO)logo(pg,W/2,cy0+mm(2),lw);phoneRow(pg,W/2,fb+mm(1.6)*2+6.4+7.4+mm(1.4),{sz:9,sz2:9,c1:K.gold2,c2:K.gold2});
       const ey=fb+mm(1.6)+6.4+mm(1);const parts=[["mail","info@svscreens.in"],["globe","www.svscreens.in"]];const ws=parts.map(([,s])=>mm(3)+mm(1.2)+wOf(s,R,7.4));let x=W/2-(ws[0]+ws[1]+mm(4))/2;
       parts.forEach(([ic,s],i)=>{icon(pg,ic,x+mm(1.5),ey+2.6,mm(3),K.gold2,2);T(pg,s,x+mm(4.2),ey,7.4,R,{c:K.d2});x+=ws[i]+mm(4)});
       wrap(ADDR,R,6.4,mm(100)).forEach((l,i)=>T(pg,l,W/2,fb+mm(1.4)-i*8.4,6.4,R,{a:"c",c:hex("#8f8571")}))}
     {const rx=W-mm(22);T(pg,"DOCUMENT ID",rx,fb+mm(13),5.8,R,{a:"r",c:K.gold,ls:5.8*0.28});T(pg,label,rx,fb+mm(13)-mm(0.8)-9,8.6,S,{a:"r",c:K.white});T(pg,dateS,rx,fb+mm(13)-mm(0.8)-9-9,6.4,R,{a:"r",c:K.d3})}
     {const yr=new Date().getFullYear();T(pg,`© ${yr} SV SCREENS · ALL RIGHTS RESERVED`,W/2+0.7,mm(10.5)+8,5.8,B,{a:"c",c:K.gold,ls:5.8*0.24});T(pg,"Document design, technical drawings, layout & content are the intellectual property of SV Screens. Reproduction or reuse without written permission is prohibited.",W/2,mm(10.5),5.8,R,{a:"c",c:hex("#7d7362"),ls:0.3,max:W-mm(30)})}}
-  const paper=pages.filter((p,i)=>!(isQ&&(i===0||i===pages.length-1)));paper.forEach((p,i)=>footer(p,i+1,paper.length));
+  const paper=pages.filter((p,i)=>!(i===0||i===pages.length-1));paper.forEach((p,i)=>footer(p,i+1,paper.length));
   return await doc.save();
 
   /* ================= helpers needing page context ================= */
@@ -5292,6 +5298,14 @@ async function rcPdfLux(d){
     circ(pg,cx,cy,50*s,{color:K.ink});circ(pg,cx,cy,47*s,{borderColor:hex("#d4b066"),borderWidth:1.6*s});circ(pg,cx,cy,27*s,{borderColor:hex("#c9a24c"),borderWidth:0.7*s});
     arcText(pg,"CERTIFIED WARRANTY",cx,cy,37*s,B,6.6*s,1.6*s,K.gold2,true,0);arcText(pg,"★ SV SCREENS ★",cx,cy,41.5*s+6*s*0.72,S,6*s,2.2*s,K.gold,false,0);
     const ns=String(n);T(pg,ns,cx,cy-9*s,34*s*(ns.length>1?0.82:1),C7,{a:"c",c:hex("#e3c673")});T(pg,"YEARS",cx+1.2*s,cy-19.5*s,6.4*s,B,{a:"c",c:K.d1,ls:2.4*s})}
+  function paidSeal(pg,cx,cy,s,date){/* gold rosette "PAID IN FULL" – final receipt cover */
+    [[1.4,0.16],[0.8,0.12],[0.3,0.1]].forEach(([o,a])=>circ(pg,cx,cy-o*mm(1),59.5*s+o,{color:P.rgb(0,0,0),opacity:a}));
+    const pt=k=>{const rad=k%2?55:59.5,an=Math.PI*k/36-Math.PI/2;return [60+rad*Math.cos(an),60+rad*Math.sin(an)]};const toP=([u,v])=>[cx+(u-60)*s,cy-(v-60)*s];
+    const stops=[[0,"#f2d98f"],[0.45,"#c49a43"],[0.7,"#e8c977"],[1,"#8a6a2a"]];const gc=t=>{let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;return mix(stops[k][1],stops[k+1][1],Math.min(1,Math.max(0,(t-stops[k][0])/(stops[k+1][0]-stops[k][0]))))};
+    for(let k=0;k<72;k++){const a=pt(k),b=pt(k+1);const t=((a[0]+b[0])/2+(a[1]+b[1])/2)/240;poly(pg,[toP([60,60]),toP(a),toP(b)],{color:gc(t),borderColor:gc(t),borderWidth:0.3})}
+    circ(pg,cx,cy,50*s,{color:K.ink});circ(pg,cx,cy,47*s,{borderColor:hex("#d4b066"),borderWidth:1.6*s});circ(pg,cx,cy,27*s,{borderColor:hex("#c9a24c"),borderWidth:0.7*s});
+    arcText(pg,"FULL & FINAL",cx,cy,37*s,B,6.6*s,1.8*s,K.gold2,true,0);arcText(pg,"★ SV SCREENS ★",cx,cy,41.5*s+6*s*0.72,S,6*s,2.2*s,K.gold,false,0);
+    T(pg,"PAID",cx+1*s,cy-4*s,19*s,C7,{a:"c",c:hex("#e3c673"),ls:1.5*s});T(pg,"IN FULL",cx+1*s,cy-14*s,6*s,B,{a:"c",c:K.d1,ls:2*s});if(date)T(pg,date,cx,cy-21.5*s,5*s,R,{a:"c",c:K.d3})}
   function stamp(pg,cx,cy,s,date){/* bronze round seal, rotated −12°, single ink */
     const ink=K.gold3,rot=12*Math.PI/180,op=0.92;const tp=(u,v)=>{const x=(u-60)*s,y=-(v-60)*s;return [cx+x*Math.cos(rot)-y*Math.sin(rot),cy+x*Math.sin(rot)+y*Math.cos(rot)]};
     [[57,2.4],[53.5,0.8],[34,1.4],[31.5,0.6]].forEach(([r,w])=>circ(pg,cx,cy,r*s,{borderColor:ink,borderWidth:w*s,borderOpacity:op}));

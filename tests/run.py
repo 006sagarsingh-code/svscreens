@@ -32,7 +32,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "twoday.py": ["('FAR FIVE', (None, None))", "('NEAR ONE', ('kuldeep', '", "('NEAR TWO', ('kuldeep', '", "-kuldeep'", "NEAR ONE,NEAR TWO | LATER: 1", "(3) | Sirf wahi orders jinki installation agle 2 din me hai"],
   "super6.py": ["Abhi kya ho raha hai", "Govind nikla · Anita Sharma · ✅ Order · ₹5,000 liya", "C360: 🔍 Customer 360 | Anita Sharma", "Ye number pehle se hai", "LOST: lost Rate zyada", "Haarne ke kaaran: Rate zyada 1", "ISTEP: 2 MATNO: 1", "Discount 18%", "PDF BLOCKED: True", "DISC: 1"],
   "qform.py": ["QFORM OK"],
-  "luxpdf.py": ["PDF quote grand", "PDF final grand", "PAGES quote 9", "PAGES order 7"],
+  "luxpdf.py": ["PDF quote grand", "PDF final grand", "PAGES quote 9", "PAGES order 9", "PAGES final 9"],
   "prodsheet.py": ["PROD OK"],
   "prod4.py": ["PROD4 OK"],
   "qform2.py": ["QFORM2 OK"],
