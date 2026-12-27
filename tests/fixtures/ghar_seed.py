@@ -104,7 +104,7 @@ for back in range(20,-3,-1):
     d=TODAY-D.timedelta(days=back)
     for slug,nm,kind,c in TEAM:
         if kind=="factory" and back<0: continue
-        if d.weekday()==0 and kind!="sales": continue
+        if d.weekday()==0 and kind!="sales" and d!=TODAY: continue  # Monday off – but never on the test's own day, else the suite fails every Monday
         key=f"{ds(d)}-{slug}"; n={"sales":R.randint(4,7),"install":R.randint(1,3),"factory":0}[kind]
         if slug in("sagar",): n=1 if back<=0 else 0
         if roster[slug].get("helper"): n=0
