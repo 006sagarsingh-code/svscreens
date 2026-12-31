@@ -3,7 +3,7 @@ _d=os.path.dirname(os.path.abspath(sys.argv[0]))
 _s=open(os.path.join(_d,'aerova3.py')).read();exec(_s[:_s.find("with sync_playwright() as p:\n    b=p.chromium")])
 # Statement PDF v2: ek mahina, ek Amount Due, staff notes bahar, columns na chipkein
 mo=today[:7];pm=(datetime.date(int(mo[:4]),int(mo[5:]),1)-datetime.timedelta(days=1)).strftime("%Y-%m")
-d1,d2=mo+"-02",mo+"-06"
+d1,d2=min(mo+"-02",today),min(mo+"-06",today)  # never in the future: on the 1st of a month the 2nd/6th had not come yet (failed on 1 Jan)
 def JD(n,**k):return {**J1,"customer":"AEROVA CUSTOMER "+n,"source":"Dealer","dealer":"AEROVA HOME SYSTEMS","account":"Aerova","ordNo":200+int(n),**k}
 jobs={"JD1":JD("1",address="B-20, PHASE-2, BUDH BAZAAR, VERY LONG ADDRESS LINE THAT MUST WRAP NICELY",doneAt=pm+"-17",dueDate=pm+"-17",orderDate=pm+"-10",saleId="SD1",product="Honeycomb Partition"),
       "JD2":JD("2",address="G-322, IIIRD FLOOR, AYA NAGAR",doneAt=d1,dueDate=d1,orderDate=pm+"-28",saleId="SD2"),

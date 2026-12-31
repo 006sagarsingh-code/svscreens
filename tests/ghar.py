@@ -108,7 +108,8 @@ with sync_playwright() as p:
     old = pg.evaluate("[...document.querySelectorAll('.hstat .v')].map(x=>x.textContent)"); print("CLASSIC:", old, "| gh:", pg.evaluate("document.documentElement.classList.contains('gh')"))
     pg.evaluate("LKX.setView('register')"); settle(pg); old_reg = pg.inner_text("#rcount")
     RUP = "(()=>{const w=document.createTreeWalker(document.getElementById('main'),4),T=[];let n;while(n=w.nextNode())T.push(n.nodeValue);return [...new Set((T.join(' | ').match(/[−-]?₹\\s?[\\d,]+(\\.\\d+)?/g)||[]).map(x=>x.replace(/[₹,\\s]/g,'')))]})()"
-    pg.evaluate("LKX.repTab='rep';LKX.setView('report')"); settle(pg); rep_old = pg.evaluate(RUP)
+    REPM = (datetime.date.today() - datetime.timedelta(days=7)).strftime("%Y-%m")  # monthly report of a month that has data: on the 1st-7th the new month is nearly empty (failed on 1 Jan)
+    pg.evaluate("m=>{LKX.curMonth=m;LKX.repTab='rep';LKX.setView('report')}", REPM); settle(pg); rep_old = pg.evaluate(RUP); pg.evaluate("LKX.curMonth=new Date().toLocaleDateString('en-CA').slice(0,7)")
     stm = "(()=>{const T=[...document.querySelectorAll('#sheetRoot .ledt,#sheetRoot .tbl table')].filter(t=>!t.closest('.owise')).pop();return {sum:[...document.querySelectorAll('#sheetRoot .stsum .v')].map(x=>x.textContent.replace(/[^0-9]/g,'')),ids:[...T.querySelectorAll('tbody tr[data-edet]')].map(r=>r.dataset.edet),amt:[...T.querySelectorAll('tbody tr[data-edet]')].map(r=>[...r.querySelectorAll('td.amt')].slice(0,-1).map(c=>c.textContent.replace(/[^0-9]/g,'')).filter(Boolean).join('+'))}})()"
     old_st = {}
     for k, js in [("client", "LKX.khataTab='clients';LKX.setView('khata');document.querySelector('[data-clst=\"'+LKX.clients.list.map(c=>[LKX.clientLedger(c,'2026-01-01','2027-12-31').lines.length,c.id]).sort((a,b)=>b[0]-a[0])[0][1]+'\"]').click()"), ("customer", "LKX.khataTab='cust';LKX.setView('khata');document.querySelector('[data-stmt^=cust]').click()"), ("wallet", "LKX.khataTab='cash';LKX.setView('khata');document.querySelector('[data-stmt=\"wallet|Sagar|Cash\"]').click()")]:
@@ -123,10 +124,11 @@ with sync_playwright() as p:
     for v in ["txn", "register", "report", "team", "manual"]:
         pg.evaluate("v=>{LKX.setView(v)}", v); settle(pg); look(pg, "lekha/" + v)
     for t in ["dash", "rep"]:
-        pg.evaluate("t=>{LKX.repTab=t;LKX.setView('report')}", t); settle(pg); look(pg, "lekha/report-" + t)
+        pg.evaluate("([t,m])=>{if(t==='rep')LKX.curMonth=m;LKX.repTab=t;LKX.setView('report')}", [t, REPM]); settle(pg); look(pg, "lekha/report-" + t)
         if t == "rep":  # the full report: every amount of the classic report is here and nothing else
             pg.evaluate("document.querySelector('[data-gh=rall]').click()"); settle(pg); x = pg.evaluate(RUP); m1, m2 = [v for v in rep_old if v not in x and v != "0"], [v for v in x if v not in rep_old]; print("REPORT: classic", len(rep_old), "new", len(x), "missing", m1[:6], "extra", m2[:6])
             if m1 or m2 or len(x) < 40: bad.append(f"report differs: missing {m1[:8]}, extra {m2[:8]}")
+            pg.evaluate("LKX.curMonth=new Date().toLocaleDateString('en-CA').slice(0,7)")
     for t in ["clients", "cust", "supp", "cash", "site", "head", "acc"]:
         pg.evaluate("t=>{LKX.khataTab=t;LKX.setView('khata')}", t); settle(pg); look(pg, "khata/" + t)
         if t in ("cust", "supp"):
