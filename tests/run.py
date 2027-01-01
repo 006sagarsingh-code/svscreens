@@ -56,6 +56,7 @@ EXPECT = {  # test file -> strings that must appear in its output
   "safety.py": ["SAFETY OK"],
   "kal.py": ["KAL OK"],
   "ate.py": ["ATE OK"],
+  "aihide.py": ["AIHIDE OK"],
   "ghar.py": ["GHAR OK", "NO WRITE: True", "RATING SAVED: 5 govind", "CLASSIC AND BACK: [False, 1] True"],
   "pub.py": ['"me": {"id": "s1"'],
   "lock.py": ["LOCK OK"],

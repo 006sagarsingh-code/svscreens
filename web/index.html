@@ -3362,8 +3362,9 @@ function svAiDraw(){const o=document.getElementById("svAiPop");if(!o)return;let 
   o.querySelectorAll("[data-sai]").forEach(b=>b.addEventListener("click",()=>setTimeout(()=>svAiToggle(false),0)));
   if(SVAI.mode==="team"&&SVAI.slug){try{saaBind(SVAI.slug)}catch(_){}const go=document.getElementById("saaGo");if(go)go.addEventListener("click",()=>svAiToggle(false))}}
 /* hide the bubble where it does not belong (login screen, job detail, other owner pages) */
-setInterval(()=>{try{const b=document.getElementById("svAiFab");if(!b)return;const ok=(isOwner&&view==="owner")||(typeof session!=="undefined"&&session&&view==="exec"&&!JOPEN&&TTAB==="home"&&!(simpleOn()&&isInst(session.slug)));b.style.display=ok?"":"none";if(!ok){const p=document.getElementById("svAiPeek");if(p)p.classList.remove("on");if(SVAI.open)svAiToggle(false)}}catch(_){}},700);
+setInterval(()=>{try{const b=document.getElementById("svAiFab");if(!b)return;const mk=document.getElementById("mask"),sh=!!(mk&&mk.classList.contains("on"));const ok=!sh&&((isOwner&&view==="owner")||(typeof session!=="undefined"&&session&&view==="exec"&&!JOPEN&&TTAB==="home"&&!(simpleOn()&&isInst(session.slug))));b.style.display=ok?"":"none";if(!ok){const p=document.getElementById("svAiPeek");if(p)p.classList.remove("on");if(SVAI.open)svAiToggle(false)}}catch(_){}},700);
 {const st=document.createElement("style");st.textContent=`
+body:has(#mask.on) #svAiFab,body:has(#mask.on) #svAiPeek{display:none!important}
 #svAiFab{position:fixed;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:9000;width:62px;height:62px;border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;box-shadow:0 10px 28px rgba(80,56,12,.45),0 0 0 4px rgba(246,220,149,.35);animation:svaiFloat 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
 #svAiFab .svai-face{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
 #svAiFab .svai-dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#16a34a;border:2px solid #fff;display:none}

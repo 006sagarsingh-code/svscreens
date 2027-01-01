@@ -15,7 +15,6 @@ with sync_playwright() as p:
     pg=mk(ctx);pg.goto(ORIGIN+"manifest.json");pg.evaluate("s=>{localStorage.clear();localStorage.setItem('__fakedb',JSON.stringify(s));localStorage.setItem('svs-perm-v1','1')}",SEED)
     as_user(pg,"owner");pg.goto(ORIGIN+"index.html");pg.wait_for_timeout(8000)
     print('SHIFT:',pg.evaluate("shIn('govind')+'/'+shOut('govind')+' '+shIn('kuldeep')+'/'+shOut('kuldeep')"))
-    pg.evaluate("(()=>{const s=document.createElement('style');s.textContent='#svAiFab{visibility:hidden!important}';document.head.appendChild(s)})()")  # on the 1st of a month the slip has one row and the floating SV AI button sat on top of it (failed on 1 Jan)
     pg.evaluate("openSlip('govind',TODAY.slice(0,7))");pg.wait_for_timeout(600)
     n=pg.locator("[data-ate]").count();pg.click(f'[data-ate="{today}"]');pg.wait_for_timeout(300)
     lastbtn=pg.inner_text("#aeLast");pg.click("#aeLast");pg.fill("#aeWhy","");pg.click("#aeSave");pg.wait_for_timeout(300);t1=pg.evaluate("document.querySelector('#toast').innerText")
